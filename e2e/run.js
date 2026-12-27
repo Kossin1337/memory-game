@@ -39,6 +39,24 @@ const DIFFICULTIES = {
 const MIN_CARD = 32; /* below this a card can't be hit: failure */
 const TOUCH = 44;
 const MAX_CARD = 260;
+/* the app's largest card: when both orientations reach it, either is fine */
+const CAPPED_CARD = 180;
+
+const inset = (top, bottom, side = 0) => ({
+  top,
+  bottom,
+  left: side,
+  right: side,
+});
+/* devices with rounded screens, as iOS reports them */
+const INSETS = {
+  "iphone-13": inset(47, 34),
+  "iphone-13-landscape": inset(0, 21, 47),
+  "iphone-14": inset(47, 34),
+  "iphone-14-landscape": inset(0, 21, 47),
+  "ipad-pro-11": inset(24, 20),
+  "ipad-pro-11-landscape": inset(24, 20),
+};
 
 const device = (label, name) => ({ label, options: devices[name] });
 const desktop = (width, height) => ({
@@ -110,6 +128,16 @@ const settle = async (page, selector) => {
   }
 };
 
+/* cards scale and fade in one after another, measure only when all have landed */
+const settleBoard = (page) =>
+  page.waitForFunction(() =>
+    [...document.querySelectorAll(".card")].every(
+      (el) =>
+        Number(getComputedStyle(el).opacity) > 0.99 &&
+        Math.abs(el.getBoundingClientRect().width - el.offsetWidth) < 1
+    )
+  );
+
 const load = async (page, cards = 12) => {
   await page.goto(BASE_URL, { waitUntil: "load" });
   await page.waitForFunction(
@@ -119,7 +147,7 @@ const load = async (page, cards = 12) => {
   await page.waitForFunction(() =>
     [...document.images].every((img) => img.complete)
   );
-  await settle(page, ".card:last-child");
+  await settleBoard(page);
   await settle(page, ".sidebar");
   await page.waitForTimeout(300);
 };
@@ -297,7 +325,7 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
     `${cards[0]?.w}x${cards[0]?.h}`
   );
 
-  if (compact && viewport.height > viewport.width) {
+  if (compact && viewport.height > viewport.width && min < CAPPED_CARD) {
     const distinct = (key) =>
       new Set(cards.map((c) => Math.round(c[key] / 4))).size;
     ctx.check(
@@ -662,8 +690,8 @@ const scenarios = {
       const turnsBefore = await turns(page);
 
       await page.setViewportSize({ width: height, height: width });
-      await settle(page, ".card:last-child");
       await page.waitForTimeout(400);
+      await settleBoard(page);
       ctx.check(
         JSON.stringify(await board(page)) === JSON.stringify(before) &&
           (await turns(page)) === turnsBefore,
@@ -673,7 +701,7 @@ const scenarios = {
       await checkBoard(ctx, difficultyId, `${difficultyId} rotated`);
 
       await page.setViewportSize({ width, height });
-      await settle(page, ".card:last-child");
+      await page.waitForTimeout(400);
       await press(ctx, card(page, all[1][1]));
       ctx.check(
         (await board(page))[all[1][1]].matched,
@@ -709,6 +737,27 @@ const scenarios = {
       ctx.check(outline !== "none", "focused card has a visible outline");
     }
 
+    /* arrows follow what is on screen, also when the board is turned */
+    const focused = () =>
+      page.evaluate(() => {
+        const r = document.activeElement.getBoundingClientRect();
+        return { x: Math.round(r.left), y: Math.round(r.top) };
+      });
+    await card(page, 0).focus();
+    const start = await focused();
+    await page.keyboard.press("ArrowRight");
+    const right = await focused();
+    await page.keyboard.press("ArrowDown");
+    const down = await focused();
+    ctx.check(
+      right.x > start.x &&
+        right.y === start.y &&
+        down.x === right.x &&
+        down.y > right.y,
+      "arrow keys move between cards",
+      JSON.stringify({ start, right, down })
+    );
+
     const all = await pairs(page);
     let key = "Enter";
     await solve(ctx, async (i) => {
@@ -721,6 +770,55 @@ const scenarios = {
       (await turns(page)) === all.length,
       "game can be won with the keyboard"
     );
+  },
+
+  /* notches and home indicators, emulated through the DevTools protocol */
+  async safearea(ctx) {
+    const { page } = ctx;
+    const insets = INSETS[ctx.device];
+    if (!insets) return;
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setSafeAreaInsetsOverride", { insets });
+    await loadDifficulty(page, "ultra");
+
+    const { width, height } = page.viewportSize();
+    const boxes = await page.evaluate(() =>
+      [
+        ".card",
+        ".navigation-header",
+        ".menu-button",
+        ".settings-button",
+        ".turn-number",
+        ".play-again-button",
+      ].flatMap((selector) =>
+        [...document.querySelectorAll(selector)]
+          .filter((el) => el.getClientRects().length)
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return { selector, l: r.left, t: r.top, r: r.right, b: r.bottom };
+          })
+      )
+    );
+    const outside = boxes.filter(
+      (b) =>
+        b.l < insets.left - 0.5 ||
+        b.t < insets.top - 0.5 ||
+        b.r > width - insets.right + 0.5 ||
+        b.b > height - insets.bottom + 0.5
+    );
+    ctx.check(
+      outside.length === 0,
+      "everything is inside the safe area",
+      [...new Set(outside.map((b) => b.selector))].join(" ") +
+        (outside[0] ? ` (bottom ${outside.at(-1).b} of ${height})` : "")
+    );
+    const header = boxes.find((b) => b.selector === ".navigation-header");
+    ctx.check(
+      header.t - insets.top <= 24,
+      "safe area is not applied twice",
+      `header ${header.t - insets.top}px below the ${insets.top}px inset`
+    );
+    await shot(ctx, "safearea");
   },
 
   async persistence(ctx) {
@@ -743,17 +841,139 @@ const scenarios = {
   },
 };
 
+/* ---------- PWA ---------- */
+
+/* not per device: the worker and manifest are the same everywhere */
+const pwa = async (browser) => {
+  const report = reporter("pwa", "pwa");
+  const context = await browser.newContext(devices["Pixel 7"]);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  /* everything is self hosted, so the game never depends on another site */
+  const outside = [];
+  page.on("request", (request) => {
+    const url = request.url();
+    if (url.startsWith("http") && !url.startsWith(new URL(BASE_URL).origin))
+      outside.push(url);
+  });
+
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+
+  try {
+    await load(page);
+
+    const href = await page
+      .locator('link[rel="manifest"]')
+      .getAttribute("href");
+    const response = await page.request.get(new URL(href, BASE_URL).href);
+    report.check(response.ok(), "manifest is served", `${response.status()}`);
+    const manifest = await response.json();
+    report.check(
+      ["name", "short_name", "start_url"].every((key) => manifest[key]) &&
+        ["standalone", "fullscreen"].includes(manifest.display),
+      "manifest has name, start_url and an app display mode",
+      JSON.stringify(manifest)
+    );
+    for (const size of ["192x192", "512x512"])
+      report.check(
+        manifest.icons.some((icon) => icon.sizes === size),
+        `manifest has a ${size} icon`
+      );
+    const icons = [
+      ...manifest.icons.map((icon) => icon.src),
+      await page
+        .locator('link[rel="apple-touch-icon"]')
+        .getAttribute("href"),
+    ];
+    for (const src of icons) {
+      const icon = await page.request.get(new URL(src, BASE_URL).href);
+      report.check(icon.ok(), `icon ${src} is served`, `${icon.status()}`);
+    }
+
+    /* wait for the worker to take over and finish caching */
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    report.check(true, "service worker takes control");
+
+    await context.setOffline(true);
+    await page.reload();
+    await page.waitForFunction(
+      () => document.querySelectorAll(".card").length === 12
+    );
+    await page.waitForFunction(() =>
+      [...document.images].every((img) => img.complete)
+    );
+    await settleBoard(page);
+    const broken = await page.evaluate(() =>
+      [...document.images]
+        .filter((img) => !img.naturalWidth)
+        .map((img) => img.getAttribute("src"))
+    );
+    report.check(
+      broken.length === 0,
+      "offline reload shows every image",
+      broken.slice(0, 3).join(" ")
+    );
+    await solve({ page }, (i) => card(page, i).tap());
+    await page.locator(".game-finished").waitFor();
+    report.check(true, "game can be played offline");
+
+    /* a deck and board size not seen online */
+    await page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [
+        PREFERENCES_KEY,
+        JSON.stringify({ difficultyId: "ultra", deckId: "ghosts" }),
+      ]
+    );
+    await page.reload();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll(".card").length === 42 &&
+        [...document.images].every((img) => img.complete && img.naturalWidth)
+    );
+    report.check(true, "images never shown online are available offline");
+    await page.screenshot({ path: path.join(SHOT_DIR, "pwa-offline.png") });
+  } catch (error) {
+    report.check(false, "offline support works", error.message.split("\n")[0]);
+  }
+  report.check(
+    errors.length === 0,
+    "no console errors",
+    [...new Set(errors)].slice(0, 3).join(" | ")
+  );
+  report.check(
+    outside.length === 0,
+    "no requests to other sites",
+    outside.slice(0, 3).join(" ")
+  );
+  await context.close();
+  console.log("pwa: done");
+};
+
 /* ---------- runner ---------- */
 
 const runScenario = async (browser, entry, name) => {
-  const context = await browser.newContext(entry.options);
-  /* no outside requests, the run must not depend on the network */
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
-    route.fulfill({ status: 200, contentType: "text/css", body: "" })
-  );
+  const context = await browser.newContext({
+    ...entry.options,
+    /* the worker would serve stale files between runs, pwa covers it */
+    serviceWorkers: "block",
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   page.setDefaultNavigationTimeout(30000);
+
+  /* everything is self hosted, so the game never depends on another site */
+  const outside = [];
+  page.on("request", (request) => {
+    const url = request.url();
+    if (url.startsWith("http") && !url.startsWith(new URL(BASE_URL).origin))
+      outside.push(url);
+  });
 
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -804,6 +1024,7 @@ const runScenario = async (browser, entry, name) => {
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  if (SCENARIOS.test("pwa") && ONLY.test("pwa")) await pwa(browser);
   await browser.close();
 
   /* group identical problems across devices */
