@@ -2,6 +2,7 @@
   width: 100%;
   display: flex;
   justify-content: space-around;
+  color: var(--main-yellow);
 
   .sidebar-item {
     width: 40px;
@@ -9,10 +10,175 @@
     overflow: hidden;
   }
 
-  /* the gifs are black line art: push them out of view and show a tinted shadow */
-  img {
+  svg {
     display: block;
-    transform: translateX(-40px);
-    filter: drop-shadow(40px 0 0 var(--main-yellow));
+    width: 40px;
+    height: 40px;
+  }
+
+  /* each part turns around its own middle */
+  .chart-dot,
+  .chart-arrow,
+  .gem-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* the line is drawn, its points pop up, all of it fades and starts again */
+  .chart-line {
+    stroke-dasharray: 1;
+    animation: chart-line 3.6s ease-in-out infinite;
+  }
+
+  .chart-dot {
+    fill: currentColor;
+    stroke: none;
+    animation: chart-pop 3.6s ease-out infinite;
+
+    & + .chart-dot {
+      animation-name: chart-pop-late;
+    }
+  }
+
+  .chart-arrow {
+    animation: chart-arrow 3.6s ease-out infinite;
+  }
+
+  .gem-stone {
+    animation: gem-float 3.2s ease-in-out infinite;
+  }
+
+  .gem-facets {
+    stroke-width: 1.1;
+  }
+
+  .gem-glint {
+    fill: currentColor;
+    stroke: none;
+    animation: gem-glint 3.2s ease-in-out infinite;
+  }
+
+  .gem-glint-two {
+    animation-delay: -1.6s;
+  }
+}
+
+@keyframes chart-line {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  40%,
+  85% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes chart-pop {
+  0%,
+  12% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  22% {
+    transform: scale(1.5);
+  }
+  30%,
+  85% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes chart-pop-late {
+  0%,
+  22% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  32% {
+    transform: scale(1.5);
+  }
+  40%,
+  85% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes chart-arrow {
+  0%,
+  36% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  48% {
+    transform: scale(1.3);
+  }
+  56%,
+  85% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes gem-float {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes gem-glint {
+  0%,
+  55%,
+  100% {
+    transform: scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15) rotate(45deg);
+    opacity: 1;
+  }
+  85% {
+    transform: scale(0.6) rotate(90deg);
+    opacity: 0.7;
+  }
+}
+
+/* the finished drawing, standing still */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-navigation {
+    .chart-line,
+    .chart-dot,
+    .chart-arrow,
+    .gem-stone {
+      animation: none;
+    }
+
+    .gem-glint {
+      animation: none;
+      opacity: 0.85;
+    }
   }
 }

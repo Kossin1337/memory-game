@@ -30,8 +30,9 @@
   --overlay-strong: rgba(0, 0, 0, 0.65);
   --text-strong: #ffffff;
   --card-border: #fefefe;
-  --card-back-opacity: 0.25;
-  --card-back-hover: 0.4;
+  /* the back is a night sky itself: dimmed just enough to let a face stand out */
+  --card-back-opacity: 0.5;
+  --card-back-hover: 0.8;
   --wrong: #ff4d4d;
   /* what the lightning is drawn with, see grid/boardEffects */
   --bolt-core: 255, 255, 255;

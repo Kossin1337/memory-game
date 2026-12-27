@@ -20,7 +20,9 @@ const { encode, ico } = createRequire(import.meta.url)("../scripts/png.js") as {
 
 /* reads a palette PNG back into rgba, the way a browser would */
 const decode = (png: Buffer) => {
-  expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+  expect(Array.from(png.subarray(0, 8))).toEqual([
+    137, 80, 78, 71, 13, 10, 26, 10,
+  ]);
   const chunks: Record<string, Buffer> = {};
   for (let at = 8; at < png.length;) {
     const length = png.readUInt32BE(at);
@@ -44,13 +46,9 @@ const decode = (png: Buffer) => {
       const byte = raw[y * stride + 1 + Math.floor((x * depth) / 8)];
       const index =
         (byte >> (8 - depth - ((x * depth) % 8))) & ((1 << depth) - 1);
-      rgba.set(
-        [
-          ...chunks.PLTE.subarray(index * 3, index * 3 + 3),
-          chunks.tRNS?.[index] ?? 255,
-        ],
-        (y * width + x) * 4
-      );
+      const at = (y * width + x) * 4;
+      rgba.set(chunks.PLTE.subarray(index * 3, index * 3 + 3), at);
+      rgba[at + 3] = chunks.tRNS?.[index] ?? 255;
     }
   }
   return { width, height, depth, colors: chunks.PLTE.length / 3, rgba };
@@ -78,7 +76,7 @@ describe("png encoder", () => {
     );
     const read = decode(encode(flat, 9, 7));
     expect(read).toMatchObject({ width: 9, height: 7, depth: 2, colors: 3 });
-    expect([...read.rgba]).toEqual([...flat]);
+    expect(Array.from(read.rgba)).toEqual(Array.from(flat));
   });
 
   it("keeps transparency", () => {
@@ -86,7 +84,7 @@ describe("png encoder", () => {
       (x - 3.5) ** 2 + (y - 3.5) ** 2 < 9 ? [20, 200, 90, 255] : [0, 0, 0, 0]
     );
     const read = decode(encode(round, 8, 8));
-    expect([...read.rgba]).toEqual([...round]);
+    expect(Array.from(read.rgba)).toEqual(Array.from(round));
   });
 
   it("reduces a gradient to the palette size without a visible miss", () => {

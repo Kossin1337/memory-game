@@ -29,11 +29,18 @@ A card matching game built with Next.js, React, TypeScript and SCSS.
 
 Four decks are drawn by `scripts/generate-cards.js`: monsters and neon in the
 script itself, freaks and trippy in `scripts/decks`. Each card is an SVG (kept
-in `art/cards`) turned into a 400px WebP in `public`. To change or add a card,
-edit its drawing and run `node scripts/generate-cards.js` (or
-`node scripts/generate-cards.js trippy` for one deck), then add a new file to
+in `art/cards`) turned into a 400px PNG in `public`. The same script draws the
+card back and the app icons. To change or add a card, edit its drawing and run
+`node scripts/generate-cards.js` (or `node scripts/generate-cards.js trippy`
+for one deck, `cover` or `icons` for those), then add a new file to
 `src/game/config.ts` and to the list in `public/sw.js`. A new deck is one more
 file in `scripts/decks`.
+
+The browser only draws the pictures. `scripts/png.js` reduces each one to 256
+colors and packs it, so the files are about as small as WebP was: there is
+nothing to install for it.
+
+Where every picture, font and icon comes from is listed in `docs/ASSETS.md`.
 
 ## Effects
 
@@ -78,7 +85,8 @@ yarn build
 
 Works on phones, tablets and desktop, in portrait and landscape. Below 900px
 wide or 500px tall the sidebar becomes a drawer. It can be installed to the
-home screen and plays offline after the first visit.
+home screen and plays offline after the first visit: the deck a new player
+starts with right away, every other deck once it has been played.
 
 `yarn test:e2e` runs the device tests, see `e2e/README.md`.
 

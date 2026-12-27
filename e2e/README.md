@@ -42,7 +42,8 @@ densest boards of small phones) do not fail the run.
 - `keyboard`: Tab, arrows, Enter and Space, a full game
 - `safearea`: emulated notch and home indicator on iPhones and iPad Pro
 - `persistence`: theme and difficulty survive a reload
-- `pwa`: manifest, icons, offline reload and play
+- `pwa`: manifest, icons, offline reload and play; the first deck is whole
+  offline right after the install, another deck once it has been played
 
 The service worker is blocked everywhere except in `pwa`.
 

@@ -9,9 +9,10 @@ export const UpArrow = () => {
       xmlns="http://www.w3.org/2000/svg"
     >
       <path
-        fillRule="evenodd"
-        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-        clipRule="evenodd"
+        strokeLinejoin="round"
+        stroke="currentColor"
+        strokeWidth="1"
+        d="M5.4 7.6L10 12.2l4.6-4.6 1 1L10 14.2 4.4 8.6Z"
       ></path>
     </svg>
   );

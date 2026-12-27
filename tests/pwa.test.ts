@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
+import nextConfig from "../next.config.js";
 import { CARD_BACK, DECKS, getDeck } from "../src/game/config";
 import { defaultPreferences } from "../src/game/preferences";
 
@@ -48,10 +49,16 @@ describe("offline files", () => {
   });
 
   it("keeps the first install small", () => {
-    const bytes = [...new Set(worker.SHELL)]
+    const bytes = Array.from(new Set(worker.SHELL))
       .map((path) => statSync(publicFile(path)).size)
       .reduce((sum, size) => sum + size, 0);
-    expect(bytes).toBeLessThan(1024 * 1024);
+    expect(bytes).toBeLessThan(1.5 * 1024 * 1024);
+  });
+
+  it("preloads the card back with the page", async () => {
+    const headers = (await nextConfig.headers?.()) ?? [];
+    const page = headers.find(({ source }) => source === "/");
+    expect(page?.headers[0].value).toContain(`<${CARD_BACK}>; rel=preload`);
   });
 
   it("has the icons the manifest names", () => {

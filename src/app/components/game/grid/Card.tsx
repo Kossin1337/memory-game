@@ -58,7 +58,7 @@ const Card = ({
             height={200}
             src={CARD_BACK}
             alt=""
-            priority
+            loading="eager"
             draggable={false}
           />
           <Image
@@ -67,7 +67,8 @@ const Card = ({
             height={200}
             src={card.src}
             alt=""
-            priority
+            /* fetched with the board, long before the card is turned */
+            loading="eager"
             draggable={false}
           />
         </span>

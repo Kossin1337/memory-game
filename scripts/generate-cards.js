@@ -217,24 +217,30 @@ const monsters = {
     );
   },
 
+  /* a drop of something that eats through the floor */
   drip: () => {
-    const c = "#3a86ff";
+    const c = "#a6e22e";
     return (
       body([
+        part(E(92, 132, 12, 17), c),
+        part(E(318, 104, 9, 13), c),
+        part(E(336, 170, 6, 9), c),
         part(
           P(
-            "M200 45C235 120 325 185 325 255A125 105 0 0 1 75 255C75 185 165 120 200 45Z"
+            "M246 36C262 76 214 96 232 136C254 180 326 204 326 266A126 96 0 0 1 74 266C74 200 146 160 176 112C196 80 204 46 246 36Z"
           ),
           c
         ),
       ]) +
-      dot(118, 285, 12, shade(c, 0.4)) +
-      dot(288, 272, 9, shade(c, 0.4)) +
-      dot(262, 312, 6, shade(c, 0.4)) +
-      line("M158 138Q136 170 130 204", 9, "#ffffff", 0.75) +
-      eye(160, 222, 30, { px: 4, py: 4 }) +
-      eye(240, 222, 30, { px: -4, py: 4 }) +
-      mouth(200, 272, 38, 44)
+      dot(112, 292, 13, shade(c, 0.45)) +
+      dot(292, 304, 9, shade(c, 0.45)) +
+      dot(140, 324, 6, shade(c, 0.45)) +
+      line("M196 96Q176 132 150 160", 9, "#ffffff", 0.75) +
+      eye(158, 232, 31, { px: 6, py: 6, lid: shade(c, -0.3) }) +
+      eye(246, 236, 23, { px: -4, py: 5, lid: shade(c, -0.3) }) +
+      line("M150 290Q204 322 262 286", 8) +
+      fang(180, 300, 20, 8) +
+      fang(232, 298, 20, 8)
     );
   },
 
@@ -247,18 +253,21 @@ const monsters = {
     );
   },
 
+  /* candy floss that woke up on its paper cone */
   fluff: () => {
     const c = "#ffb3d9";
     return (
       body([
-        ...twin(part(E(165, 338, 28, 16), "#ff8fc2")),
-        part(E(200, 205, 105), c),
-        ...ring(200, 205, 100, 10, (x, y) => part(E(x, y, 40), c)),
+        part(P("M152 286H248L208 384H192Z"), "#fff7e6", 6),
+        part(E(200, 180, 105), c),
+        ...ring(200, 180, 100, 10, (x, y) => part(E(x, y, 40), c)),
       ]) +
-      both(blob(125, 238, 20, 13, "#ff7aa8", 0.7)) +
-      eye(160, 195, 27, { py: 9, lid: c }) +
-      eye(240, 195, 27, { py: 9, lid: c }) +
-      blob(200, 248, 10, 12, INK)
+      line("M176 344L228 332M186 368L216 361", 7, "#ff5d8f") +
+      both(blob(125, 214, 20, 13, "#ff7aa8", 0.7)) +
+      eye(160, 170, 27, { py: 9, lid: c }) +
+      eye(240, 170, 27, { py: 9, lid: c }) +
+      smile(200, 216, 20, 8) +
+      fang(200, 222, 16, 7)
     );
   },
 
@@ -889,7 +898,8 @@ pictures.push(
     group: "cover",
     source: "art/cards/cover.svg",
     svg: cover,
-    files: [{ path: "public/images/cover.png", size: 400 }],
+    /* on every card of the board and wanted first: few colours, few bytes */
+    files: [{ path: "public/images/cover.png", size: 400, colors: 64 }],
   },
   {
     group: "icons",
@@ -968,17 +978,17 @@ const main = async () => {
       ),
       "base64"
     );
-  const png = async (svg, size) =>
-    encode(await draw(svg, size), size, size, { colors: 256, dither: 0.5 });
+  const png = async (svg, size, colors = 256) =>
+    encode(await draw(svg, size), size, size, { colors, dither: 0.5 });
 
   for (const group of groups) {
     let bytes = 0;
     let count = 0;
     for (const { svg, files } of wanted.filter((picture) => picture.group === group)) {
-      for (const { path: file, size, sizes } of files) {
+      for (const { path: file, size, sizes, colors } of files) {
         const data = sizes
           ? ico(await Promise.all(sizes.map(async (s) => ({ size: s, png: await png(svg, s) }))))
-          : await png(svg, size);
+          : await png(svg, size, colors);
         fs.mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
         fs.writeFileSync(path.join(ROOT, file), data);
         bytes += data.length;

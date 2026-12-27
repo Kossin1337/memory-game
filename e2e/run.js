@@ -1314,6 +1314,38 @@ const pwa = async (browser) => {
     );
     report.check(true, "images never shown online are available offline");
     await page.screenshot({ path: path.join(SHOT_DIR, "pwa-offline.png") });
+
+    /* another deck is kept, all of it, once it has been played */
+    const deal = async (deckId, difficultyId, count) => {
+      await page.evaluate(
+        ([key, value]) => localStorage.setItem(key, value),
+        [PREFERENCES_KEY, JSON.stringify({ difficultyId, deckId })]
+      );
+      await page.reload();
+      await page.waitForFunction(
+        (cards) =>
+          document.querySelectorAll(".card").length === cards &&
+          [...document.images].every((img) => img.complete && img.naturalWidth),
+        count
+      );
+    };
+    await context.setOffline(false);
+    await deal("monsters", "easy", 12);
+    await page.waitForFunction(async () => {
+      let kept = 0;
+      for (const key of await caches.keys()) {
+        const cache = await caches.open(key);
+        kept += (await cache.keys()).filter(({ url }) =>
+          new URL(url).pathname.startsWith("/monsters/")
+        ).length;
+      }
+      return kept === 21;
+    });
+    report.check(true, "a deck that is played is kept whole");
+    await context.setOffline(true);
+    await deal("monsters", "ultra", 42);
+    report.check(true, "a deck played once is available offline on any board");
+    await page.screenshot({ path: path.join(SHOT_DIR, "pwa-offline-deck.png") });
   } catch (error) {
     report.check(false, "offline support works", error.message.split("\n")[0]);
   }

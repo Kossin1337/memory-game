@@ -12,7 +12,7 @@ const nextConfig = {
     NEXT_PUBLIC_BUILD_ID: buildId,
   },
   images: {
-    /* public/ already holds WebP files at display size: serving them as they
+    /* public/ already holds the cards at display size: serving them as they
        are needs no resize server and gives each card one cacheable URL */
     unoptimized: true,
   },
@@ -21,6 +21,14 @@ const nextConfig = {
       {
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+      {
+        /* the board is drawn by the script: without this the card back
+           (CARD_BACK in src/game/config.ts) is only asked for after it ran */
+        source: "/",
+        headers: [
+          { key: "Link", value: "</images/cover.png>; rel=preload; as=image" },
+        ],
       },
     ];
   },
