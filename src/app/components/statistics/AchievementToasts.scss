@@ -1,6 +1,5 @@
 .achievement-toasts {
   position: fixed;
-  /* over the dialogs: the win summary opens while it is still up */
   z-index: 1200;
   top: calc(var(--safe-top) + 0.75rem);
   left: var(--safe-left);
@@ -135,4 +134,9 @@
   .achievement-toast {
     animation-name: toast-fade;
   }
+}
+
+/* a dialog has the floor, and the win summary lists the same awards */
+:root:has(.modal-backdrop) .achievement-toasts {
+  visibility: hidden;
 }

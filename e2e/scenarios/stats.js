@@ -205,7 +205,7 @@ module.exports = (helpers) => {
       await load(page);
       await solve(ctx, (i) => press(ctx, card(page, i)));
       const toast = page.locator(".achievement-toast").first();
-      await toast.waitFor();
+      await toast.waitFor({ state: "attached" });
       ctx.check(
         /First Win/.test(
           await page.locator(".achievement-toasts").textContent()
@@ -225,6 +225,12 @@ module.exports = (helpers) => {
       await checkNoPageOverflow(ctx, "achievement toast");
 
       await page.locator(".game-finished .result-details").waitFor();
+      ctx.check(
+        (await page
+          .locator(".achievement-toasts")
+          .evaluate((el) => getComputedStyle(el).visibility)) === "hidden",
+        "the toasts stay out of the way of the win summary"
+      );
       const saved = await stored(page);
       const summary = await page.evaluate(() => ({
         stars: document
