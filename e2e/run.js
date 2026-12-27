@@ -1,0 +1,842 @@
+/*
+ * Device matrix end-to-end suite. Plain node, needs Playwright with Chromium.
+ *
+ *   yarn build && yarn start -p 3000
+ *   node e2e/run.js
+ *
+ * Environment:
+ *   BASE_URL     app under test (default http://localhost:3000)
+ *   SHOT_DIR     screenshots and results.json (default <tmp>/memory-e2e)
+ *   ONLY         regular expression, run matching devices only
+ *   SCENARIOS    regular expression, run matching scenarios only
+ *   CONCURRENCY  devices run in parallel (default 3)
+ *
+ * Exits with 1 if any check fails. Warnings don't fail the run.
+ */
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { chromium, devices } = require("playwright");
+
+const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
+const SHOT_DIR = process.env.SHOT_DIR || path.join(os.tmpdir(), "memory-e2e");
+const ONLY = new RegExp(process.env.ONLY || "", "i");
+const SCENARIOS = new RegExp(process.env.SCENARIOS || "", "i");
+const CONCURRENCY = Number(process.env.CONCURRENCY) || 3;
+
+/* must match the app's compact breakpoint */
+const COMPACT_QUERY = "(max-width: 899px), (max-height: 499px)";
+const PREFERENCES_KEY = "memory-game:preferences";
+const STATISTICS_KEY = "memory-game:statistics";
+
+const DIFFICULTIES = {
+  easy: [3, 4],
+  casual: [4, 5],
+  hard: [5, 6],
+  ultra: [6, 7],
+};
+
+const MIN_CARD = 32; /* below this a card can't be hit: failure */
+const TOUCH = 44;
+const MAX_CARD = 260;
+
+const device = (label, name) => ({ label, options: devices[name] });
+const desktop = (width, height) => ({
+  label: `desktop-${width}x${height}`,
+  options: { viewport: { width, height } },
+});
+const both = (label, name) => [
+  device(label, name),
+  device(`${label}-landscape`, `${name} landscape`),
+];
+
+const MATRIX = [
+  /* Playwright's "iPhone SE" is the 320x568 first generation */
+  ...both("small-320x568", "iPhone SE"),
+  ...both("iphone-se3", "iPhone SE (3rd gen)"),
+  ...both("iphone-13", "iPhone 13"),
+  ...both("iphone-14", "iPhone 14"),
+  ...both("pixel-7", "Pixel 7"),
+  ...both("pixel-9-pro-xl", "Pixel 9 Pro XL"),
+  ...both("ipad-mini", "iPad Mini"),
+  ...both("ipad-pro-11", "iPad Pro 11"),
+  desktop(1280, 720),
+  desktop(1440, 900),
+  desktop(1920, 1080),
+];
+
+/* ---------- reporting ---------- */
+
+const results = [];
+
+const reporter = (deviceName, scenario) => {
+  const add = (level, name, detail) =>
+    results.push({ device: deviceName, scenario, level, name, detail });
+  return {
+    check(ok, name, detail = "") {
+      add(ok ? "pass" : "fail", name, ok ? "" : detail);
+      return ok;
+    },
+    warn(ok, name, detail = "") {
+      if (!ok) add("warn", name, detail);
+      return ok;
+    },
+  };
+};
+
+/* ---------- page helpers ---------- */
+
+const isCompact = (page) =>
+  page.evaluate((q) => matchMedia(q).matches, COMPACT_QUERY);
+
+const press = (ctx, locator) =>
+  ctx.touch ? locator.tap() : locator.click();
+
+/* waits until an element stops moving (modals and the drawer animate) */
+const settle = async (page, selector) => {
+  let previous = "";
+  for (let i = 0; i < 30; i++) {
+    const current = await page.evaluate((s) => {
+      const el = document.querySelector(s);
+      if (!el) return "none";
+      const r = el.getBoundingClientRect();
+      return `${r.x},${r.y},${r.width},${r.height},${
+        getComputedStyle(el).opacity
+      }`;
+    }, selector);
+    if (current === previous) return;
+    previous = current;
+    await page.waitForTimeout(80);
+  }
+};
+
+const load = async (page, cards = 12) => {
+  await page.goto(BASE_URL, { waitUntil: "load" });
+  await page.waitForFunction(
+    (n) => document.querySelectorAll(".card").length === n,
+    cards
+  );
+  await page.waitForFunction(() =>
+    [...document.images].every((img) => img.complete)
+  );
+  await settle(page, ".card:last-child");
+  await settle(page, ".sidebar");
+  await page.waitForTimeout(300);
+};
+
+const loadDifficulty = async (page, difficultyId) => {
+  const [rows, cols] = DIFFICULTIES[difficultyId];
+  await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [
+      PREFERENCES_KEY,
+      JSON.stringify({ difficultyId, deckId: "ghosts", theme: "yellow" }),
+    ]
+  );
+  await load(page, rows * cols);
+};
+
+const shot = (ctx, name) =>
+  ctx.page.screenshot({
+    path: path.join(SHOT_DIR, `${ctx.device}-${name}.png`),
+  });
+
+const board = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(".card")].map((card) => ({
+      src: card.querySelector("img.front").getAttribute("src"),
+      flipped: card.classList.contains("flipped"),
+      matched: card.classList.contains("matched"),
+    }))
+  );
+
+/* [[i, j], ...] indexes of the matching cards */
+const pairs = async (page) => {
+  const bySrc = new Map();
+  (await board(page)).forEach(({ src }, i) =>
+    bySrc.set(src, [...(bySrc.get(src) || []), i])
+  );
+  return [...bySrc.values()];
+};
+
+const turns = async (page) =>
+  Number(await page.locator(".turn-number").textContent());
+
+const card = (page, i) => page.locator(".card").nth(i);
+
+/* ---------- geometry ---------- */
+
+const checkNoPageOverflow = async (ctx, where) => {
+  const o = await ctx.page.evaluate(() => {
+    const root = document.documentElement;
+    return {
+      x: Math.max(root.scrollWidth, document.body.scrollWidth) - innerWidth,
+      y: Math.max(root.scrollHeight, document.body.scrollHeight) - innerHeight,
+    };
+  });
+  /* isMobile grows innerWidth to fit the content, so compare the set size */
+  const size = await ctx.page.evaluate(() => [innerWidth, innerHeight]);
+  const { width, height } = ctx.page.viewportSize();
+  ctx.check(
+    o.x <= 0 && size[0] <= width,
+    `no horizontal overflow (${where})`,
+    `overflow ${o.x}px, layout width ${size[0]} of ${width}`
+  );
+  ctx.check(
+    o.y <= 0 && size[1] <= height,
+    `no vertical page overflow (${where})`,
+    `overflow ${o.y}px, layout height ${size[1]} of ${height}`
+  );
+};
+
+const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
+  const { page } = ctx;
+  const viewport = page.viewportSize();
+  const compact = await isCompact(page);
+  const [rows, cols] = DIFFICULTIES[difficultyId];
+
+  const data = await page.evaluate(() => {
+    const rect = (el) => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+    };
+    const cards = [...document.querySelectorAll(".card")].map((el) => {
+      const box = rect(el);
+      const hit = document.elementFromPoint(
+        (box.l + box.r) / 2,
+        (box.t + box.b) / 2
+      );
+      return {
+        ...box,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+        covered: !hit || !el.contains(hit),
+      };
+    });
+    const chrome = [
+      ".navigation-header",
+      ".turn-number",
+      ".menu-button",
+      ".settings-button",
+      ".play-again-button",
+    ].flatMap((selector) => {
+      const el = document.querySelector(selector);
+      if (!el || !el.getClientRects().length) return [];
+      return [{ selector, ...rect(el) }];
+    });
+    return { cards, chrome };
+  });
+
+  const overlap = (a, b) =>
+    Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 &&
+    Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+
+  const { cards, chrome } = data;
+  ctx.check(
+    cards.length === rows * cols,
+    `card count (${where})`,
+    `${cards.length}`
+  );
+
+  const outside = cards.filter(
+    (c) =>
+      c.l < -0.5 ||
+      c.t < -0.5 ||
+      c.r > viewport.width + 0.5 ||
+      c.b > viewport.height + 0.5
+  );
+  ctx.check(
+    outside.length === 0,
+    `every card inside viewport (${where})`,
+    `${outside.length}/${cards.length} outside`
+  );
+
+  const overlapping = cards.filter((c, i) =>
+    cards.some((d, j) => j > i && overlap(c, d))
+  );
+  ctx.check(
+    overlapping.length === 0,
+    `cards don't overlap each other (${where})`,
+    `${overlapping.length} overlapping`
+  );
+
+  chrome.forEach((el) => {
+    const hits = cards.filter((c) => overlap(c, el)).length;
+    ctx.check(
+      hits === 0,
+      `cards clear of ${el.selector} (${where})`,
+      `${hits} cards overlap it`
+    );
+  });
+
+  const covered = cards.filter((c) => c.covered).length;
+  ctx.check(
+    covered === 0,
+    `no card is covered (${where})`,
+    `${covered} cards not hittable at their centre`
+  );
+
+  const sizes = cards.map((c) => Math.min(c.w, c.h));
+  const min = Math.min(...sizes);
+  const max = Math.max(...cards.map((c) => Math.max(c.w, c.h)));
+  ctx.check(
+    min >= MIN_CARD && max <= MAX_CARD,
+    `card size ${MIN_CARD}-${MAX_CARD}px (${where})`,
+    `${min}-${max}px`
+  );
+  if (compact)
+    ctx.warn(
+      min >= TOUCH,
+      `card is a ${TOUCH}px touch target (${where})`,
+      `${min}px`
+    );
+  ctx.check(
+    cards.every((c) => Math.abs(c.w - c.h) <= 2),
+    `cards are square (${where})`,
+    `${cards[0]?.w}x${cards[0]?.h}`
+  );
+
+  if (compact && viewport.height > viewport.width) {
+    const distinct = (key) =>
+      new Set(cards.map((c) => Math.round(c[key] / 4))).size;
+    ctx.check(
+      distinct("l") === Math.min(rows, cols),
+      `portrait board is transposed (${where})`,
+      `${distinct("l")} columns, expected ${Math.min(rows, cols)}`
+    );
+  }
+};
+
+/* every matching, visible element is at least 44x44 */
+const checkTouchTargets = async (ctx, selectors, where) => {
+  if (!(await isCompact(ctx.page))) return;
+  const small = await ctx.page.evaluate(
+    ([list, size]) =>
+      list.flatMap((selector) =>
+        [...document.querySelectorAll(selector)]
+          .filter((el) => el.getClientRects().length)
+          /* offset sizes ignore transforms of running animations */
+          .filter((el) => el.offsetWidth < size || el.offsetHeight < size)
+          .map((el) => `${selector} ${el.offsetWidth}x${el.offsetHeight}`)
+      ),
+    [selectors, TOUCH]
+  );
+  ctx.check(
+    small.length === 0,
+    `touch targets >= ${TOUCH}px (${where})`,
+    [...new Set(small)].join(", ")
+  );
+};
+
+/* ---------- drawer ---------- */
+
+const sidebarShown = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector(".sidebar");
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    if (style.opacity === "0") return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.right > 1 && r.left < innerWidth - 1;
+  });
+
+const waitSidebar = async (page, shown) => {
+  for (let i = 0; i < 25; i++) {
+    await settle(page, ".sidebar");
+    if ((await sidebarShown(page)) === shown) return true;
+    await page.waitForTimeout(100);
+  }
+  return false;
+};
+
+/* makes the sidebar usable, on compact screens that means opening the drawer */
+const openSidebar = async (ctx) => {
+  if (!(await isCompact(ctx.page)) || (await sidebarShown(ctx.page))) return;
+  await press(ctx, ctx.page.locator(".menu-button"));
+  if (!(await waitSidebar(ctx.page, true)))
+    throw new Error("drawer did not open");
+};
+
+const openSection = async (ctx, title) => {
+  const header = ctx.page.locator(".nav-header", { hasText: title });
+  if ((await header.getAttribute("aria-expanded")) !== "true")
+    await press(ctx, header);
+};
+
+/* ---------- modals ---------- */
+
+const checkModal = async (ctx, name, content) => {
+  const { page } = ctx;
+  await page.locator(content).waitFor();
+  await settle(page, ".modal-content");
+  await page.waitForTimeout(150);
+  const viewport = page.viewportSize();
+
+  const data = await page.evaluate(() => {
+    const el = document.querySelector(".modal-content");
+    const r = el.getBoundingClientRect();
+    const close = el.querySelector(".modal-close");
+    const c = close.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      c.left + c.width / 2,
+      c.top + c.height / 2
+    );
+    return {
+      l: r.left,
+      t: r.top,
+      r: r.right,
+      b: r.bottom,
+      extraX: el.scrollWidth - el.clientWidth,
+      closeHit: !!hit && close.contains(hit),
+    };
+  });
+
+  ctx.check(
+    data.l >= -0.5 &&
+      data.t >= -0.5 &&
+      data.r <= viewport.width + 0.5 &&
+      data.b <= viewport.height + 0.5,
+    `${name} modal fits the viewport`,
+    JSON.stringify(data)
+  );
+  ctx.check(
+    data.extraX <= 1,
+    `${name} modal has no horizontal scroll`,
+    `${data.extraX}px`
+  );
+  ctx.check(data.closeHit, `${name} modal close button is on top`);
+
+  /* a tall modal may scroll, but everything must be reachable */
+  const controls = page.locator(
+    ".modal-content button:not([disabled]), .modal-content input"
+  );
+  const unreachable = [];
+  for (const control of await controls.all()) {
+    await control.scrollIntoViewIfNeeded();
+    const ok = await control.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2
+      );
+      return !!hit && (el === hit || el.contains(hit));
+    });
+    if (!ok)
+      unreachable.push(await control.evaluate((el) => el.outerHTML.slice(0, 60)));
+  }
+  ctx.check(
+    unreachable.length === 0,
+    `${name} modal controls are reachable`,
+    unreachable.join(" ")
+  );
+  await page.evaluate(
+    () => (document.querySelector(".modal-content").scrollTop = 0)
+  );
+
+  await checkTouchTargets(
+    ctx,
+    [".modal-content button", ".modal-content input"],
+    `${name} modal`
+  );
+  await checkNoPageOverflow(ctx, `${name} modal`);
+  await shot(ctx, `modal-${name}`);
+};
+
+const closeModal = async (ctx) => {
+  await press(ctx, ctx.page.locator(".modal-close"));
+  await ctx.page.locator(".modal-content").waitFor({ state: "detached" });
+};
+
+/* ---------- scenarios ---------- */
+
+const solve = async (ctx, play) => {
+  for (const pair of await pairs(ctx.page)) {
+    for (const i of pair) await play(i);
+  }
+};
+
+const scenarios = {
+  async boards(ctx) {
+    for (const difficultyId of Object.keys(DIFFICULTIES)) {
+      await loadDifficulty(ctx.page, difficultyId);
+      await checkNoPageOverflow(ctx, difficultyId);
+      await checkBoard(ctx, difficultyId);
+      await checkTouchTargets(
+        ctx,
+        [".menu-button", ".settings-button", ".play-again-button"],
+        `main screen ${difficultyId}`
+      );
+      await shot(ctx, `board-${difficultyId}`);
+    }
+  },
+
+  async game(ctx) {
+    const { page } = ctx;
+    await load(page);
+    const all = await pairs(page);
+    const [first] = all[0];
+    const [other] = all[1];
+
+    await press(ctx, card(page, first));
+    ctx.check(
+      (await board(page))[first].flipped,
+      `${ctx.touch ? "tap" : "click"} flips a card`
+    );
+    await press(ctx, card(page, other));
+    ctx.check((await turns(page)) === 1, "a mismatch counts one turn");
+    await page.waitForFunction(
+      () => !document.querySelector(".card.flipped"),
+      null,
+      { timeout: 3000 }
+    );
+    ctx.check(true, "mismatched cards flip back");
+
+    await solve(ctx, (i) => press(ctx, card(page, i)));
+    await page.locator(".game-finished").waitFor();
+    const state = await board(page);
+    ctx.check(
+      state.every((c) => c.matched),
+      "full game can be won"
+    );
+    ctx.check(
+      (await turns(page)) === all.length + 1,
+      "turn counter is right",
+      `${await turns(page)}`
+    );
+    await checkModal(ctx, "win", ".game-finished");
+    await closeModal(ctx);
+
+    await press(ctx, page.locator(".play-again-button"));
+    await page.waitForFunction(
+      () => !document.querySelector(".card.flipped"),
+      null,
+      { timeout: 3000 }
+    );
+    ctx.check((await turns(page)) === 0, "new game resets the turn counter");
+
+    /* statistics survive a reload, then can be reset */
+    await load(page);
+    await openSidebar(ctx);
+    await openSection(ctx, "STATISTICS");
+    const total = page.locator(".total-games-value");
+    ctx.check(
+      (await total.textContent()) === "1",
+      "statistics persist after reload",
+      await total.textContent()
+    );
+    await load(page);
+    await press(ctx, page.locator(".settings-button"));
+    await press(ctx, page.locator(".reset-stats"));
+    await press(ctx, page.locator(".reset-stats"));
+    const stored = await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)),
+      STATISTICS_KEY
+    );
+    ctx.check(stored.easy.games === 0, "statistics can be reset");
+  },
+
+  async drawer(ctx) {
+    const { page } = ctx;
+    await load(page);
+    const menu = page.locator(".menu-button");
+
+    if (!(await isCompact(page))) {
+      ctx.check(await sidebarShown(page), "sidebar is shown on large screens");
+      ctx.check(!(await menu.isVisible()), "no menu button on large screens");
+      return;
+    }
+
+    ctx.check(!(await sidebarShown(page)), "drawer starts closed");
+    if (!ctx.check(await menu.isVisible(), "menu button exists")) return;
+    const box = await menu.boundingBox();
+    ctx.check(
+      box.x < page.viewportSize().width / 2 && box.y < TOUCH * 2,
+      "menu button is top left",
+      JSON.stringify(box)
+    );
+
+    await openSidebar(ctx);
+    ctx.check(true, "drawer opens");
+    const rect = await page.locator(".sidebar").boundingBox();
+    const viewport = page.viewportSize();
+    ctx.check(
+      rect.x >= -0.5 &&
+        rect.x + rect.width <= viewport.width + 0.5 &&
+        rect.y >= -0.5 &&
+        rect.y + rect.height <= viewport.height + 0.5,
+      "drawer fits the viewport",
+      JSON.stringify(rect)
+    );
+    ctx.check(
+      await page.locator(".sidebar-backdrop").isVisible(),
+      "drawer has a backdrop"
+    );
+    await checkNoPageOverflow(ctx, "drawer open");
+
+    for (const title of ["DECKS", "STATISTICS"]) await openSection(ctx, title);
+    await checkTouchTargets(
+      ctx,
+      [".nav-header", ".dif-box", "button.deck", ".action-container"],
+      "drawer"
+    );
+    /* the drawer content must scroll to its last element */
+    for (const selector of [
+      ".difficulty.ultra",
+      ".action-container.register",
+    ]) {
+      const target = page.locator(selector);
+      await target.scrollIntoViewIfNeeded();
+      const r = await target.boundingBox();
+      ctx.check(
+        r && r.y >= -0.5 && r.y + r.height <= viewport.height + 0.5,
+        `drawer can scroll to ${selector}`,
+        JSON.stringify(r)
+      );
+    }
+    await shot(ctx, "drawer");
+
+    /* the part of the backdrop next to the drawer */
+    const x = viewport.width - 8;
+    const y = viewport.height / 2;
+    if (ctx.touch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    ctx.check(await waitSidebar(page, false), "backdrop closes the drawer");
+
+    await openSidebar(ctx);
+    await page.keyboard.press("Escape");
+    ctx.warn(await waitSidebar(page, false), "Escape closes the drawer");
+
+    await load(page);
+    await openSidebar(ctx);
+    await openSection(ctx, "DIFFICULTY");
+    await press(ctx, page.locator(".dif-box.casual"));
+    ctx.check(
+      await waitSidebar(page, false),
+      "selecting a difficulty closes the drawer"
+    );
+    ctx.check(
+      (await page.locator(".card").count()) === 20,
+      "selecting a difficulty deals its board"
+    );
+
+    await openSidebar(ctx);
+    await openSection(ctx, "DECKS");
+    await press(ctx, page.locator("button.deck").nth(1));
+    ctx.check(
+      await waitSidebar(page, false),
+      "selecting a deck closes the drawer"
+    );
+  },
+
+  async modals(ctx) {
+    const { page } = ctx;
+    await load(page);
+
+    await press(ctx, page.locator(".settings-button"));
+    await checkModal(ctx, "settings", ".settings");
+    await page.keyboard.press("Escape");
+    await page.locator(".modal-content").waitFor({ state: "detached" });
+    ctx.check(true, "Escape closes a modal");
+
+    for (const name of ["login", "register"]) {
+      await load(page);
+      await openSidebar(ctx);
+      await press(ctx, page.locator(`.action-container.${name}`));
+      await checkModal(ctx, name, `.${name}-modal`);
+      await closeModal(ctx);
+    }
+  },
+
+  async rotation(ctx) {
+    const { page } = ctx;
+    const { width, height } = page.viewportSize();
+
+    for (const difficultyId of ["easy", "ultra"]) {
+      await page.setViewportSize({ width, height });
+      await loadDifficulty(page, difficultyId);
+      const all = await pairs(page);
+      for (const i of [...all[0], all[1][0]]) await press(ctx, card(page, i));
+      const before = await board(page);
+      const turnsBefore = await turns(page);
+
+      await page.setViewportSize({ width: height, height: width });
+      await settle(page, ".card:last-child");
+      await page.waitForTimeout(400);
+      ctx.check(
+        JSON.stringify(await board(page)) === JSON.stringify(before) &&
+          (await turns(page)) === turnsBefore,
+        `rotation keeps the game state (${difficultyId})`
+      );
+      await checkNoPageOverflow(ctx, `${difficultyId} rotated`);
+      await checkBoard(ctx, difficultyId, `${difficultyId} rotated`);
+
+      await page.setViewportSize({ width, height });
+      await settle(page, ".card:last-child");
+      await press(ctx, card(page, all[1][1]));
+      ctx.check(
+        (await board(page))[all[1][1]].matched,
+        `game continues after rotating back (${difficultyId})`
+      );
+    }
+  },
+
+  async keyboard(ctx) {
+    const { page } = ctx;
+    await load(page);
+    const compact = await isCompact(page);
+
+    let reached = false;
+    let strayed = "";
+    for (let i = 0; i < 60 && !reached; i++) {
+      await page.keyboard.press("Tab");
+      const focus = await page.evaluate(() => ({
+        card: !!document.activeElement?.classList.contains("card"),
+        sidebar: !!document.activeElement?.closest(".sidebar"),
+        name: document.activeElement?.className,
+      }));
+      if (focus.sidebar) strayed = focus.name;
+      reached = focus.card;
+    }
+    ctx.check(reached, "Tab reaches the cards");
+    if (compact)
+      ctx.check(!strayed, "closed drawer is not focusable", `focused ${strayed}`);
+    if (reached) {
+      const outline = await page.evaluate(
+        () => getComputedStyle(document.activeElement).outlineStyle
+      );
+      ctx.check(outline !== "none", "focused card has a visible outline");
+    }
+
+    const all = await pairs(page);
+    let key = "Enter";
+    await solve(ctx, async (i) => {
+      await card(page, i).focus();
+      await page.keyboard.press(key);
+      key = key === "Enter" ? "Space" : "Enter";
+    });
+    await page.locator(".game-finished").waitFor();
+    ctx.check(
+      (await turns(page)) === all.length,
+      "game can be won with the keyboard"
+    );
+  },
+
+  async persistence(ctx) {
+    const { page } = ctx;
+    await load(page);
+    await press(ctx, page.locator(".settings-button"));
+    await press(ctx, page.locator(".theme.purple"));
+    await closeModal(ctx);
+    await openSidebar(ctx);
+    await openSection(ctx, "DIFFICULTY");
+    await press(ctx, page.locator(".dif-box.hard"));
+
+    await load(page, 30);
+    ctx.check(true, "difficulty persists after reload");
+    ctx.check(
+      (await page.evaluate(() => document.documentElement.dataset.theme)) ===
+        "purple",
+      "theme persists after reload"
+    );
+  },
+};
+
+/* ---------- runner ---------- */
+
+const runScenario = async (browser, entry, name) => {
+  const context = await browser.newContext(entry.options);
+  /* no outside requests, the run must not depend on the network */
+  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    route.fulfill({ status: 200, contentType: "text/css", body: "" })
+  );
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  page.setDefaultNavigationTimeout(30000);
+
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error")
+      errors.push(`${message.text()} ${message.location().url || ""}`);
+  });
+
+  const report = reporter(entry.label, name);
+  const ctx = {
+    ...report,
+    page,
+    device: entry.label,
+    touch: !!entry.options.hasTouch,
+  };
+
+  try {
+    await scenarios[name](ctx);
+  } catch (error) {
+    report.check(false, "scenario completes", error.message.split("\n")[0]);
+    await shot(ctx, `error-${name}`).catch(() => {});
+  }
+  report.check(
+    errors.length === 0,
+    "no console errors",
+    [...new Set(errors)].slice(0, 3).join(" | ")
+  );
+  await context.close();
+};
+
+(async () => {
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
+  const browser = await chromium.launch();
+  const queue = MATRIX.filter((entry) => ONLY.test(entry.label));
+
+  const worker = async () => {
+    for (let entry = queue.shift(); entry; entry = queue.shift()) {
+      for (const name of Object.keys(scenarios)) {
+        if (SCENARIOS.test(name)) await runScenario(browser, entry, name);
+      }
+      const mine = results.filter((r) => r.device === entry.label);
+      const count = (level) => mine.filter((r) => r.level === level).length;
+      console.log(
+        `${entry.label}: ${count("pass")} passed, ${count("fail")} failed, ${count(
+          "warn"
+        )} warnings`
+      );
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  await browser.close();
+
+  /* group identical problems across devices */
+  for (const level of ["fail", "warn"]) {
+    const groups = new Map();
+    results
+      .filter((r) => r.level === level)
+      .forEach((r) => {
+        const key = `[${r.scenario}] ${r.name}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      });
+    if (!groups.size) continue;
+    console.log(`\n${level === "fail" ? "FAILURES" : "WARNINGS"}`);
+    for (const [key, list] of [...groups].sort()) {
+      console.log(`- ${key}: ${list.length}x`);
+      console.log(`    ${list.map((r) => r.device).join(", ")}`);
+      if (list[0].detail) console.log(`    e.g. ${list[0].detail}`);
+    }
+  }
+
+  const count = (level) => results.filter((r) => r.level === level).length;
+  console.log(
+    `\nTOTAL: ${count("pass")} passed, ${count("fail")} failed, ${count(
+      "warn"
+    )} warnings. Screenshots: ${SHOT_DIR}`
+  );
+  fs.writeFileSync(
+    path.join(SHOT_DIR, "results.json"),
+    JSON.stringify(results, null, 1)
+  );
+  process.exit(count("fail") || !results.length ? 1 : 0);
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
