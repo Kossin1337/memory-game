@@ -1,6 +1,7 @@
 import { DeckId, DifficultyId } from "../config";
 import { IGameState } from "../gameReducer";
 import { PlayerColorId, SHARED_MISMATCH_DELAY_MS } from "../players";
+import { SpellId, SpellTier } from "../spells";
 
 import { CloseReason, IRoomSeat, RejectReason } from "./protocol";
 import {
@@ -34,6 +35,8 @@ export const JOIN_TIMEOUT_MS = 2000;
 export const SYNC_TIMEOUT_MS = 2500;
 /* how long after a miss should be gone a guest asks the host where it is */
 export const NUDGE_AFTER_MS = 250;
+/* no spell shows its cards for longer, whatever a clock says */
+const REVEAL_LIMIT_MS = 5000;
 
 export type RoomEnd =
   | RejectReason
@@ -65,6 +68,8 @@ export interface IRoomSession {
   getView(): IRoomView;
   subscribe(listener: () => void): () => void;
   flip(card: string): void;
+  /* tier: how far this player has grown the spell */
+  cast(spell: SpellId, tier: SpellTier, target?: string): void;
   rename(name: string): void;
   /* deals a game for everybody who is there: the host at any time, a guest
      once a game is over */
@@ -125,6 +130,9 @@ export const createHostSession = (
   let view = hostView(state, false);
   let hiding: unknown = null;
   let shownAt = 0;
+  /* what a spell shows turns back, and an Echo goes dark, on the host's clock */
+  let concealing: unknown = null;
+  let fading: unknown = null;
 
   const act = (action: HostAction) =>
     apply(hostAct(state, action, clock.now()));
@@ -148,6 +156,27 @@ export const createHostSession = (
           : null;
     }
 
+    const reveal = state.game?.spells?.reveal ?? null;
+    if (reveal !== (before.game?.spells?.reveal ?? null)) {
+      clock.clearTimer(concealing);
+      concealing = reveal
+        ? clock.setTimer(
+            () => act({ type: "endReveal" }),
+            Math.max(0, reveal.until - clock.now())
+          )
+        : null;
+    }
+    const echo = state.game?.spells?.echo ?? null;
+    if (echo !== (before.game?.spells?.echo ?? null)) {
+      clock.clearTimer(fading);
+      fading = echo
+        ? clock.setTimer(
+            () => act({ type: "endEcho" }),
+            Math.max(0, echo.until - clock.now())
+          )
+        : null;
+    }
+
     if (state.seq === before.seq && state.closed === before.closed) return;
     view = hostView(state, state.closed);
     listeners.forEach((listener) => listener());
@@ -160,6 +189,13 @@ export const createHostSession = (
      */
     const due = clock.now() - shownAt >= SHARED_MISMATCH_DELAY_MS;
     if (hiding !== null && due) act({ type: "hideMismatch" });
+    const spells = state.game?.spells;
+    if (spells?.reveal && clock.now() >= spells.reveal.until) {
+      act({ type: "endReveal" });
+    }
+    if (spells?.echo && clock.now() >= spells.echo.until) {
+      act({ type: "endEcho" });
+    }
     apply(hostReceive(state, raw, clock.now()));
   });
 
@@ -170,6 +206,7 @@ export const createHostSession = (
       return () => listeners.delete(listener);
     },
     flip: (card) => act({ type: "flip", card }),
+    cast: (spell, tier, target) => act({ type: "cast", spell, tier, target }),
     rename: (name) => act({ type: "rename", name }),
     deal: () => act({ type: "start", seed: seedFor(state, clock.now()) }),
     configure: (difficultyId, deckId) =>
@@ -179,6 +216,8 @@ export const createHostSession = (
       if (state.closed) return;
       act({ type: "close" });
       clock.clearTimer(hiding);
+      clock.clearTimer(concealing);
+      clock.clearTimer(fading);
       stop();
       transport.close();
     },
@@ -261,15 +300,25 @@ export const createGuestSession = (
 
     if (state.snapshot !== before.snapshot) {
       game = gameOf(state.snapshot, game);
-      /* a miss that stays too long: the host may sleep, a question wakes it */
+      /*
+       * a miss or the cards of a spell that stay too long: the host may
+       * sleep, a question wakes it
+       */
       clock.clearTimer(nudge);
-      nudge =
+      const reveal = game?.spells?.reveal;
+      const overdue =
         game?.picked.length === 2
-          ? clock.setTimer(
+          ? SHARED_MISMATCH_DELAY_MS
+          : reveal
+            ? Math.min(REVEAL_LIMIT_MS, Math.max(0, reveal.until - clock.now()))
+            : null;
+      nudge =
+        overdue === null
+          ? null
+          : clock.setTimer(
               () => send({ type: "sync" }),
-              SHARED_MISMATCH_DELAY_MS + NUDGE_AFTER_MS
-            )
-          : null;
+              overdue + NUDGE_AFTER_MS
+            );
     }
     if (state.status === "rejected" || state.status === "closed") finish();
     publish();
@@ -297,6 +346,7 @@ export const createGuestSession = (
       return () => listeners.delete(listener);
     },
     flip: (card) => send({ type: "flip", card }),
+    cast: (spell, tier, target) => send({ type: "cast", spell, tier, target }),
     rename: (name) => send({ type: "rename", name }),
     deal: () => send({ type: "again" }),
     configure() {},

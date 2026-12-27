@@ -1,0 +1,567 @@
+/* keep in sync with Game.scss */
+$compact: "(max-width: 899px), (max-height: 499px)";
+$short: "(max-height: 499px) and (orientation: landscape)";
+
+.spell-bar {
+  position: relative;
+  width: 100%;
+  max-width: 46rem;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  .spell-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.1rem 0.25rem 0.1rem 0.75rem;
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    border-radius: 12px;
+    background: var(--panel-bg);
+    color: var(--text-strong);
+    font-size: 0.8rem;
+    line-height: 1.25;
+    text-align: left;
+  }
+
+  .spell-hint-close {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.6rem;
+    color: var(--main-yellow);
+    font-family: var(--main-font);
+    font-size: 0.9rem;
+  }
+
+  .mana {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .mana-icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    filter: var(--icon-glow, none);
+  }
+
+  /* the meter is also the status line: what a spell did is written on it */
+  .mana-meter {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 1.35rem;
+    overflow: hidden;
+    border: 1px solid rgba(var(--accent-rgb), 0.4);
+    border-radius: 999px;
+    background: var(--inset-bg);
+  }
+
+  .mana-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-right: 2px solid var(--main-yellow);
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      rgba(var(--accent-rgb), 0.25),
+      rgba(var(--accent-rgb), 0.6)
+    );
+    box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.5);
+    /* it runs a little too far and comes back, like something poured in */
+    transition: width 0.6s cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+
+  .mana-flash {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: rgba(var(--accent-rgb), 0.75);
+    pointer-events: none;
+    animation: mana-flash 0.7s ease-out both;
+  }
+
+  .mana-text {
+    position: absolute;
+    top: 0;
+    right: 0.5rem;
+    bottom: 0;
+    left: 0.5rem;
+    overflow: hidden;
+    color: var(--text-strong);
+    font-size: 0.8rem;
+    line-height: 1.3rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-shadow:
+      0 0 3px var(--main-bg),
+      0 0 6px var(--main-bg);
+  }
+
+  .mana-number {
+    display: none;
+  }
+
+  /* for a screen reader here, the meter shows the same to the eye */
+  .spell-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .spell-list {
+    display: flex;
+    gap: 0.3rem;
+    list-style: none;
+  }
+
+  .spell-slot {
+    flex: 1 1 0;
+    min-width: 0;
+
+    &.locked {
+      flex: 0 0 44px;
+    }
+  }
+
+  .spell {
+    position: relative;
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.5rem;
+    overflow: hidden;
+    border: 2px solid rgba(var(--accent-rgb), 0.45);
+    border-radius: 12px;
+    background: var(--panel-bg);
+    color: var(--main-yellow);
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      box-shadow 0.15s ease,
+      opacity 0.15s ease;
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--main-yellow);
+        background: var(--hover-bg);
+      }
+    }
+
+    &:active {
+      background: var(--hover-bg);
+    }
+  }
+
+  .spell-icon {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    filter: var(--icon-glow, none);
+  }
+
+  .spell-name {
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--main-font);
+    font-size: 0.85rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .spell-cost {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    color: var(--text-strong);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+
+    .mana-icon {
+      width: 0.65rem;
+      height: 0.65rem;
+      color: var(--main-yellow);
+      filter: none;
+    }
+  }
+
+  .spell-tier {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    font-family: var(--main-font);
+    font-size: 0.65rem;
+    line-height: 1;
+  }
+
+  /* how far the spell is on its way to the next tier */
+  .spell-growth {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--main-yellow);
+    opacity: 0.85;
+    transition: width 0.4s ease;
+  }
+
+  /* a grown spell looks the part */
+  .spell.tier-2 {
+    border-color: rgba(var(--accent-rgb), 0.75);
+    box-shadow: inset 0 0 10px rgba(var(--accent-rgb), 0.2);
+  }
+
+  .spell.tier-3 {
+    border-color: var(--main-yellow);
+    background: linear-gradient(
+      160deg,
+      rgba(var(--accent-rgb), 0.22),
+      var(--panel-bg) 60%
+    );
+    box-shadow:
+      0 0 10px rgba(var(--accent-rgb), 0.5),
+      inset 0 0 12px rgba(var(--accent-rgb), 0.25);
+  }
+
+  /* it can not be cast now: the title and the status line say why */
+  .spell.refused {
+    opacity: 0.45;
+    border-style: dashed;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* armed: it waits for a card */
+  .spell.on {
+    border-color: var(--main-yellow);
+    background: var(--main-yellow);
+    color: var(--main-bg);
+    box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.8);
+    animation: spell-armed 0.9s ease-in-out infinite;
+
+    .spell-cost,
+    .spell-cost .mana-icon {
+      color: var(--main-bg);
+    }
+
+    .spell-icon {
+      filter: none;
+    }
+
+    .spell-growth {
+      background: var(--main-bg);
+    }
+  }
+
+  .spell.locked {
+    padding: 0;
+    border-style: dotted;
+    color: var(--text-strong);
+    opacity: 0.6;
+
+    .spell-icon {
+      width: 1.15rem;
+      height: 1.15rem;
+      opacity: 0.6;
+      filter: none;
+    }
+
+    .lock-icon {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 0.85rem;
+      height: 0.85rem;
+      color: var(--main-yellow);
+    }
+  }
+}
+
+@keyframes mana-flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes spell-armed {
+  50% {
+    box-shadow: 0 0 5px rgba(var(--accent-rgb), 0.5);
+  }
+}
+
+@keyframes spell-status {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* room for names: the sign beside the name and the cost */
+@media (min-width: 600px) {
+  .spell-bar {
+    .spell {
+      min-height: 50px;
+      display: grid;
+      grid-template-columns: auto minmax(0, auto) auto;
+      align-content: center;
+      justify-content: center;
+      justify-items: start;
+      gap: 0 0.5rem;
+    }
+
+    .spell-icon {
+      grid-row: 1 / 3;
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+
+    .spell-name {
+      grid-column: 2 / 4;
+      max-width: 100%;
+      font-size: 0.75rem;
+      line-height: 1.25;
+    }
+
+    /* the tier has a place of its own beside the cost */
+    .spell-tier {
+      position: static;
+      justify-self: end;
+      font-size: 0.7rem;
+    }
+
+    .spell.locked {
+      display: flex;
+    }
+  }
+}
+
+/* no room for names: the sign, the cost and the tier */
+@media (max-width: 599px) {
+  .spell-bar {
+    .spell {
+      gap: 0.2rem;
+      padding: 0.2rem 0.25rem;
+    }
+
+    .spell-name {
+      display: none;
+    }
+  }
+}
+
+@media #{$compact} {
+  .spell-bar {
+    max-width: 30rem;
+    margin-top: 0.375rem;
+    gap: 0.25rem;
+  }
+}
+
+/*
+ * Short landscape: a strip beside the board, the spells one under the other.
+ * What a spell says floats over the corner of the board for a moment.
+ */
+@media #{$short} {
+  .app-content.spellbound {
+    grid-template-columns: auto minmax(0, 1fr) 8.5rem;
+    column-gap: 0.5rem;
+
+    .spell-bar {
+      grid-area: 2 / 1;
+      align-self: start;
+      width: 44px;
+      max-height: 100%;
+      margin: 0.25rem 0 0;
+      gap: 0.25rem;
+    }
+
+    .grid-wrapper {
+      grid-area: 2 / 2;
+    }
+
+    .game-information {
+      grid-area: 2 / 3;
+    }
+
+    &.shared {
+      .spell-bar {
+        grid-area: 2 / 1 / 4 / 2;
+      }
+
+      .grid-wrapper {
+        grid-area: 2 / 2 / 4 / 3;
+      }
+
+      .scoreboard {
+        grid-area: 2 / 3;
+      }
+
+      .game-information {
+        grid-area: 3 / 3;
+      }
+    }
+  }
+
+  .spell-bar {
+    .mana {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .mana-icon {
+      order: -2;
+      width: 0.7rem;
+      height: 0.7rem;
+    }
+
+    .mana-number {
+      display: inline;
+      order: -1;
+      color: var(--text-strong);
+      font-size: 0.75rem;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mana-meter {
+      flex: 0 0 100%;
+      height: 5px;
+    }
+
+    .mana-text {
+      display: none;
+    }
+
+    .spell-hint,
+    .spell-status {
+      position: absolute;
+      z-index: 4;
+      top: 0;
+      left: calc(100% + 0.5rem);
+      width: max-content;
+      max-width: min(22rem, 60vw);
+      height: auto;
+      clip-path: none;
+      overflow: visible;
+    }
+
+    .spell-status {
+      pointer-events: none;
+
+      span {
+        display: block;
+        padding: 0.2rem 0.7rem;
+        border: 1px solid var(--main-yellow);
+        border-radius: 999px;
+        background: var(--panel-bg);
+        color: var(--text-strong);
+        font-size: 0.8rem;
+        line-height: 1.3;
+        white-space: normal;
+        animation: spell-status 3.2s ease-out both;
+      }
+    }
+
+    .spell-list {
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .spell-slot,
+    .spell-slot.locked {
+      flex: none;
+    }
+
+    .spell,
+    .spell.locked {
+      height: 44px;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 0;
+      border-radius: 10px;
+    }
+
+    .spell-name {
+      display: none;
+    }
+
+    .spell-icon {
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+
+    .spell-cost {
+      font-size: 0.7rem;
+      line-height: 1.1;
+    }
+
+    .spell-tier {
+      top: 2px;
+      right: 3px;
+      font-size: 0.55rem;
+    }
+  }
+}
+
+/* a small phone held upright: the spells need the line the live numbers had */
+@media (max-height: 599px) and (orientation: portrait) {
+  .app-content.spellbound .live-stats {
+    display: none;
+  }
+}
+
+:root[data-theme^="neon"] .spell-bar {
+  .spell,
+  .mana-meter {
+    box-shadow: var(--box-glow);
+  }
+
+  .spell.refused,
+  .spell.locked {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spell-bar {
+    .mana-fill,
+    .spell,
+    .spell-growth {
+      transition: none;
+    }
+
+    .mana-flash,
+    .spell.on,
+    .spell-status span {
+      animation: none;
+    }
+
+    .mana-flash {
+      display: none;
+    }
+  }
+}

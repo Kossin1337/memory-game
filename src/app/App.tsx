@@ -93,6 +93,7 @@ export const App = () => {
       finishedAt,
       players: game.players.length,
       seed: game.seed,
+      casts: game.spells?.casts,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, finishedAt, record]);

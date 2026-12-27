@@ -44,6 +44,153 @@ $compact: "(max-width: 899px), (max-height: 499px)";
     gap: var(--gap);
   }
 
+  /* the board lies in here, and moves in here when it has to scroll */
+  .board-scroll {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+
+  /*
+   * A big board on a phone, see grid/fitBoard: one way only, with the
+   * momentum of the device, and the page behind it stays where it is. A
+   * little wider than its area, so that a card at the edge is not cut.
+   */
+  .board-scroll.scroll-x,
+  .board-scroll.scroll-y {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .card-grid {
+      position: relative;
+      top: auto;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      width: max-content;
+      height: max-content;
+      min-width: 100%;
+      min-height: 100%;
+    }
+  }
+
+  .board-scroll.scroll-x {
+    top: -6px;
+    bottom: -6px;
+    padding: 6px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+    scroll-padding: 0 2rem;
+  }
+
+  .board-scroll.scroll-y {
+    left: -8px;
+    right: -8px;
+    padding: 0 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y;
+    scroll-padding: 2rem 0;
+  }
+
+  /* there is more board that way: a shade and an arrow at the edge */
+  .scroll-more {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+
+    &.on {
+      opacity: 1;
+    }
+
+    &::after {
+      content: "";
+      width: 0.6rem;
+      height: 0.6rem;
+      border: solid var(--main-yellow);
+      border-width: 0 3px 3px 0;
+      filter: drop-shadow(0 0 4px var(--main-bg));
+    }
+
+    &.y {
+      left: 0;
+      right: 0;
+      height: 2.25rem;
+    }
+
+    &.x {
+      top: 0;
+      bottom: 0;
+      width: 2.25rem;
+    }
+
+    &.y.before {
+      top: 0;
+      background: linear-gradient(var(--main-bg), transparent);
+
+      &::after {
+        transform: translateY(-20%) rotate(-135deg);
+      }
+    }
+
+    &.y.after {
+      bottom: 0;
+      background: linear-gradient(transparent, var(--main-bg));
+
+      &::after {
+        transform: translateY(20%) rotate(45deg);
+      }
+    }
+
+    &.x.before {
+      left: 0;
+      background: linear-gradient(to right, var(--main-bg), transparent);
+
+      &::after {
+        transform: translateX(-20%) rotate(135deg);
+      }
+    }
+
+    &.x.after {
+      right: 0;
+      background: linear-gradient(to left, var(--main-bg), transparent);
+
+      &::after {
+        transform: translateX(20%) rotate(-45deg);
+      }
+    }
+  }
+
+  /* a ward is up: a shield around the board until it has taken its misses */
+  .grid-wrapper.warded::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: -5px;
+    right: -5px;
+    bottom: -5px;
+    left: -5px;
+    border: 2px solid rgba(var(--accent-rgb), 0.7);
+    border-radius: 16px;
+    box-shadow:
+      0 0 18px rgba(var(--accent-rgb), 0.45),
+      inset 0 0 26px rgba(var(--accent-rgb), 0.22);
+    pointer-events: none;
+    animation: ward-shimmer 2.4s ease-in-out infinite;
+  }
+
   /* lightning is drawn here, over the cards and a little around them */
   .board-effects {
     position: absolute;
@@ -224,6 +371,25 @@ $compact: "(max-width: 899px), (max-height: 499px)";
       line-height: 1.2;
       transform: none;
     }
+  }
+}
+
+@keyframes ward-shimmer {
+  50% {
+    border-color: rgba(var(--accent-rgb), 0.35);
+    box-shadow:
+      0 0 8px rgba(var(--accent-rgb), 0.25),
+      inset 0 0 14px rgba(var(--accent-rgb), 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-content .grid-wrapper.warded::after {
+    animation: none;
+  }
+
+  .app-content .scroll-more {
+    transition: none;
   }
 }
 

@@ -1,0 +1,88 @@
+/* over the board like the turn banner, see Game.scss. It takes no clicks */
+.grid-wrapper .spell-evolved {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.6rem 1.2rem;
+  border: 2px solid var(--main-yellow);
+  border-radius: 1.2rem;
+  background: var(--panel-bg);
+  box-shadow:
+    0 0 26px rgba(var(--accent-rgb), 0.75),
+    inset 0 0 18px rgba(var(--accent-rgb), 0.2);
+  text-align: left;
+  pointer-events: none;
+  /* 3.8s: keep in sync with EVOLVED_MS in useSpellGrowth */
+  animation: spell-evolved 3.8s ease-out both;
+
+  .spell-icon {
+    grid-row: 1 / 3;
+    width: clamp(2rem, 9vw, 3.25rem);
+    height: clamp(2rem, 9vw, 3.25rem);
+    color: var(--main-yellow);
+    filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.9));
+  }
+
+  .evolved-title {
+    font-family: var(--main-font);
+    font-size: clamp(1rem, 4.5vw, 1.8rem);
+    line-height: 1.15;
+    background: linear-gradient(var(--gradient-from), var(--gradient-to));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .evolved-text {
+    color: var(--text-strong);
+    font-size: clamp(0.75rem, 3vw, 0.95rem);
+    line-height: 1.25;
+  }
+}
+
+@keyframes spell-evolved {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  8% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  14% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -80%) scale(0.95);
+  }
+}
+
+@keyframes spell-evolved-still {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-wrapper .spell-evolved {
+    transform: translate(-50%, -50%);
+    animation-name: spell-evolved-still;
+  }
+}

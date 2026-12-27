@@ -109,7 +109,13 @@ const table = (names: string[] = []) => {
     cheat(guest: number, fields: Record<string, unknown>): RoomMessage[] {
       const { id, n } = room.guests[guest];
       room.guests[guest] = { ...room.guests[guest], n: n + 1 };
-      return room.toHost({ v: 1, room: CODE, from: id, n: n + 1, ...fields });
+      return room.toHost({
+        v: PROTOCOL_VERSION,
+        room: CODE,
+        from: id,
+        n: n + 1,
+        ...fields,
+      });
     },
     join(name: string, id = ids[room.guests.length]): RoomMessage[] {
       room.guests.push(createGuest({ code: CODE, id, name }));
@@ -152,7 +158,13 @@ describe("room codes and ids", () => {
     const id = createPlayerId();
     expect(id).toMatch(/^[a-z0-9]{12}$/);
     expect(
-      parseMessage({ v: 1, room: CODE, from: id, type: "sync", n: 1 })
+      parseMessage({
+        v: PROTOCOL_VERSION,
+        room: CODE,
+        from: id,
+        type: "sync",
+        n: 1,
+      })
     ).not.toBeNull();
   });
 });
@@ -201,7 +213,7 @@ describe("parseMessage", () => {
       { ...head },
       { ...head, type: "dance", n: 1 },
       /* another version of the protocol */
-      { ...head, v: 2, type: "sync", n: 1 },
+      { ...head, v: 1, type: "sync", n: 1 },
       { ...head, v: "1", type: "sync", n: 1 },
       /* not a room, not a player */
       { ...head, room: "bkfx", type: "sync", n: 1 },
@@ -708,7 +720,13 @@ describe("a room", () => {
     expect(answer).toEqual([stateMessage(room.host)]);
     expect(room.host.seq).toBe(seq);
     /* strangers get no answer */
-    const stranger = { v: 1, room: CODE, from: ids[3], type: "sync", n: 1 };
+    const stranger = {
+      v: PROTOCOL_VERSION,
+      room: CODE,
+      from: ids[3],
+      type: "sync",
+      n: 1,
+    };
     expect(room.toHost(stranger)).toEqual([]);
   });
 });
@@ -784,8 +802,22 @@ describe("a room on a bad wire", () => {
       null,
       "flip",
       { type: "flip" },
-      { v: 1, room: CODE, from: ids[0], type: "flip", n: 5, card: "abc" },
-      { v: 1, room: CODE, from: ids[0], type: "start", n: 5, seed: "mine" },
+      {
+        v: PROTOCOL_VERSION,
+        room: CODE,
+        from: ids[0],
+        type: "flip",
+        n: 5,
+        card: "abc",
+      },
+      {
+        v: PROTOCOL_VERSION,
+        room: CODE,
+        from: ids[0],
+        type: "start",
+        n: 5,
+        seed: "mine",
+      },
       { v: 7, room: CODE, from: ids[0], type: "leave", n: 5 },
       { ...stateMessage(room.host), seq: "9" },
       { ...stateMessage(room.host), seq: 99, snapshot: { phase: "lobby" } },
@@ -802,7 +834,13 @@ describe("a room on a bad wire", () => {
     const room = table(["Gus"]);
     const other = { ...stateMessage(room.host), room: "ZZZZ", seq: 50 };
     expect(guestReceive(room.guests[0], other)).toBe(room.guests[0]);
-    const join = { v: 1, room: "ZZZZ", from: ids[2], type: "join", n: 1 };
+    const join = {
+      v: PROTOCOL_VERSION,
+      room: "ZZZZ",
+      from: ids[2],
+      type: "join",
+      n: 1,
+    };
     expect(room.toHost({ ...join, name: "Lost" })).toEqual([]);
     expect(room.host.seats).toHaveLength(2);
   });
@@ -813,7 +851,12 @@ describe("a room on a bad wire", () => {
     const guest = room.guests[0];
 
     /* another player says the room is closed, or sends a state of its own */
-    const closed = { v: 1, room: CODE, from: ids[1], type: "closed" };
+    const closed = {
+      v: PROTOCOL_VERSION,
+      room: CODE,
+      from: ids[1],
+      type: "closed",
+    };
     expect(guestReceive(guest, { ...closed, reason: "host-left" })).toBe(guest);
     const fake = createHost({
       code: CODE,
@@ -826,7 +869,13 @@ describe("a room on a bad wire", () => {
     expect(guestReceive(guest, { ...forged, seq: 500 })).toBe(guest);
 
     /* and the host does not take orders in its own name */
-    const order = { v: 1, room: CODE, from: HOST, type: "leave", n: 1 };
+    const order = {
+      v: PROTOCOL_VERSION,
+      room: CODE,
+      from: HOST,
+      type: "leave",
+      n: 1,
+    };
     expect(room.toHost(order)).toEqual([]);
     expect(room.toHost(stateMessage(room.host))).toEqual([]);
     expect(room.host.seats[0].connected).toBe(true);
@@ -834,7 +883,12 @@ describe("a room on a bad wire", () => {
 
   it("does not let a stranger close a room a guest is still joining", () => {
     const guest = createGuest({ code: CODE, id: ids[0], name: "Gus" });
-    const closed = { v: 1, room: CODE, from: ids[3], type: "closed" };
+    const closed = {
+      v: PROTOCOL_VERSION,
+      room: CODE,
+      from: ids[3],
+      type: "closed",
+    };
     expect(guestReceive(guest, { ...closed, reason: "host-left" })).toBe(guest);
     /* a state without a seat for the guest is not an answer to its join */
     expect(guestReceive(guest, stateMessage(host()))).toBe(guest);
@@ -844,7 +898,13 @@ describe("a room on a bad wire", () => {
     let state = table(["Gus"]).host;
     for (let i = 0; i < 100; i++) {
       const from = `stranger-${String(i).padStart(4, "0")}`;
-      const sync = { v: 1, room: CODE, from, type: "sync", n: 1 };
+      const sync = {
+        v: PROTOCOL_VERSION,
+        room: CODE,
+        from,
+        type: "sync",
+        n: 1,
+      };
       state = hostReceive(state, sync, 0).state;
     }
     expect(Object.keys(state.heard).length).toBeLessThanOrEqual(32);

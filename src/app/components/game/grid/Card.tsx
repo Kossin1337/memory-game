@@ -1,22 +1,33 @@
-import React from "react";
+import React, { memo } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 
 import { CARD_BACK } from "../../../../game/config";
 import { ICard } from "../../../../game/deck";
-import { IDeal, cardVariant, wildCardVariant } from "../../../motion";
+import { cardVariant, wildCardVariant } from "../../../motion";
 
 import "./Card.scss";
 
 interface ICardProps {
   card: ICard;
   position: number;
-  deal: IDeal;
+  /* seconds before it is dealt, and the degrees it spins by on the way */
+  delay: number;
+  spin: number;
   /* thrown onto the board instead of fading in */
   wild: boolean;
   flipped: boolean;
   /* face up next to a card it does not match */
   wrong: boolean;
+  /* and a ward has taken that miss */
+  forgiven?: boolean;
+  /* face up for a moment because a spell shows it */
+  shown?: boolean;
+  /* one of the cells an Echo lights up, or the card it was cast on */
+  lit?: boolean;
+  echoed?: boolean;
+  /* the number it shares with the other card of a forgiven miss */
+  mark?: number;
   /* the colour of the player who found it, in a game with more players */
   owner?: string;
   onFlip: (id: string) => void;
@@ -29,28 +40,49 @@ const cardName = (src: string) =>
 const Card = ({
   card,
   position,
-  deal,
+  delay,
+  spin,
   wild,
   flipped,
   wrong,
+  forgiven = false,
+  shown = false,
+  lit = false,
+  echoed = false,
+  mark,
   owner,
   onFlip,
 }: ICardProps) => {
-  const state = card.matched ? "matched" : flipped ? "face up" : "face down";
+  const up = flipped || shown;
+  const state = card.matched
+    ? "matched"
+    : shown
+      ? "shown by a spell"
+      : flipped
+        ? "face up"
+        : "face down";
+  const notes = [
+    lit ? "lit by Echo" : "",
+    echoed ? "Echo was cast on it" : "",
+    mark && !up ? `marked ${mark}` : "",
+  ].filter(Boolean);
 
   return (
     <motion.button
       type="button"
-      className={`card unstyled-button ${flipped ? "flipped" : ""} ${
+      className={`card unstyled-button ${up ? "flipped" : ""} ${
         card.matched ? "matched" : ""
-      } ${wrong ? "wrong" : ""}`}
+      } ${wrong ? (forgiven ? "forgiven" : "wrong") : ""} ${
+        shown ? "shown" : ""
+      } ${lit ? "lit" : ""} ${echoed ? "echoed" : ""}`}
       aria-label={`Card ${position}: ${
-        flipped ? `${cardName(card.src)}, ` : ""
-      }${state}`}
+        up ? `${cardName(card.src)}, ` : ""
+      }${[state, ...notes].join(", ")}`}
       data-player-color={owner}
+      data-mark={mark}
       onClick={() => onFlip(card.id)}
       variants={wild ? wildCardVariant : cardVariant}
-      custom={deal}
+      custom={{ delay, spin }}
       initial="hidden"
       animate="display"
     >
@@ -75,10 +107,16 @@ const Card = ({
             loading="eager"
             draggable={false}
           />
+          {mark !== undefined && (
+            <span className="card-mark" aria-hidden="true">
+              {mark}
+            </span>
+          )}
         </span>
       </span>
     </motion.button>
   );
 };
 
-export default Card;
+/* a big board has ninety of them and one changes at a time */
+export default memo(Card);

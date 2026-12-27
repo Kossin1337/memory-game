@@ -17,6 +17,7 @@ import {
   freeColor,
   uniqueName,
 } from "../players";
+import { SpellId, SpellTier } from "../spells";
 
 import {
   CloseReason,
@@ -71,6 +72,10 @@ export type HostAction =
   | { type: "start"; seed: string }
   | { type: "flip"; card: string }
   | { type: "hideMismatch" }
+  | { type: "cast"; spell: SpellId; tier: SpellTier; target?: string }
+  /* what a spell shows turns back, what an Echo lit goes dark */
+  | { type: "endReveal" }
+  | { type: "endEcho" }
   | { type: "rename"; name: string }
   /* the board of the next game */
   | { type: "configure"; difficultyId: DifficultyId; deckId: DeckId }
@@ -128,6 +133,7 @@ const snapshotGame = (game: IGameState): IGameSnapshot => ({
   misses: game.misses,
   startedAt: game.startedAt,
   finishedAt: game.finishedAt,
+  spells: game.spells && { ...game.spells, heldAt: null },
 });
 
 /* of a running game the board it was dealt for, not the one chosen for the next */
@@ -202,6 +208,35 @@ const flip = (state: IHostState, seat: number, card: string, now: number) => {
   return game === state.game ? same(state) : changed({ ...state, game });
 };
 
+/*
+ * A spell of the seat. The host checks it like a card (turn, mana, target, see
+ * the reducer) and decides what the spell leaves to chance: the roll comes
+ * from the seed, the casts so far and the time, never from the caster.
+ */
+const cast = (
+  state: IHostState,
+  seat: number,
+  spell: SpellId,
+  tier: SpellTier,
+  target: string | undefined,
+  now: number
+) => {
+  if (state.phase !== "playing" || !state.game?.spells) return same(state);
+  const roll = seededRandom(
+    `${state.game.seed}-${state.game.spells.count}-${now}`
+  )();
+  const game = gameReducer(state.game, {
+    type: "cast",
+    spell,
+    tier,
+    target,
+    now,
+    roll,
+    player: seat,
+  });
+  return game === state.game ? same(state) : changed({ ...state, game });
+};
+
 /* a new game for everybody who is connected */
 const deal = (state: IHostState, seed: string): IStep<IHostState> => {
   /* whoever has left does not get a seat in the new game */
@@ -240,11 +275,19 @@ export const hostAct = (
     case "flip":
       return flip(state, seat, action.card, now);
 
-    case "hideMismatch": {
+    case "hideMismatch":
+    case "endEcho":
+    case "endReveal": {
       if (!state.game) return same(state);
-      const game = gameReducer(state.game, { type: "hideMismatch" });
+      const game = gameReducer(
+        state.game,
+        action.type === "endReveal" ? { type: "endReveal", now } : action
+      );
       return game === state.game ? same(state) : changed({ ...state, game });
     }
+
+    case "cast":
+      return cast(state, seat, action.spell, action.tier, action.target, now);
 
     case "rename": {
       const next = rename(state, seat, action.name);
@@ -348,6 +391,11 @@ const handle = (
         ? flip(state, seat, message.card, now)
         : same(state);
 
+    case "cast":
+      return state.seats[seat].connected
+        ? cast(state, seat, message.spell, message.tier, message.target, now)
+        : same(state);
+
     case "rename": {
       const next = rename(state, seat, message.name);
       return next === state ? same(state) : changed(next);
@@ -406,6 +454,7 @@ export type GuestIntent =
   | { type: "join" }
   | { type: "leave" }
   | { type: "flip"; card: string }
+  | { type: "cast"; spell: SpellId; tier: SpellTier; target?: string }
   | { type: "rename"; name: string }
   | { type: "again" }
   | { type: "sync" };
@@ -458,10 +507,9 @@ export const guestSend = (
   if (intent.type !== "join" && intent.type !== "leave" && !joined) {
     return same(state);
   }
-  /* only the tab whose turn it is turns cards */
-  if (intent.type === "flip" && state.snapshot?.game?.current !== seat) {
-    return same(state);
-  }
+  /* only the tab whose turn it is turns cards and casts spells */
+  const move = intent.type === "flip" || intent.type === "cast";
+  if (move && state.snapshot?.game?.current !== seat) return same(state);
 
   const next = {
     ...state,
@@ -484,7 +532,17 @@ export const guestSend = (
         ? { ...head, type: "rename", name: next.name }
         : intent.type === "flip"
           ? { ...head, type: "flip", card: intent.card }
-          : { ...head, type: intent.type };
+          : intent.type === "cast"
+            ? {
+                ...head,
+                type: "cast",
+                spell: intent.spell,
+                tier: intent.tier,
+                ...(intent.target === undefined
+                  ? {}
+                  : { target: intent.target }),
+              }
+            : { ...head, type: intent.type };
   return { state: next, send: [message] };
 };
 
@@ -601,6 +659,11 @@ export const gameOf = (
     playerStreaks: game.playerStreaks,
     owners: game.owners,
     away: seats.flatMap(({ connected }, seat) => (connected ? [] : seat)),
-    spells: null,
+    /* kept when nothing in it changed, like the lists above */
+    spells:
+      kept?.spells &&
+      JSON.stringify(kept.spells) === JSON.stringify(game.spells)
+        ? kept.spells
+        : game.spells,
   };
 };

@@ -3,8 +3,11 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { IPreferences } from "../game/preferences";
 import { IPlayerSetup, cleanPlayerName, playersFor } from "../game/players";
 
+import { SpellId } from "../game/spells";
+
 import { useMemoryGame } from "./useMemoryGame";
 import { useRoom } from "./useRoom";
+import { useSpellTiers } from "./useSpellTiers";
 
 /* what a game in a room needs to know about this tab */
 export interface IGameRoom {
@@ -28,6 +31,7 @@ export const useTable = (
   save: (next: IPreferences) => void
 ) => {
   const room = useRoom();
+  const { owns, tierOf } = useSpellTiers();
   const [open, setOpen] = useState<boolean>(false);
   /* counts up to close the drawer when a game starts from the dialog */
   const [started, closeDrawer] = useReducer((count: number) => count + 1, 0);
@@ -40,7 +44,14 @@ export const useTable = (
 
   /* a room's game is played through the room, on the same board */
   const game = room.game
-    ? { ...local, ...room.game, flip: (id: string) => session?.flip(id) }
+    ? {
+        ...local,
+        ...room.game,
+        flip: (id: string) => session?.flip(id),
+        cast: (spell: SpellId, target?: string) => {
+          if (owns(spell)) session?.cast(spell, tierOf(spell), target);
+        },
+      }
     : local;
 
   const dealHere = (next: IPreferences) =>
