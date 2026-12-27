@@ -8,7 +8,7 @@ export const DIFFICULTIES = [
 export type Difficulty = (typeof DIFFICULTIES)[number];
 export type DifficultyId = Difficulty["id"];
 
-const ghosts = Array.from({ length: 21 }, (_, i) => `/ghosts/ghost${i + 1}.png`);
+const ghosts = Array.from({ length: 21 }, (_, i) => `/ghosts/ghost${i + 1}.webp`);
 
 const drugs = [
   "shroom",
@@ -17,7 +17,7 @@ const drugs = [
   "zippo",
   "cygar",
   "white",
-].map((name) => `/images/${name}-1.png`);
+].map((name) => `/images/${name}-1.webp`);
 
 export const DECKS = [
   { id: "ghosts", label: "GHOSTS", images: ghosts },
@@ -30,7 +30,7 @@ export type DeckId = Deck["id"];
 export const THEMES = ["green", "yellow", "purple", "blue", "magenta"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
-export const CARD_BACK = "/images/cover.png";
+export const CARD_BACK = "/images/cover.webp";
 
 /* how long a mismatched pair stays face up */
 export const MISMATCH_DELAY_MS = 900;

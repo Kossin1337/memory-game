@@ -114,6 +114,15 @@ describe("statistics", () => {
     expect(averageTurns(stats.ultra)).toBe("—");
   });
 
+  it("never records a negative time", () => {
+    const stats = addResult(emptyStatistics(), {
+      difficultyId: "easy",
+      turns: 6,
+      timeMs: -5000,
+    });
+    expect(stats.easy.bestTimeMs).toBe(0);
+  });
+
   it("survives whatever is in storage", () => {
     expect(parseStatistics("nonsense")).toEqual(emptyStatistics());
     expect(parseStatistics({ easy: { games: -1 } })).toEqual(emptyStatistics());

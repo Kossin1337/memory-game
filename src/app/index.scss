@@ -1,5 +1,4 @@
 @use "sass:map";
-@import url("https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap");
 
 $themes: (
   yellow: (main: #ffc40a, sub: #f8de7e, rgb: "255, 196, 10", from: #fffb00, to: #ffa600),
@@ -19,7 +18,23 @@ $themes: (
   --gradient-to: #{map.get($theme, to)};
 }
 
+/* served by the app itself: nothing third party blocks the first paint and the
+   font is there offline */
+@each $weight in (300, 400, 500, 600, 700) {
+  @font-face {
+    font-family: "Kanit";
+    font-style: normal;
+    font-weight: $weight;
+    font-display: swap;
+    src: url("/fonts/kanit-#{$weight}.woff2") format("woff2");
+  }
+}
+
 :root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   --main-bg: #050505;
   --sub-bg: #2f2e2c;
   @include theme(yellow);
@@ -35,6 +50,21 @@ $themes: (
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+html {
+  background: var(--main-bg);
+  /* no font boosting after rotating a phone, zoom stays available */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  /* no rubber banding or pull to refresh in the middle of a game */
+  overscroll-behavior: none;
+  overflow-x: hidden;
 }
 
 body {
@@ -60,4 +90,40 @@ button:focus-visible {
 
 button:disabled {
   cursor: default;
+}
+
+/* taps: no double tap zoom delay, no text selection or callout on long press.
+   Pinch zoom still works */
+button,
+a,
+input,
+label,
+select {
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+/* iOS zooms into fields with text under 16px and does not zoom back out */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
+/* keep the game clear of notches, rounded corners and the home indicator.
+   Applied once, here: fixed overlays have to use the --safe-* values too */
+body .application-wrapper {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom)
+    var(--safe-left);
 }
