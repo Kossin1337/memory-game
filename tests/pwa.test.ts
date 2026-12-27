@@ -4,12 +4,16 @@ import { describe, expect, it } from "vitest";
 
 import { CARD_BACK, DECKS } from "../src/game/config";
 
-const publicFile = (path: string) => new URL(`../public${path}`, import.meta.url);
+const publicFile = (path: string) =>
+  new URL(`../public${path}`, import.meta.url);
 
 /* runs the worker with a stand-in for its global scope and reads its list */
 const precached: string[] = runInNewContext(
   `${readFileSync(publicFile("/sw.js"), "utf8")};ASSETS`,
-  { URL, self: { location: new URL("http://x/sw.js?v=1"), addEventListener() {} } }
+  {
+    URL,
+    self: { location: new URL("http://x/sw.js?v=1"), addEventListener() {} },
+  }
 );
 
 describe("offline files", () => {

@@ -1178,6 +1178,47 @@ const scenarios = {
   },
 };
 
+/*
+ * More scenarios, one file per feature in e2e/scenarios. A file exports
+ * (helpers) => ({ name: async (ctx) => { ... } }).
+ */
+const helpers = {
+  BASE_URL,
+  PREFERENCES_KEY,
+  STATISTICS_KEY,
+  DIFFICULTIES,
+  TOUCH,
+  isCompact,
+  press,
+  settle,
+  settleBoard,
+  load,
+  loadDifficulty,
+  shot,
+  board,
+  pairs,
+  turns,
+  card,
+  centre,
+  checkNoPageOverflow,
+  checkBoard,
+  checkTouchTargets,
+  sidebarShown,
+  waitSidebar,
+  openSidebar,
+  openSection,
+  checkModal,
+  closeModal,
+  solve,
+};
+
+const more = path.join(__dirname, "scenarios");
+for (const file of fs.existsSync(more) ? fs.readdirSync(more).sort() : []) {
+  if (file.endsWith(".js")) {
+    Object.assign(scenarios, require(path.join(more, file))(helpers));
+  }
+}
+
 /* ---------- PWA ---------- */
 
 /* not per device: the worker and manifest are the same everywhere */

@@ -24,6 +24,8 @@ import {
   totalGames,
 } from "../src/game/statistics";
 
+import { gameResult } from "./helpers";
+
 const card = (id: string, src: string) => ({ id, src, matched: false });
 
 const start = (): IGameState =>
@@ -107,8 +109,8 @@ describe("game reducer", () => {
 describe("statistics", () => {
   it("adds up results per difficulty", () => {
     let stats = emptyStatistics();
-    stats = addResult(stats, { difficultyId: "easy", turns: 8, timeMs: 70000 });
-    stats = addResult(stats, { difficultyId: "easy", turns: 11, timeMs: 42000 });
+    stats = addResult(stats, gameResult({ turns: 8, timeMs: 70000 }));
+    stats = addResult(stats, gameResult({ turns: 11, timeMs: 42000 }));
 
     expect(totalGames(stats)).toBe(2);
     expect(averageTurns(stats.easy)).toBe("10");
@@ -117,11 +119,10 @@ describe("statistics", () => {
   });
 
   it("never records a negative time", () => {
-    const stats = addResult(emptyStatistics(), {
-      difficultyId: "easy",
-      turns: 6,
-      timeMs: -5000,
-    });
+    const stats = addResult(
+      emptyStatistics(),
+      gameResult({ turns: 6, timeMs: -5000 })
+    );
     expect(stats.easy.bestTimeMs).toBe(0);
   });
 

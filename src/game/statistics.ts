@@ -1,4 +1,4 @@
-import { DIFFICULTIES, DifficultyId } from "./config";
+import { DeckId, DIFFICULTIES, DifficultyId } from "./config";
 
 export interface IDifficultyStats {
   games: number;
@@ -8,10 +8,23 @@ export interface IDifficultyStats {
 
 export type Statistics = Record<DifficultyId, IDifficultyStats>;
 
+/* everything that is known about a game when it ends */
 export interface IGameResult {
   difficultyId: DifficultyId;
+  deckId: DeckId;
+  pairs: number;
   turns: number;
+  /* turns that did not match */
+  misses: number;
+  /* the most matches in a row */
+  bestStreak: number;
   timeMs: number;
+  /* when it ended, milliseconds since 1970 */
+  finishedAt: number;
+  /* 1 for a game played alone */
+  players: number;
+  /* what the board was dealt from when it was not random, e.g. a daily challenge */
+  seed: string | null;
 }
 
 const emptyStats = (): IDifficultyStats => ({

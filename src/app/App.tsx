@@ -73,8 +73,20 @@ export const App = () => {
     if (recordedGame.current === gameId) return;
 
     recordedGame.current = gameId;
-    record({ difficultyId, turns, timeMs: finishedAt - startedAt });
-  }, [gameId, difficultyId, turns, startedAt, finishedAt, record]);
+    record({
+      difficultyId,
+      deckId,
+      pairs: game.cards.length / 2,
+      turns,
+      misses: game.misses,
+      bestStreak: game.bestStreak,
+      timeMs: finishedAt - startedAt,
+      finishedAt,
+      players: 1,
+      seed: game.seed,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId, finishedAt, record]);
 
   const savePreferences = (next: IPreferences) => {
     setPreferences(next);

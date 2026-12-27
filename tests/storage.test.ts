@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readStorage, writeStorage } from "../src/game/storage";
 import { useStatistics } from "../src/hooks/useStatistics";
 
+import { gameResult } from "./helpers";
+
 const KEY = "memory-game:statistics";
-const result = { difficultyId: "easy", turns: 8, timeMs: 30000 } as const;
+const result = gameResult({ turns: 8, timeMs: 30000 });
 
 beforeEach(() => window.localStorage.clear());
 afterEach(() => {

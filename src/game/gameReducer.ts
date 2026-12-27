@@ -12,6 +12,11 @@ export interface IGameState {
   turns: number;
   /* matches in a row, a miss starts it again */
   streak: number;
+  /* the longest streak of this game, and the turns that did not match */
+  bestStreak: number;
+  misses: number;
+  /* set when the board was dealt from a seed and not at random */
+  seed: string | null;
   /* moved forward after a pause, so finishedAt - startedAt is time played */
   startedAt: number | null;
   finishedAt: number | null;
@@ -25,6 +30,7 @@ export type GameAction =
       difficultyId: DifficultyId;
       deckId: DeckId;
       cards: ICard[];
+      seed?: string;
     }
   | { type: "flip"; id: string; now: number }
   | { type: "pause"; now: number }
@@ -39,6 +45,9 @@ export const initialGameState: IGameState = {
   picked: [],
   turns: 0,
   streak: 0,
+  bestStreak: 0,
+  misses: 0,
+  seed: null,
   startedAt: null,
   finishedAt: null,
   pausedAt: null,
@@ -66,6 +75,7 @@ export const gameReducer = (
         difficultyId: action.difficultyId,
         deckId: action.deckId,
         cards: action.cards,
+        seed: action.seed ?? null,
       };
 
     case "pause": {
@@ -99,6 +109,7 @@ export const gameReducer = (
           picked: [first.id, card.id],
           turns,
           streak: 0,
+          misses: current.misses + 1,
           startedAt,
         };
       }
@@ -112,6 +123,7 @@ export const gameReducer = (
         picked: [],
         turns,
         streak: current.streak + 1,
+        bestStreak: Math.max(current.bestStreak, current.streak + 1),
         startedAt,
         finishedAt: cards.every((c) => c.matched) ? action.now : null,
       };

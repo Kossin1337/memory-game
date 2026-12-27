@@ -8,20 +8,25 @@ import {
   getDifficulty,
   pairsFor,
 } from "../game/config";
-import { createCards } from "../game/deck";
+import { createCards, seededRandom } from "../game/deck";
 import { gameReducer, initialGameState } from "../game/gameReducer";
 
 export const useMemoryGame = () => {
   const [state, dispatch] = useReducer(gameReducer, initialGameState);
   const { picked } = state;
 
-  const start = useCallback((difficultyId: DifficultyId, deckId: DeckId) => {
-    const cards = createCards(
-      getDeck(deckId).images,
-      pairsFor(getDifficulty(difficultyId))
-    );
-    dispatch({ type: "start", difficultyId, deckId, cards });
-  }, []);
+  /* with a seed the board is the same for everyone who deals from it */
+  const start = useCallback(
+    (difficultyId: DifficultyId, deckId: DeckId, seed?: string) => {
+      const cards = createCards(
+        getDeck(deckId).images,
+        pairsFor(getDifficulty(difficultyId)),
+        seed === undefined ? Math.random : seededRandom(seed)
+      );
+      dispatch({ type: "start", difficultyId, deckId, cards, seed });
+    },
+    []
+  );
 
   const flip = useCallback((id: string) => {
     dispatch({ type: "flip", id, now: Date.now() });
