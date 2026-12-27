@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 import { DIFFICULTIES } from "../../../../game/config";
 import {
@@ -8,6 +8,8 @@ import {
   totalGames,
 } from "../../../../game/statistics";
 
+import StatisticsDialog from "../../statistics/StatisticsDialog";
+
 import "./Statistics.scss";
 
 interface IStatistics {
@@ -15,12 +17,22 @@ interface IStatistics {
 }
 
 const Statistics = ({ statistics }: IStatistics) => {
+  const [openAll, setOpenAll] = useState<boolean>(false);
+
   return (
     <div className="statistics-container">
       <div className="stat-box">
         <span className="total-games-text">Total Games</span>
         <span className="total-games-value">{totalGames(statistics)}</span>
       </div>
+      <button
+        type="button"
+        className="view-all unstyled-button"
+        onClick={() => setOpenAll(true)}
+      >
+        View all
+      </button>
+      <StatisticsDialog isOpen={openAll} onClose={() => setOpenAll(false)} />
       <div className="difficulties">
         {DIFFICULTIES.map(({ id, label, rows, cols }) => (
           <div className={`difficulty ${id}`} key={id}>

@@ -6,6 +6,7 @@ import { MotionConfig } from "framer-motion";
 import Sidebar from "./components/sidebar/Sidebar";
 import Game from "./components/game/Game";
 import PlayTogether from "./components/multiplayer/PlayTogether";
+import { StatisticsProvider } from "./components/statistics/StatisticsContext";
 
 import {
   DeckId,
@@ -33,11 +34,11 @@ import "./App.scss";
 export const App = () => {
   const [preferences, setPreferences] =
     useState<IPreferences>(defaultPreferences);
-  const { statistics, record, reset } = useStatistics();
   const local = useMemoryGame();
   /* the game on the board: this device's own, or the one of a room */
   const table = useTable(local, preferences, (next) => savePreferences(next));
   const { game } = table;
+  const { statistics, record, reset, last } = useStatistics(game);
   useGameSound(game, preferences);
   const recordedGame = useRef(0);
 
@@ -130,26 +131,33 @@ export const App = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="application-wrapper">
-        <Sidebar
-          difficultyId={preferences.difficultyId}
-          deckId={preferences.deckId}
-          statistics={statistics}
-          onSelectDifficulty={selectDifficulty}
-          onSelectDeck={selectDeck}
-          players={table.players}
-          closeSignal={table.started}
-        />
-        <Game
-          game={game}
-          room={table.room}
-          settings={preferences}
-          onChangeSettings={changeSettings}
-          onResetStatistics={reset}
-          onNewGame={() => table.deal(preferences)}
-        />
-        <PlayTogether {...table.dialog} />
-      </div>
+      <StatisticsProvider
+        statistics={statistics}
+        last={last}
+        game={game}
+        locked={table.room !== null}
+      >
+        <div className="application-wrapper">
+          <Sidebar
+            difficultyId={preferences.difficultyId}
+            deckId={preferences.deckId}
+            statistics={statistics}
+            onSelectDifficulty={selectDifficulty}
+            onSelectDeck={selectDeck}
+            players={table.players}
+            closeSignal={table.started}
+          />
+          <Game
+            game={game}
+            room={table.room}
+            settings={preferences}
+            onChangeSettings={changeSettings}
+            onResetStatistics={reset}
+            onNewGame={() => table.deal(preferences)}
+          />
+          <PlayTogether {...table.dialog} />
+        </div>
+      </StatisticsProvider>
     </MotionConfig>
   );
 };

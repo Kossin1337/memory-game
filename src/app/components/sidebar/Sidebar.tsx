@@ -5,6 +5,7 @@ import Difficulty from "./difficulty/Difficulty";
 import CardDecks from "./decks/CardDecks";
 import Statistics from "./statistics/Statistics";
 import Players, { IPlayers } from "./players/Players";
+import Daily from "./daily/Daily";
 import SidebarSection from "./SidebarSection";
 import { MenuIcon } from "./icons/MenuIcon";
 
@@ -64,9 +65,7 @@ const Sidebar = ({
       /* keep focus on the button and the drawer while it is open */
       const items = [
         toggle,
-        ...Array.from(
-          drawer.current.querySelectorAll<HTMLElement>(FOCUSABLE)
-        ),
+        ...Array.from(drawer.current.querySelectorAll<HTMLElement>(FOCUSABLE)),
       ];
       const index = items.indexOf(document.activeElement as HTMLElement);
       const step = e.shiftKey ? -1 : 1;
@@ -137,6 +136,7 @@ const Sidebar = ({
         >
           <SidebarNavigation />
           <div className="content">
+            <Daily onPlay={() => setOpen(false)} />
             <div className="toggle-options">
               <SidebarSection
                 title="DIFFICULTY"

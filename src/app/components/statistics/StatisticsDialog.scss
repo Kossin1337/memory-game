@@ -1,0 +1,776 @@
+@use "sass:list";
+@use "sass:map";
+
+/* wide on a desktop, the whole screen on a phone. The height stays put, so
+   the dialog does not jump when another tab is shorter */
+.modal-backdrop .modal-content:has(.statistics-dialog) {
+  max-width: 54rem;
+  height: 46rem;
+
+  .modal-body {
+    flex: 1;
+  }
+}
+
+.statistics-dialog {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+
+  h3 {
+    font-family: var(--main-font);
+    font-size: 0.95rem;
+    font-weight: normal;
+    line-height: 1.3;
+  }
+
+  /* running text is set in the body font, in the colour of plain text */
+  p,
+  dt,
+  caption,
+  tbody,
+  .tile-label,
+  .tile-note,
+  .meter-value,
+  .achievement-description,
+  .achievement-state {
+    font-family: "Kanit", sans-serif;
+    color: var(--text-strong);
+  }
+
+  .statistics-header {
+    min-height: 2.5rem;
+    padding: 0 2.75rem;
+    font-family: var(--main-font);
+    font-size: 1.6rem;
+    font-weight: normal;
+    line-height: 2.5rem;
+    text-align: center;
+    text-shadow: var(--text-glow, none);
+  }
+
+  .statistics-tabs {
+    margin: 0.75rem 0 1rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .statistics-tab {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.25rem;
+    border: 2px solid rgba(var(--accent-rgb), 0.25);
+    border-radius: 8px;
+    background: var(--inset-bg);
+    font-family: var(--main-font);
+    font-size: 1rem;
+    white-space: nowrap;
+
+    &[aria-selected="true"] {
+      border-color: var(--main-yellow);
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: rgba(var(--accent-rgb), 0.2);
+      }
+    }
+  }
+
+  .statistics-panel {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- overview ---------- */
+
+  .statistics-tiles {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .tile {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.65rem 0.8rem 0.7rem;
+    border: 1px solid rgba(var(--accent-rgb), 0.22);
+    border-radius: 12px;
+    background: var(--inset-bg);
+
+    .tile-label {
+      font-size: 0.8rem;
+      line-height: 1.3;
+      opacity: 0.8;
+    }
+
+    .tile-value {
+      overflow: hidden;
+      font-family: var(--main-font);
+      font-size: 1.55rem;
+      line-height: 1.35;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      text-shadow: var(--text-glow, none);
+    }
+
+    .tile-note {
+      font-size: 0.75rem;
+      line-height: 1.3;
+      opacity: 0.65;
+    }
+
+    &.deck {
+      padding-right: 4rem;
+
+      .tile-value {
+        font-size: 1.15rem;
+        line-height: 1.85;
+      }
+
+      img {
+        position: absolute;
+        top: 50%;
+        right: 0.6rem;
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        object-fit: cover;
+        background: var(--panel-bg-deep);
+        transform: translateY(-50%);
+      }
+    }
+  }
+
+  .statistics-meters {
+    margin-top: 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 2rem;
+  }
+
+  .meter-list {
+    min-width: 0;
+
+    h3 {
+      margin-bottom: 0.4rem;
+    }
+  }
+
+  .meter {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.22rem 0;
+
+    dt {
+      overflow: hidden;
+      font-size: 0.85rem;
+      line-height: 1.3;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      opacity: 0.85;
+    }
+
+    dd {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+  }
+
+  /* a bar is square where it starts and round where the value ends */
+  .meter-track {
+    flex: 1;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 0 4px 4px 0;
+    background: rgba(var(--accent-rgb), 0.12);
+  }
+
+  .meter-bar {
+    display: block;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: var(--main-yellow);
+  }
+
+  .meter-value {
+    min-width: 2.5ch;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* a calendar strip: a played day is filled and wears its stars */
+  .daily-strip {
+    margin-top: 1.25rem;
+
+    h3 {
+      margin-bottom: 0.5rem;
+    }
+
+    ol {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+
+    li {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.3rem 0 0.25rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.18);
+      border-radius: 8px;
+      background: var(--inset-bg);
+      font-family: "Kanit", sans-serif;
+      line-height: 1.2;
+      color: var(--text-strong);
+    }
+
+    .strip-day {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.6;
+    }
+
+    .strip-stars {
+      font-size: 0.6rem;
+      letter-spacing: 0.05em;
+      opacity: 0.4;
+    }
+
+    .done {
+      border-color: rgba(var(--accent-rgb), 0.7);
+      background: rgba(var(--accent-rgb), 0.18);
+
+      .strip-day {
+        opacity: 1;
+      }
+
+      .strip-stars {
+        color: var(--main-yellow);
+        opacity: 1;
+      }
+    }
+
+    .today {
+      box-shadow: 0 0 0 2px var(--main-yellow);
+    }
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .statistics-footnote {
+    margin-top: auto;
+    padding-top: 1.25rem;
+    font-size: 0.8rem;
+    opacity: 0.6;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  /* ---------- records and history ---------- */
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  caption {
+    margin-bottom: 0.6rem;
+    font-size: 0.9rem;
+    text-align: left;
+    opacity: 0.75;
+  }
+
+  tbody th,
+  tbody td {
+    padding: 0.5rem 0.4rem;
+    border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+
+  tbody th {
+    padding-left: 0;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  tbody td {
+    font-weight: 500;
+    text-align: center;
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .statistics-records {
+    table-layout: fixed;
+
+    thead td {
+      width: 34%;
+    }
+
+    .board {
+      padding: 0.4rem 0.25rem;
+      border-radius: 10px 10px 0 0;
+      font-family: var(--main-font);
+      font-weight: normal;
+      text-align: center;
+
+      span {
+        display: block;
+      }
+
+      .board-name {
+        font-size: min(0.95rem, 2.5vw);
+        white-space: nowrap;
+      }
+
+      .board-size {
+        font-size: 0.8rem;
+        opacity: 0.8;
+      }
+    }
+
+    tbody th {
+      opacity: 0.85;
+    }
+
+    /* every board has its colour in the sidebar, the columns wear it too */
+    $boards: (
+      easy: #69b34c,
+      casual: #fab733,
+      hard: #ff8e15,
+      ultra: #ff0d0d,
+    );
+
+    @each $name, $color in $boards {
+      $column: list.index(map.keys($boards), $name) + 1;
+
+      .board.#{$name} {
+        background: rgba($color, 0.45);
+      }
+
+      tbody td:nth-child(#{$column}) {
+        background: rgba($color, 0.1);
+      }
+    }
+  }
+
+  .statistics-chart {
+    margin-bottom: 1.25rem;
+    padding: 0.75rem 0.9rem 0.6rem;
+    border: 1px solid rgba(var(--accent-rgb), 0.22);
+    border-radius: 12px;
+
+    .chart-note {
+      font-size: 0.8rem;
+      opacity: 0.65;
+    }
+  }
+
+  .statistics-history {
+    thead th {
+      padding: 0 0.4rem 0.35rem;
+      border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
+      font-family: "Kanit", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 400;
+      text-align: center;
+      color: var(--text-strong);
+      opacity: 0.7;
+
+      &:first-child {
+        padding-left: 0;
+        text-align: left;
+      }
+    }
+
+    .game-board {
+      display: block;
+      font-family: var(--main-font);
+      font-size: 0.9rem;
+      color: var(--main-yellow);
+    }
+
+    .game-daily {
+      margin-left: 0.5rem;
+      padding: 0 0.4rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.7);
+      border-radius: 999px;
+      font-size: 0.6rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      vertical-align: 0.1em;
+    }
+
+    .game-when {
+      display: block;
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+
+    .stars {
+      font-size: 0.95rem;
+    }
+  }
+
+  /* ---------- achievements ---------- */
+
+  .achievements-summary {
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    p {
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    strong {
+      font-family: var(--main-font);
+      font-size: 1.5rem;
+      font-weight: normal;
+      color: var(--main-yellow);
+      text-shadow: var(--text-glow, none);
+    }
+
+    .meter-track,
+    .meter-bar {
+      border-radius: 5px;
+    }
+  }
+
+  .achievements {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .achievement {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid rgba(var(--accent-rgb), 0.18);
+    border-radius: 12px;
+    background: var(--inset-bg);
+
+    &.unlocked {
+      border-color: rgba(var(--accent-rgb), 0.75);
+      background: rgba(var(--accent-rgb), 0.12);
+    }
+
+    &.locked .achievement-badge,
+    &.locked .achievement-title {
+      opacity: 0.5;
+    }
+  }
+
+  .achievement-badge {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    svg {
+      box-sizing: content-box;
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 0.55rem;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+    }
+  }
+
+  .achievement.unlocked .achievement-badge svg {
+    background: rgba(var(--accent-rgb), 0.16);
+    filter: var(--icon-glow, none);
+  }
+
+  /* one to three dots: how hard it is within its family */
+  .achievement-tier {
+    font-size: 0.8rem;
+    line-height: 1;
+    letter-spacing: 0.12em;
+  }
+
+  .achievement-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .achievement-title {
+    font-family: var(--main-font);
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  .achievement-description {
+    font-size: 0.82rem;
+    line-height: 1.3;
+    opacity: 0.85;
+  }
+
+  .achievement-state {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0.65;
+  }
+
+  .achievement.unlocked .achievement-state {
+    color: var(--main-yellow);
+    opacity: 1;
+  }
+
+  .achievement-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .meter-track,
+    .meter-bar {
+      height: 6px;
+      border-radius: 3px;
+    }
+  }
+
+  /* ---------- nothing to show yet ---------- */
+
+  .statistics-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2rem 1rem 3rem;
+    text-align: center;
+
+    svg {
+      width: 9.5rem;
+      margin-bottom: 0.5rem;
+
+      rect {
+        fill: rgba(var(--accent-rgb), 0.08);
+        stroke: rgba(var(--accent-rgb), 0.45);
+        stroke-width: 2;
+      }
+
+      .front {
+        fill: var(--panel-bg);
+        stroke: var(--main-yellow);
+        filter: var(--icon-glow, none);
+      }
+
+      .mark {
+        fill: none;
+        stroke: var(--main-yellow);
+        stroke-width: 3;
+        stroke-linecap: round;
+      }
+    }
+
+    h3 {
+      font-size: 1.3rem;
+      text-shadow: var(--text-glow, none);
+    }
+
+    p {
+      max-width: 20rem;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      opacity: 0.8;
+    }
+  }
+}
+
+@media (max-width: 899px) {
+  .statistics-dialog {
+    .achievements {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .statistics-tab {
+      font-size: 0.9rem;
+    }
+
+    .tile .tile-value {
+      font-size: 1.2rem;
+      line-height: 1.5;
+    }
+
+    /* the picture moves into the corner, the name gets the whole width */
+    .tile.deck {
+      padding-right: 0.8rem;
+
+      .tile-label {
+        padding-right: 2.4rem;
+      }
+
+      .tile-value {
+        font-size: 1.05rem;
+        line-height: 1.75;
+      }
+
+      img {
+        top: 0.55rem;
+        right: 0.55rem;
+        width: 32px;
+        height: 32px;
+        transform: none;
+      }
+    }
+  }
+}
+
+/* four names do not fit side by side on a narrow phone */
+@media (max-width: 479px) {
+  .statistics-dialog {
+    .statistics-tabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .statistics-records {
+      thead td {
+        width: 30%;
+      }
+
+      .board {
+        padding: 0.4rem 0.1rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 639px) {
+  .statistics-dialog {
+    .statistics-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .statistics-meters,
+    .achievements {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .daily-strip ol {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .statistics-header {
+      font-size: 1.4rem;
+    }
+
+    .tile:not(.deck) .tile-value {
+      font-size: 1.35rem;
+      line-height: 1.35;
+    }
+
+    tbody th,
+    tbody td {
+      padding: 0.45rem 0.2rem;
+      font-size: 0.85rem;
+    }
+
+    tbody th {
+      padding-left: 0;
+    }
+
+    .statistics-history {
+      thead th {
+        padding: 0 0.2rem 0.35rem;
+        font-size: 0.72rem;
+      }
+
+      .game-deck {
+        display: none;
+      }
+
+      .stars {
+        font-size: 0.8rem;
+      }
+    }
+  }
+}
+
+/* the smallest phones: the time of a game gives way, the rest moves closer */
+@media (max-width: 359px) {
+  .statistics-dialog .statistics-history {
+    th:nth-child(4),
+    td:nth-child(4) {
+      display: none;
+    }
+
+    thead th {
+      font-size: 0.68rem;
+    }
+
+    .game-daily {
+      display: table;
+      margin: 0.1rem 0;
+    }
+
+    .stars {
+      font-size: 0.7rem;
+    }
+  }
+}
+
+/* short landscape: room is tight above and below, not left and right */
+@media (max-height: 499px) {
+  .statistics-dialog {
+    .statistics-header {
+      min-height: 2.25rem;
+      font-size: 1.3rem;
+      line-height: 2.25rem;
+    }
+
+    .statistics-tabs {
+      margin: 0.4rem 0 0.75rem;
+    }
+
+    .statistics-empty {
+      padding: 0.5rem 1rem 1rem;
+
+      svg {
+        width: 6.5rem;
+      }
+    }
+  }
+}

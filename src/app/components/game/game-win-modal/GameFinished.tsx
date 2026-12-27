@@ -1,5 +1,6 @@
 import React from "react";
 import ModalTemplate from "../../modal/ModalTemplate";
+import ResultDetails from "../../statistics/ResultDetails";
 
 import "./GameFinished.scss";
 
@@ -33,6 +34,7 @@ const GameFinished = ({
           <span className="result">Turns: {turns}</span>
           <span className="result">Time: {time}</span>
         </div>
+        <ResultDetails />
         <button type="button" className="unstyled-button" onClick={onNewGame}>
           PLAY AGAIN
         </button>

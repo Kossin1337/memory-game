@@ -131,3 +131,27 @@
   font-size: 0.8rem;
   white-space: nowrap;
 }
+
+.statistics-container {
+  .stat-box {
+    padding-bottom: 1rem;
+  }
+
+  .view-all {
+    width: calc(100% - 1.5rem);
+    min-height: 44px;
+    margin-bottom: 1rem;
+    padding: 0.4rem 0.75rem;
+    border: 2px solid rgba(var(--accent-rgb), 0.5);
+    border-radius: 10px;
+    background: rgba(var(--accent-rgb), 0.1);
+    font-family: var(--main-font);
+    font-size: 1.05rem;
+
+    @media (hover: hover) {
+      &:hover {
+        background: rgba(var(--accent-rgb), 0.25);
+      }
+    }
+  }
+}

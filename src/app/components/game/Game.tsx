@@ -14,6 +14,7 @@ import GameFinished from "./game-win-modal/GameFinished";
 import PlayerRanking from "./game-win-modal/PlayerRanking";
 import Scoreboard from "./players/Scoreboard";
 import TurnBanner from "./players/TurnBanner";
+import LiveStats from "../statistics/LiveStats";
 
 import "./Game.scss";
 
@@ -92,6 +93,7 @@ const Game = ({
         {shared && <TurnBanner game={game} seat={seat} />}
       </Grid>
       <div className="game-information">
+        <LiveStats game={game} solo={!shared} />
         <div className="turns-counter">
           <span className="turn-text" aria-hidden="true">
             Turns
