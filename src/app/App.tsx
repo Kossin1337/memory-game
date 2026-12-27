@@ -6,7 +6,9 @@ import { MotionConfig } from "framer-motion";
 import Sidebar from "./components/sidebar/Sidebar";
 import Game from "./components/game/Game";
 import PlayTogether from "./components/multiplayer/PlayTogether";
+import Shop from "./components/shop/Shop";
 import { StatisticsProvider } from "./components/statistics/StatisticsContext";
+import { useWalletContext } from "./components/wallet/WalletContext";
 
 import {
   DeckId,
@@ -22,6 +24,7 @@ import {
   parsePreferences,
   resolveMode,
 } from "../game/preferences";
+import { ownedChoice, ownsBoard, ownsDeck } from "../game/ownership";
 import { playersFor } from "../game/players";
 import { readStorage, writeStorage } from "../game/storage";
 import { useGameSound } from "../hooks/useGameSound";
@@ -41,6 +44,9 @@ export const App = () => {
   const { statistics, record, reset, last } = useStatistics(game);
   useGameSound(game, preferences);
   const recordedGame = useRef(0);
+  const { ready: walletRead, owns } = useWalletContext();
+  /* counts up to close the drawer when the shop deals a game */
+  const [shopPlays, setShopPlays] = useState(0);
 
   const { gameId, difficultyId, deckId, turns, startedAt, finishedAt, start } =
     game;
@@ -104,8 +110,17 @@ export const App = () => {
 
   const play = (next: IPreferences) => table.choose(next);
 
+  /* a saved board or deck that is not owned gives way to one that is */
+  useEffect(() => {
+    if (!loaded || !walletRead) return;
+    const owned = ownedChoice(preferences, owns);
+    if (owned !== preferences) play(owned);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, walletRead, owns, preferences.difficultyId, preferences.deckId]);
+
   /* a small deck can't fill a big board, so one choice may adjust the other */
   const selectDifficulty = (id: DifficultyId) => {
+    if (!ownsBoard(owns, id)) return;
     const fits = deckSupports(getDeck(preferences.deckId), getDifficulty(id));
     play({
       ...preferences,
@@ -115,6 +130,7 @@ export const App = () => {
   };
 
   const selectDeck = (id: DeckId) => {
+    if (!ownsDeck(owns, id)) return;
     const fits = deckSupports(
       getDeck(id),
       getDifficulty(preferences.difficultyId)
@@ -145,7 +161,7 @@ export const App = () => {
             onSelectDifficulty={selectDifficulty}
             onSelectDeck={selectDeck}
             players={table.players}
-            closeSignal={table.started}
+            closeSignal={table.started + shopPlays}
           />
           <Game
             game={game}
@@ -156,6 +172,18 @@ export const App = () => {
             onNewGame={() => table.deal(preferences)}
           />
           <PlayTogether {...table.dialog} />
+          <Shop
+            difficultyId={preferences.difficultyId}
+            deckId={preferences.deckId}
+            onPlayBoard={(id) => {
+              selectDifficulty(id);
+              setShopPlays((count) => count + 1);
+            }}
+            onPlayDeck={(id) => {
+              selectDeck(id);
+              setShopPlays((count) => count + 1);
+            }}
+          />
         </div>
       </StatisticsProvider>
     </MotionConfig>

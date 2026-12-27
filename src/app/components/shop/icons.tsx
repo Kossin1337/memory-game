@@ -1,0 +1,38 @@
+import React from "react";
+
+const Icon = ({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    {children}
+  </svg>
+);
+
+/* not yours yet */
+export const LockIcon = () => (
+  <Icon className="lock-icon">
+    <rect x="5" y="10.5" width="14" height="10.5" rx="2.5" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+    <path d="M12 14.5v2.5" />
+  </Icon>
+);
+
+export const CheckIcon = () => (
+  <Icon className="check-icon">
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icon>
+);

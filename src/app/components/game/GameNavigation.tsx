@@ -4,6 +4,7 @@ import { IPreferences } from "../../../game/preferences";
 import { SettingsIcon } from "./icons/SettingsIcon";
 import MuteButton from "./MuteButton";
 import SettingsModal from "./settings/SettingsModal";
+import BalanceChip from "../shop/BalanceChip";
 
 import "./GameNavigation.scss";
 
@@ -24,6 +25,7 @@ const GameNavigation = (props: IGameNavigation) => {
         onClose={() => setOpenSettings(false)}
       />
       <h1 className="navigation-header">Match the cards</h1>
+      <BalanceChip />
       <MuteButton
         sound={props.settings.sound}
         onChange={(sound) => props.onChangeSettings({ sound })}

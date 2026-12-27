@@ -35,16 +35,53 @@
   }
 
   /*
-   * Two buttons on the right now and the menu button on the left: the title
-   * sits in the middle of what is left, and on the narrowest phones it
-   * shrinks a little to stay on one line (it is 11.1 times its size wide).
+   * Two buttons and the sparks on the right now, and the menu button on the
+   * left: the title sits in the middle of what is left. It is 11.1 times its
+   * size wide, so it shrinks with the screen to stay on one line.
    */
   .app-content .game-navigation {
-    padding: 0 92px 0 56px;
+    --sparks-slot: 66px;
+    padding: 0 calc(92px + var(--sparks-slot)) 0 56px;
+
+    .balance-chip {
+      width: var(--sparks-slot);
+    }
 
     .navigation-header {
-      font-size: min(clamp(1rem, 5vw, 2rem), calc((100vw - 180px) / 11.1));
+      font-size: min(clamp(1rem, 5vw, 2rem), calc((100vw - 246px) / 11.1));
     }
+  }
+}
+
+/*
+ * A phone held upright has no room for the title in one line at a size that
+ * can be read: it takes two, "Match the" being 6.6 times its size wide. Two
+ * lines are no taller than the buttons next to them.
+ */
+@media (max-width: 419px) {
+  .app-content .game-navigation .navigation-header {
+    font-size: min(1.15rem, calc((100vw - 246px) / 6.6));
+    line-height: 1.1;
+  }
+}
+
+@media (max-width: 359px) {
+  .app-content .game-navigation {
+    --sparks-slot: 58px;
+
+    .navigation-header {
+      font-size: calc((100vw - 238px) / 6.6);
+    }
+  }
+}
+
+/*
+ * The wide layout at its narrowest: the title is in the middle of the page
+ * and has to end before the sparks begin. The sidebar is 280px wide here.
+ */
+@media (min-width: 900px) and (max-width: 1120px) and (min-height: 500px) {
+  .app-content .game-navigation .navigation-header {
+    font-size: min(2rem, calc((100vw - 712px) / 11.1));
   }
 }
 
