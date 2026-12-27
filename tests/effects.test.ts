@@ -218,7 +218,7 @@ describe("streak", () => {
 describe("mode and effects preferences", () => {
   it("keeps old saved preferences working", () => {
     const old = { difficultyId: "hard", deckId: "ghosts", theme: "purple" };
-    expect(parsePreferences(old)).toEqual({
+    expect(parsePreferences(old)).toMatchObject({
       ...old,
       mode: "dark",
       effects: "wild",

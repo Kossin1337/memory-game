@@ -13,8 +13,13 @@ import {
   getDeck,
   getDifficulty,
 } from "./config";
+import {
+  IPlayerPreferences,
+  defaultPlayerPreferences,
+  parsePlayerPreferences,
+} from "./players";
 
-export interface IPreferences {
+export interface IPreferences extends IPlayerPreferences {
   difficultyId: DifficultyId;
   deckId: DeckId;
   theme: ThemeId;
@@ -31,6 +36,7 @@ export const defaultPreferences: IPreferences = {
   theme: "yellow",
   mode: "dark",
   effects: "wild",
+  ...defaultPlayerPreferences(),
 };
 
 export const parsePreferences = (value: unknown): IPreferences => {
@@ -58,7 +64,14 @@ export const parsePreferences = (value: unknown): IPreferences => {
   if (!deckSupports(getDeck(deckId), getDifficulty(difficultyId))) {
     deckId = defaultPreferences.deckId;
   }
-  return { difficultyId, deckId, theme, mode, effects };
+  return {
+    difficultyId,
+    deckId,
+    theme,
+    mode,
+    effects,
+    ...parsePlayerPreferences(value),
+  };
 };
 
 /* what "auto" means on this device right now */

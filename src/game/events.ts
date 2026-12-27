@@ -8,21 +8,30 @@ import { IGameState } from "./gameReducer";
 export type GameEvent =
   | { type: "deal"; cards: number }
   | { type: "flip"; position: number }
-  | { type: "match"; positions: number[]; streak: number }
+  /* player: the seat that scored, only in a game with more than one player */
+  | { type: "match"; positions: number[]; streak: number; player?: number }
   | { type: "miss"; positions: number[] }
   /* the two cards of a miss have turned back */
   | { type: "hide" }
-  | { type: "win"; turns: number; timeMs: number };
+  | { type: "win"; turns: number; timeMs: number }
+  /* it is this seat's turn now, never told in a game played alone */
+  | { type: "turn"; player: number };
 
 export const eventsBetween = (
   previous: IGameState,
   next: IGameState
 ): GameEvent[] => {
+  const shared = next.players.length > 1;
+  const turn: GameEvent[] = [{ type: "turn", player: next.current }];
   if (next.gameId !== previous.gameId) {
-    return [{ type: "deal", cards: next.cards.length }];
+    return [
+      { type: "deal", cards: next.cards.length },
+      ...(shared ? turn : []),
+    ];
   }
+  const passed = shared && next.current !== previous.current;
   if (next.cards === previous.cards && next.picked === previous.picked) {
-    return [];
+    return passed ? turn : [];
   }
 
   const events: GameEvent[] = [];
@@ -50,6 +59,7 @@ export const eventsBetween = (
       type: "match",
       positions: matched.map(position),
       streak: next.streak,
+      ...(shared ? { player: previous.current } : {}),
     });
   } else if (next.picked.length === 2 && next.picked !== previous.picked) {
     events.push({ type: "miss", positions: next.picked.map(position) });
@@ -62,6 +72,7 @@ export const eventsBetween = (
       timeMs: next.finishedAt - (next.startedAt ?? next.finishedAt),
     });
   }
+  if (passed) events.push(...turn);
   return events;
 };
 
