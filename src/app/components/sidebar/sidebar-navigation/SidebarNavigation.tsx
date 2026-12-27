@@ -1,31 +1,21 @@
-import React from 'react'
+import React from "react";
+import Image from "next/image";
 
-import StatisticsIcon from './icons/StatisticsIcon'
-import DecksIcon from './icons/DecksIcon'
+import chartGif from "./gifs/chart.gif";
+import diamondGif from "./gifs/diamond.gif";
 
-import chartGif from './gifs/chart.gif'
-import diamondGif from './gifs/diamond.gif'
-
-import './SidebarNavigation.scss'
+import "./SidebarNavigation.scss";
 
 const SidebarNavigation = () => {
   return (
-    <div className='sidebar-navigation'>
-        <div className="sidebar-item">
-            {/* <DecksIcon /> */}
-            <img src={require('./gifs/chart.gif')} alt="animated diamond" />
-            {/* <img src="/animated-diamond.gif" alt="animated diamond" /> */}
-
+    <div className="sidebar-navigation" aria-hidden="true">
+      {[chartGif, diamondGif].map((gif) => (
+        <div className="sidebar-item" key={gif.src}>
+          <Image src={gif} width={40} height={40} alt="" unoptimized />
         </div>
-        <div className="sidebar-item">
-            {/* <StatisticsIcon /> */}
-            <img src={require('./gifs/diamond.gif')} alt="animated linechart" />
-            {/* <StatisticsAnimation /> */}
-        </div>
-        <div className="sidebar-item"></div>
-        <div className="sidebar-item"></div>
+      ))}
     </div>
-  )
-}
+  );
+};
 
-export default SidebarNavigation
+export default SidebarNavigation;

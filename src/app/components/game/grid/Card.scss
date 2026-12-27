@@ -1,91 +1,58 @@
 .card {
-  position: relative;
-  box-sizing: border-box;
-  
-  display: grid;
-  place-content: center;
-  aspect-ratio: 1;
-  // width: minmax(fit-content, 320px)
-  // min-width: 120px;
-  // min-height: 120px;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  perspective: 800px;
 
-  .front {
-    transform: rotateY(90deg);
-    transition: all ease-in 0.15s;
-    position: absolute;
-  }
-
-  .back {
-    transition: all ease-in 0.15s;
-    transition-delay: 0.2s;
-  }
-
-  .flipped {
+  .card-inner {
+    position: relative;
+    display: block;
     width: 100%;
     height: 100%;
-
-    .front {
-      transform: rotateY(0deg);
-      transition-delay: 0.15s;
-    }
-
-    .back {
-      transform: rotateY(90deg);
-      transition-delay: 0s;
-    }
-  }
-
-  .no-flip {
-    box-sizing: border-box;
-    width: 100%;
-    height: 100%;
-
-    .front {
-      opacity: 0.75;
-    }
-
-    .back {
-      cursor: pointer;
-
-      &:hover {
-        transition: transform 0.1s ease-in;
-        transform: scale(0.9);
-      }
-    }
+    transform-style: preserve-3d;
+    transition: transform 0.3s ease;
   }
 
   img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    max-width: 200px;
-    max-height: 200px;
     display: block;
     border: 2px solid #fefefe;
     border-radius: 10px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
   .back {
     opacity: 0.25;
+  }
 
-    &:hover {
-      opacity: 0.35;
+  .front {
+    transform: rotateY(180deg);
+  }
+
+  &:hover .back {
+    opacity: 0.4;
+  }
+
+  &.flipped {
+    cursor: default;
+
+    .card-inner {
+      transform: rotateY(180deg);
     }
+  }
+
+  &.matched .front {
+    border-color: var(--main-yellow);
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.45);
   }
 }
 
-.matched {
-  .flipped {
-    .front {
-      opacity: 1;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .card .card-inner {
+    transition: none;
   }
-
-  .no-flip {
-    .front {
-      opacity: 0.75;
-    }
-  }
-}
-
-@media screen and (max-width: 1280px) {
 }

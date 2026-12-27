@@ -1,45 +1,82 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
+import { THEMES, ThemeId } from "../../../../game/config";
 import ModalTemplate from "../../modal/ModalTemplate";
 
 import "./SettingsModal.scss";
 
-interface IModal {
+interface ISettingsModal {
   isOpen: boolean;
   onClose: () => void;
+  theme: ThemeId;
+  onSelectTheme: (theme: ThemeId) => void;
+  onResetStatistics: () => void;
 }
 
-const SettingsModal = ({ isOpen, onClose }: IModal) => {
-  // if logged in. Add reset progress & delete an account
+const SettingsModal = ({
+  isOpen,
+  onClose,
+  theme,
+  onSelectTheme,
+  onResetStatistics,
+}: ISettingsModal) => {
+  /* resetting can't be undone, so it takes a second click */
+  const [reset, setReset] = useState<"idle" | "confirm" | "done">("idle");
+
+  useEffect(() => {
+    if (!isOpen) setReset("idle");
+  }, [isOpen]);
+
+  const handleReset = () => {
+    if (reset === "confirm") {
+      onResetStatistics();
+      setReset("done");
+    } else {
+      setReset("confirm");
+    }
+  };
 
   return (
-    <ModalTemplate key="settings-modal" isOpen={isOpen} onClose={onClose}>
+    <ModalTemplate label="Settings" isOpen={isOpen} onClose={onClose}>
       <div className="settings">
         <span className="settings-header">Settings</span>
         <div className="theme-wrapper">
           <div className="themes-header">Change Theme</div>
           <div className="theme-selection">
-            <div className="theme green">
-              <span className="theme-title">Green</span>
-            </div>
-            <div className="theme yellow">
-              <span className="theme-title">Yellow</span>
-            </div>
-            <div className="theme purple">
-              <span className="theme-title">Purple</span>
-            </div>
-            <div className="theme blue">
-              <span className="theme-title">Blue</span>
-            </div>
-            <div className="theme magenta">
-              <span className="theme-title">Magenta</span>
-            </div>
+            {THEMES.map((id) => (
+              <button
+                type="button"
+                key={id}
+                className={`theme unstyled-button ${id}`}
+                aria-pressed={id === theme}
+                onClick={() => onSelectTheme(id)}
+              >
+                <span className="theme-title">{id}</span>
+              </button>
+            ))}
           </div>
         </div>
-        <div className="reset-stats">Reset All Statistics</div>
+        <button
+          type="button"
+          className="reset-stats unstyled-button"
+          onClick={handleReset}
+        >
+          {reset === "idle" && "Reset All Statistics"}
+          {reset === "confirm" && "Click again to reset"}
+          {reset === "done" && "Statistics reset"}
+        </button>
+        {/* enabled once there are accounts */}
         <div className="account-action">
-          <div className="log-out">Logout</div>
-          <div className="delete-account">Delete Account</div>
+          <button type="button" className="log-out unstyled-button" disabled>
+            Logout
+          </button>
+          <button
+            type="button"
+            className="delete-account unstyled-button"
+            disabled
+          >
+            Delete Account
+          </button>
         </div>
       </div>
     </ModalTemplate>

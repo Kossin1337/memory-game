@@ -1,16 +1,18 @@
 .sidebar-navigation {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
 
-    .sidebar-item {
-        display: flex;
-        justify-content: center;
-        align-items: center;
+  .sidebar-item {
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+  }
 
-        svg {
-            width: 32px;
-            height: 32px;
-        }
-    }
+  /* the gifs are black line art: push them out of view and show a tinted shadow */
+  img {
+    display: block;
+    transform: translateX(-40px);
+    filter: drop-shadow(40px 0 0 var(--main-yellow));
+  }
 }

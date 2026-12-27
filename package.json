@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@types/node": "18.15.3",
@@ -18,5 +20,12 @@
     "react-dom": "18.2.0",
     "sass": "^1.59.2",
     "typescript": "4.9.5"
+  },
+  "devDependencies": {
+    "@testing-library/react": "14",
+    "eslint": "8",
+    "eslint-config-next": "13.2.4",
+    "jsdom": "24",
+    "vitest": "1"
   }
 }

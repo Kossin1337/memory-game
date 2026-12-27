@@ -7,45 +7,41 @@
   align-items: center;
   padding: 0.5rem 0.75rem;
 
+  /* takes the space left between the header and the turn counter */
   .grid-wrapper {
     width: 100%;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
+    margin: 0.5rem 0;
+    container-type: size;
     display: grid;
     place-content: center;
-    
-    .card-grid {
-      width: 100% !important;
-      height: 100%;
-      // margin-top: 2rem;
-      padding: 0 10%;
-      display: grid;
-      gap: 1.25rem;
-  
-      place-content: center;
-    }
-  
-    .grid-4 {
-      grid-template-columns: repeat(4, 1fr);
-      grid-gap: 1rem !important;
-
-      // .card {
-      //   width: calc((100vw - 280px) / 4 - 50px) !important;
-      // }
-    }
-    .grid-5 {
-      grid-template-columns: repeat(5, 1fr);
-      grid-gap: 0.75rem !important;
-    }
-    .grid-6 {
-      grid-template-columns: repeat(6, 1fr);
-      grid-gap: 0.5rem !important;
-    }
-    .grid-7 {
-      grid-template-columns: repeat(7, 1fr);
-      grid-gap: 0.35rem !important;
-    }
   }
 
+  /* the largest square card that lets the whole board fit */
+  .card-grid {
+    --gap: 1rem;
+    --card-size: min(
+      180px,
+      (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols),
+      (100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows)
+    );
+
+    display: grid;
+    grid-template-columns: repeat(var(--cols), var(--card-size));
+    grid-auto-rows: var(--card-size);
+    gap: var(--gap);
+  }
+
+  .grid-5 {
+    --gap: 0.75rem;
+  }
+  .grid-6 {
+    --gap: 0.5rem;
+  }
+  .grid-7 {
+    --gap: 0.35rem;
+  }
 
   .game-information {
     width: 100%;
@@ -82,6 +78,20 @@
         place-content: center;
         transform: translateY(-5px);
       }
+    }
+  }
+}
+
+@media (max-height: 850px) {
+  .app-content .game-information .turns-counter {
+    margin-top: 0;
+
+    .turn-text {
+      font-size: 2.6rem;
+    }
+
+    .turn-number {
+      font-size: 1.6rem;
     }
   }
 }

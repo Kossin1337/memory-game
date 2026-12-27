@@ -1,55 +1,81 @@
-import React, { MouseEvent, MouseEventHandler, useCallback } from "react";
+import React, { MouseEvent, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 
 import { CloseIcon } from "../game/icons/CloseIcon";
-import { backdropVariants, modalVariants } from "@/app/motion/motion";
+import { backdropVariants, modalVariants } from "../../motion";
 
 import "./ModalTemplate.scss";
 
 interface IModalTemplate {
-  children: React.ReactNode[] | React.ReactNode;
+  children: React.ReactNode;
+  label: string;
   isOpen: boolean;
   onClose: () => void;
 }
 
-/* Add animation for modal */
+const ModalTemplate = ({ children, label, isOpen, onClose }: IModalTemplate) => {
+  const content = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
 
-const ModalTemplate = ({ children, isOpen, onClose }: IModalTemplate) => {
-  const handleClick = (e: MouseEvent) => {
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const opener = document.activeElement as HTMLElement | null;
+    content.current?.focus();
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+    };
+    document.addEventListener("keydown", handleKey);
+
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      opener?.focus();
+    };
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  /* events bubble through portals, keep the click away from the parents */
+  const handleBackdropClick = (e: MouseEvent) => {
+    e.stopPropagation();
     onClose();
   };
 
-  const handleContentClick = (e: MouseEvent) => {
-    e.stopPropagation();
-  };
-
-  return (
-    <>
-      {isOpen && (
-        <motion.div
-          className="modal-backdrop"
-          variants={backdropVariants}
-          initial="hidden"
-          animate="visible"
-          exit="hidden"
-          onClick={handleClick}
+  return createPortal(
+    <motion.div
+      className="modal-backdrop"
+      variants={backdropVariants}
+      initial="hidden"
+      animate="visible"
+      onClick={handleBackdropClick}
+    >
+      <motion.div
+        ref={content}
+        className="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        tabIndex={-1}
+        variants={modalVariants}
+        initial="hidden"
+        animate="visible"
+        onClick={(e: MouseEvent) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="modal-close unstyled-button"
+          aria-label="Close"
+          onClick={onClose}
         >
-          <motion.div
-            className="modal-content"
-            variants={modalVariants}
-            initial="hidden"
-            animate={isOpen ? "visible" : "hidden"}
-            exit="exit"
-            onClick={handleContentClick}
-          >
-            <button className="modal-close" onClick={onClose}>
-              <CloseIcon />
-            </button>
-            {children}
-          </motion.div>
-        </motion.div>
-      )}
-    </>
+          <CloseIcon />
+        </button>
+        {children}
+      </motion.div>
+    </motion.div>,
+    document.body
   );
 };
 

@@ -23,28 +23,26 @@
       .theme {
         width: 100%;
 
-        text-align: center;
-
         .theme-title {
           font-family: var(--main-font);
           font-size: 1.2rem;
+          text-transform: capitalize;
+        }
+
+        &[aria-pressed="true"] .theme-title {
+          border-bottom: 2px solid var(--main-yellow);
         }
       }
-
-      // .green {
-      // }
-
-      // .yellow {
-      // }
-
-      // .purple {
-      // }
-
-      // .blue {
-      // }
-
-      // .magenta {
-      // }
     }
+  }
+
+  .reset-stats {
+    margin-top: 1rem;
+  }
+
+  .account-action {
+    display: flex;
+    flex-direction: column;
+    opacity: 0.4;
   }
 }

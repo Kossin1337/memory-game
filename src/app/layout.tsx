@@ -1,35 +1,28 @@
-"use client";
-
-import { App } from "./App";
+import React from "react";
+import type { Metadata } from "next";
 import localFont from "next/font/local";
 
 import "./index.scss";
 
-/* Application metadata */
-// export const metadata = {
-//   title: "Memory Cards Game",
-//   description: "Using Next.js 13 & React.js & TypeScript & SCSS",
-// };
+export const metadata: Metadata = {
+  title: "Memory Cards Game",
+  description: "Match the cards",
+};
 
-/* Local font import */
-const myFont = localFont({
+const mainFont = localFont({
   src: "../../public/fonts/Chopsic.otf",
   display: "swap",
-  style: "normal",
-  weight: "nomral",
+  variable: "--main-font",
 });
 
-export default function RootLayout() {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en" className={myFont.className}>
-      <style jsx global>{`
-        :root {
-          --main-font: ${myFont.style.fontFamily};
-        }
-      `}</style>
-      <body>
-        <App />
-      </body>
+    <html lang="en" className={`${mainFont.className} ${mainFont.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

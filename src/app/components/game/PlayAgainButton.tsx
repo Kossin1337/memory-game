@@ -3,12 +3,12 @@ import React from "react";
 import "./PlayAgainButton.scss";
 
 interface IPlayAgainButton {
-  shuffleCards: () => void;
+  onClick: () => void;
 }
 
-const PlayAgainButton = ({ shuffleCards }: IPlayAgainButton) => {
+const PlayAgainButton = ({ onClick }: IPlayAgainButton) => {
   return (
-    <button className="play-again-button" onClick={shuffleCards}>
+    <button type="button" className="play-again-button" onClick={onClick}>
       <span>NEW GAME</span>
     </button>
   );

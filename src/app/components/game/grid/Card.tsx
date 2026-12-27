@@ -1,63 +1,64 @@
 import React from "react";
 import Image from "next/image";
-
-import { ICard } from "../../../../types/types";
-
-import cover from "../../../../../public/images/cover.png";
-
 import { motion } from "framer-motion";
-import { cardVariant } from "../../../motion/motion";
+
+import { CARD_BACK } from "../../../../game/config";
+import { ICard } from "../../../../game/deck";
+import { cardVariant } from "../../../motion";
 
 import "./Card.scss";
 
-interface CardProps {
+interface ICardProps {
   card: ICard;
+  position: number;
   delay: number;
-  handleChoice: (card: ICard) => void;
   flipped: boolean;
-  disabled: boolean;
+  onFlip: (id: string) => void;
 }
 
-const Card = ({ card, delay, handleChoice, flipped, disabled }: CardProps) => {
-  const handleClick = () => {
-    if (!disabled) {
-      handleChoice(card);
-    }
-  };
+/* "/images/zippo-1.png" -> "zippo 1" */
+const cardName = (src: string) =>
+  src.slice(src.lastIndexOf("/") + 1, src.lastIndexOf(".")).replace("-", " ");
 
-  /* add handleFrontClick */
+const Card = ({ card, position, delay, flipped, onFlip }: ICardProps) => {
+  const state = card.matched ? "matched" : flipped ? "face up" : "face down";
 
   return (
-    <motion.div
-      className={`card ${card.matched ? "matched" : "nomatch"}`}
-      variants={cardVariant(delay)}
+    <motion.button
+      type="button"
+      className={`card unstyled-button ${flipped ? "flipped" : ""} ${
+        card.matched ? "matched" : ""
+      }`}
+      aria-label={`Card ${position}: ${
+        flipped ? `${cardName(card.src)}, ` : ""
+      }${state}`}
+      onClick={() => onFlip(card.id)}
+      variants={cardVariant}
+      custom={delay}
       initial="hidden"
-      whileInView="display"
-      whileTap={!flipped ? "clicked" : ""}
+      animate="display"
     >
-      <div className={flipped ? "flipped" : "no-flip"}>
-        {card.src ? (
-          <Image
-            className="front"
-            width={200}
-            height={200}
-            src={card.src}
-            alt="card front"
-            priority
-          />
-        ) : (
-          <></>
-        )}
+      <span className="card-inner">
         <Image
           className="back"
           width={200}
           height={200}
-          src={cover}
-          onClick={handleClick}
-          alt="card back"
+          src={CARD_BACK}
+          alt=""
+          priority
+          draggable={false}
         />
-      </div>
-    </motion.div>
+        <Image
+          className="front"
+          width={200}
+          height={200}
+          src={card.src}
+          alt=""
+          priority
+          draggable={false}
+        />
+      </span>
+    </motion.button>
   );
 };
 

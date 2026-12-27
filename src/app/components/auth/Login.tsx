@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-// import { signIn, signOut, useSession } from 'next-auth/client';
 
 import ModalTemplate from "../modal/ModalTemplate";
 
@@ -13,23 +12,16 @@ interface ILogin {
 const Login: React.FC<ILogin> = ({ isOpen, onClose }: ILogin) => {
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
-  // const [session, loading] = useSession();
+  const [notice, setNotice] = useState<boolean>(false);
 
-  const handleSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
+  /* accounts are not implemented yet */
+  const handleSignIn = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // await signIn("credentials", { email, password });
+    setNotice(true);
   };
-
-  const handleSignOut = async () => {
-    // await signOut();
-  };
-
-  // const handleSignOut = async () => {
-  //   await signOut();
-  // };
 
   return (
-    <ModalTemplate key="login-modal" isOpen={isOpen} onClose={onClose}>
+    <ModalTemplate label="Login" isOpen={isOpen} onClose={onClose}>
       <div className="login-modal">
         <h2 className="modal-header">LOGIN</h2>
         <form onSubmit={handleSignIn}>
@@ -55,7 +47,8 @@ const Login: React.FC<ILogin> = ({ isOpen, onClose }: ILogin) => {
           </div>
           <button type="submit">Sign in</button>
         </form>
-        <button className="close-btn" onClick={onClose}>
+        {notice && <p role="status">Accounts are coming soon.</p>}
+        <button type="button" className="close-btn" onClick={onClose}>
           EXIT
         </button>
       </div>

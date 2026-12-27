@@ -67,3 +67,11 @@
     }
   }
 }
+
+.diffuculty-box .dif-levels .dif-box[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--main-yellow);
+
+  .value {
+    opacity: 1;
+  }
+}

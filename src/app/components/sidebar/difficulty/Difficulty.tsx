@@ -1,29 +1,31 @@
-import React, { useState } from "react";
+import React from "react";
+
+import { DIFFICULTIES, DifficultyId } from "../../../../game/config";
+
 import "./Difficulty.scss";
 
 interface IDifficulty {
-  setGrid: (grid: string) => void;
+  selected: DifficultyId;
+  onSelect: (id: DifficultyId) => void;
 }
 
-const Difficulty = ({ setGrid }: IDifficulty) => {
+const Difficulty = ({ selected, onSelect }: IDifficulty) => {
   return (
     <div className="dif-levels">
-      <div className="dif-box easy" onClick={() => setGrid("3x4")}>
-        <span className="type">EASY</span>
-        <span className="value">3x4</span>
-      </div>
-      <div className="dif-box casual" onClick={() => setGrid("4x5")}>
-        <span className="type">CASUAL</span>
-        <span className="value">4x5</span>
-      </div>
-      <div className="dif-box hard" onClick={() => setGrid("5x6")}>
-        <span className="type">HARD</span>
-        <span className="value">5x6</span>
-      </div>
-      <div className="dif-box ultra" onClick={() => setGrid("6x7")}>
-        <span className="type">ULTRA</span>
-        <span className="value">6x7</span>
-      </div>
+      {DIFFICULTIES.map(({ id, label, rows, cols }) => (
+        <button
+          type="button"
+          key={id}
+          className={`dif-box unstyled-button ${id}`}
+          aria-pressed={id === selected}
+          onClick={() => onSelect(id)}
+        >
+          <span className="type">{label}</span>
+          <span className="value">
+            {rows}x{cols}
+          </span>
+        </button>
+      ))}
     </div>
   );
 };

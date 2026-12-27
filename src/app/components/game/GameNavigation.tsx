@@ -1,34 +1,36 @@
 import React, { useState } from "react";
 
+import { ThemeId } from "../../../game/config";
 import { SettingsIcon } from "./icons/SettingsIcon";
 import SettingsModal from "./settings/SettingsModal";
 
 import "./GameNavigation.scss";
 
-const GameNavigation = () => {
+interface IGameNavigation {
+  theme: ThemeId;
+  onSelectTheme: (theme: ThemeId) => void;
+  onResetStatistics: () => void;
+}
+
+const GameNavigation = (props: IGameNavigation) => {
   const [openSettings, setOpenSettings] = useState<boolean>(false);
 
   return (
     <div className="game-navigation">
-      {openSettings && (
-        <SettingsModal
-          isOpen={openSettings}
-          onClose={() => setOpenSettings(false)}
-        />
-      )}
+      <SettingsModal
+        {...props}
+        isOpen={openSettings}
+        onClose={() => setOpenSettings(false)}
+      />
       <h1 className="navigation-header">Match the cards</h1>
-      <div
-        className="grid-icon"
-        onClick={() => setOpenSettings((prev) => !prev)}
+      <button
+        type="button"
+        className="settings-button unstyled-button"
+        aria-label="Settings"
+        onClick={() => setOpenSettings(true)}
       >
         <SettingsIcon />
-      </div>
-      <div
-        className="settings-icon"
-        onClick={() => setOpenSettings((prev) => !prev)}
-      >
-        <SettingsIcon />
-      </div>
+      </button>
     </div>
   );
 };

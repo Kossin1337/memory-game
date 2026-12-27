@@ -1,24 +1,63 @@
+@use "sass:map";
 @import url("https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap");
+
+$themes: (
+  yellow: (main: #ffc40a, sub: #f8de7e, rgb: "255, 196, 10", from: #fffb00, to: #ffa600),
+  green: (main: #4ade80, sub: #bbf7d0, rgb: "74, 222, 128", from: #bef264, to: #22c55e),
+  purple: (main: #b794f6, sub: #e0d0ff, rgb: "183, 148, 246", from: #d8b4fe, to: #8b5cf6),
+  blue: (main: #8ab9f1, sub: #cfe2fb, rgb: "138, 185, 241", from: #a5e8ff, to: #689bf1),
+  magenta: (main: #f472d0, sub: #fbcfe8, rgb: "244, 114, 208", from: #ff9ee5, to: #e11dba),
+);
+
+@mixin theme($name) {
+  $theme: map.get($themes, $name);
+
+  --main-yellow: #{map.get($theme, main)};
+  --sub-yellow: #{map.get($theme, sub)};
+  --accent-rgb: #{map.get($theme, rgb)};
+  --gradient-from: #{map.get($theme, from)};
+  --gradient-to: #{map.get($theme, to)};
+}
+
+:root {
+  --main-bg: #050505;
+  --sub-bg: #2f2e2c;
+  @include theme(yellow);
+}
+
+@each $name in map.keys($themes) {
+  :root[data-theme="#{$name}"] {
+    @include theme($name);
+  }
+}
 
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-
-  /* variables */
-  --main-bg: #050505;
-  --sub-bg: #2f2e2c;
-  --main-yellow: #ffc40a;
-  --sub-yellow: #f8de7e;
-  --main-blue: #8ab9f1;
-  --sub-blue: #689bf1;
 }
-
-/* change colors to main/sub color */
 
 body {
   font-family: "Kanit", sans-serif;
   text-align: center;
-  background: #050505;
-  color: #ffc40a;
+  background: var(--main-bg);
+  color: var(--main-yellow);
+}
+
+/* a real <button> for keyboard users that keeps the look of a plain block */
+.unstyled-button {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--main-yellow);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: default;
 }

@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 
-import { ICard } from "@/types/types";
+import { ThemeId, getDifficulty } from "../../../game/config";
+import { formatTime } from "../../../game/statistics";
+import { useMemoryGame } from "../../../hooks/useMemoryGame";
 
 import GameNavigation from "./GameNavigation";
 import Grid from "./grid/Grid";
@@ -10,60 +12,62 @@ import GameFinished from "./game-win-modal/GameFinished";
 import "./Game.scss";
 
 interface IGame {
-  loaded: boolean;
-  finished: boolean;
-  grid: string;
-  turns: number;
-  cards: ICard[] | [];
-  handleChoice: (card: ICard) => void;
-  choiceOne: ICard | null;
-  choiceTwo: ICard | null;
-  disabled: boolean;
-  shuffleCards: () => void;
+  game: ReturnType<typeof useMemoryGame>;
+  theme: ThemeId;
+  onSelectTheme: (theme: ThemeId) => void;
+  onResetStatistics: () => void;
+  onNewGame: () => void;
 }
 
 const Game = ({
-  loaded,
-  finished,
-  grid,
-  turns,
-  cards,
-  handleChoice,
-  choiceOne,
-  choiceTwo,
-  disabled,
-  shuffleCards,
+  game,
+  theme,
+  onSelectTheme,
+  onResetStatistics,
+  onNewGame,
 }: IGame) => {
-  const [openSummmary, setOpenSummary] = useState<boolean>(!finished);
+  const { gameId, cards, picked, turns, startedAt, finishedAt, flip } = game;
+  const [closedSummary, setClosedSummary] = useState<number>(0);
 
   return (
-    <div className="app-content">
-      {finished && (
+    <main className="app-content">
+      {finishedAt !== null && startedAt !== null && (
         <GameFinished
           turns={turns}
-          isOpen={openSummmary}
-          onClose={() => setOpenSummary(false)}
+          time={formatTime(finishedAt - startedAt)}
+          isOpen={closedSummary !== gameId}
+          onClose={() => setClosedSummary(gameId)}
+          onNewGame={onNewGame}
         />
       )}
-      <GameNavigation />
-      {loaded && (
-        <Grid
-          grid={grid}
-          cards={cards}
-          handleChoice={handleChoice}
-          choiceOne={choiceOne}
-          choiceTwo={choiceTwo}
-          disabled={disabled}
-        />
-      )}
+      <GameNavigation
+        theme={theme}
+        onSelectTheme={onSelectTheme}
+        onResetStatistics={onResetStatistics}
+      />
+      <div className="grid-wrapper">
+        {cards.length > 0 && (
+          <Grid
+            key={gameId}
+            difficulty={getDifficulty(game.difficultyId)}
+            cards={cards}
+            picked={picked}
+            onFlip={flip}
+          />
+        )}
+      </div>
       <div className="game-information">
         <div className="turns-counter">
-          <span className="turn-text">Turns</span>
-          <span className="turn-number">{turns}</span>
+          <span className="turn-text" aria-hidden="true">
+            Turns
+          </span>
+          <span className="turn-number" aria-label={`Turns: ${turns}`}>
+            {turns}
+          </span>
         </div>
-        <PlayAgainButton shuffleCards={shuffleCards} />
+        <PlayAgainButton onClick={onNewGame} />
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -7,7 +7,6 @@
 
   display: grid;
   grid-template-columns: min-content auto;
-  // grid-template-rows: 1fr min-content;
 
   .sidebar {
     padding: 0.5rem 0.75rem;
@@ -16,11 +15,4 @@
     grid-column: 1 / 2;
     grid-row: 1 / 4;
   }
-}
-
-.footer {
-  grid-column: 1 / 4;
-}
-
-@media screen and (max-width: 960px) {
 }

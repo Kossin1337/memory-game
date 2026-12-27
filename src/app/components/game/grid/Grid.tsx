@@ -1,48 +1,33 @@
-import React from "react";
-import { ICard } from "@/types/types";
+import React, { CSSProperties } from "react";
+
+import { Difficulty } from "../../../../game/config";
+import { ICard } from "../../../../game/deck";
 
 import Card from "./Card";
 
 interface IGrid {
-  grid: string;
-  cards: ICard[] | [];
-  handleChoice: (card: ICard) => void;
-  choiceOne: ICard | null;
-  choiceTwo: ICard | null;
-  disabled: boolean;
+  difficulty: Difficulty;
+  cards: ICard[];
+  picked: string[];
+  onFlip: (id: string) => void;
 }
 
-const Grid = ({
-  grid,
-  cards,
-  handleChoice,
-  choiceOne,
-  choiceTwo,
-  disabled,
-}: IGrid) => {
+const Grid = ({ difficulty: { rows, cols }, cards, picked, onFlip }: IGrid) => {
   return (
-    <div className="grid-wrapper">
-      <div className={`card-grid grid-${grid.slice(-1)}`}>
-        {cards.map((card: ICard, index) => {
-          const column: number = (index % parseInt(grid[2])) + 1;
-          const row: number = Math.floor(index / parseInt(grid[2])) + 1;
-
-          const delay = row * 0.15 + column * 0.1;
-
-          console.log("Row: ", row, " Column: ", column, " Delay: ", delay);
-
-          return (
-            <Card
-              key={`${index}-${card.id}`}
-              delay={delay}
-              card={card}
-              handleChoice={handleChoice}
-              flipped={card === choiceOne || card === choiceTwo || card.matched}
-              disabled={disabled}
-            />
-          );
-        })}
-      </div>
+    <div
+      className={`card-grid grid-${cols}`}
+      style={{ "--rows": rows, "--cols": cols } as CSSProperties}
+    >
+      {cards.map((card, index) => (
+        <Card
+          key={card.id}
+          card={card}
+          position={index + 1}
+          delay={(Math.floor(index / cols) + (index % cols)) * 0.05}
+          flipped={card.matched || picked.includes(card.id)}
+          onFlip={onFlip}
+        />
+      ))}
     </div>
   );
 };

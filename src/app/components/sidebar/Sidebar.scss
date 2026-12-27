@@ -10,36 +10,6 @@
 
   text-align: center;
 
-  .sidebar-title {
-    position: relative;
-    width: 100%;
-    text-align: center;
-    white-space: nowrap;
-    font-size: 1.5rem;
-
-    font-family: var(--main-font);
-
-    border-bottom: 2px solid gradient(#fff, #dedede);
-
-    &::before {
-      content: "";
-      position: absolute;
-      left: 20%;
-      bottom: -4px;
-      height: 4px;
-      border-radius: 15px;
-      width: 60%; /* or 100px */
-      border-bottom: 4px solid #101010;
-      background: linear-gradient(
-        to right,
-        var(--main-yellow),
-        var(--sub-yellow)
-      );
-      opacity: 1;
-      filter: blur(50px);
-    }
-  }
-
   .content {
     margin-top: 0.5rem;
 
@@ -58,9 +28,9 @@
 
         border-top-right-radius: 15px;
         border-top-left-radius: 15px;
-        border-top: 3px solid rgba(255, 196, 10, 0.5);
-        border-right: 3px solid rgba(255, 196, 10, 0.75);
-        border-left: 3px solid rgba(255, 196, 10, 0.75);
+        border-top: 3px solid rgba(var(--accent-rgb), 0.5);
+        border-right: 3px solid rgba(var(--accent-rgb), 0.75);
+        border-left: 3px solid rgba(var(--accent-rgb), 0.75);
         border-bottom-left-radius: 8px;
         border-bottom-right-radius: 8px;
 
@@ -71,6 +41,7 @@
         .nav-header {
           cursor: pointer;
           position: relative;
+          display: block;
           width: 100%;
 
           .option-text {
@@ -120,18 +91,18 @@
           border-top-left-radius: 15px;
           border-bottom-left-radius: 20px;
           border-bottom-right-radius: 20px;
-          border-bottom: 2px solid rgba(255, 196, 10, 0.75);
+          border-bottom: 2px solid rgba(var(--accent-rgb), 0.75);
         }
         &:last-child.open {
           border-top: none;
-          border-top: 3px solid rgba(255, 196, 10, 0.75);
+          border-top: 3px solid rgba(var(--accent-rgb), 0.75);
         }
       }
 
       .open {
         border-bottom-left-radius: 15px;
         border-bottom-right-radius: 15px;
-        border-bottom: 3px solid rgba(255, 196, 10, 0.5);
+        border-bottom: 3px solid rgba(var(--accent-rgb), 0.5);
 
         .nav-header {
           transition: all 0.075s ease-in;
@@ -142,7 +113,7 @@
         }
 
         &:hover {
-          background-color: rgba(255, 196, 10, 0.05);
+          background-color: rgba(var(--accent-rgb), 0.05);
         }
       }
 
@@ -155,7 +126,7 @@
           }
         }
         &:hover {
-          background-color: rgba(255, 196, 10, 0.15);
+          background-color: rgba(var(--accent-rgb), 0.15);
         }
       }
     }

@@ -5,16 +5,28 @@ import "./GameFinished.scss";
 
 interface IGameFinished {
   turns: number;
+  time: string;
   isOpen: boolean;
   onClose: () => void;
+  onNewGame: () => void;
 }
 
-const GameFinished = ({ turns, isOpen, onClose }: IGameFinished) => {
+const GameFinished = ({
+  turns,
+  time,
+  isOpen,
+  onClose,
+  onNewGame,
+}: IGameFinished) => {
   return (
-    <ModalTemplate key="game-finished-modal" isOpen={isOpen} onClose={onClose}>
+    <ModalTemplate label="You won" isOpen={isOpen} onClose={onClose}>
       <div className="game-finished">
-        <span>CONGRATULATIONS YOU WON</span>
+        <span className="title">CONGRATULATIONS YOU WON</span>
         <span>Turns: {turns}</span>
+        <span>Time: {time}</span>
+        <button type="button" className="unstyled-button" onClick={onNewGame}>
+          PLAY AGAIN
+        </button>
       </div>
     </ModalTemplate>
   );

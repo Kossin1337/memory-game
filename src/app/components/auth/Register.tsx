@@ -1,9 +1,4 @@
 import React, { useState } from "react";
-// import { useRouter } from "next/router";
-// import { signIn } from "next-auth/client";
-
-import { motion } from "framer-motion";
-
 import ModalTemplate from "../modal/ModalTemplate";
 
 import "./Register.scss";
@@ -19,14 +14,13 @@ type RegisterFormData = {
   password: string;
 };
 
-const Login: React.FC<IRegister> = ({ isOpen, onClose }: IRegister) => {
+const Register: React.FC<IRegister> = ({ isOpen, onClose }: IRegister) => {
   const [form, setForm] = useState<RegisterFormData>({
     name: "",
     email: "",
     password: "",
   });
-  const [error, setError] = useState("");
-  // const router = useRouter();
+  const [notice, setNotice] = useState<boolean>(false);
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({
@@ -35,23 +29,14 @@ const Login: React.FC<IRegister> = ({ isOpen, onClose }: IRegister) => {
     });
   };
 
-  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  /* accounts are not implemented yet */
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // const response = await signIn("register", {
-    //   name: form.name,
-    //   email: form.email,
-    //   password: form.password,
-    //   redirect: false,
-    // });
-    // if (response.error) {
-    //   setError(response.error);
-    // } else if (response.ok) {
-    //   router.push("/dashboard");
-    // }
+    setNotice(true);
   };
 
   return (
-    <ModalTemplate key="register-modal" isOpen={isOpen} onClose={onClose}>
+    <ModalTemplate label="Register" isOpen={isOpen} onClose={onClose}>
       <div className="register-modal">
         <h2 className="modal-header">REGISTER</h2>
         <form onSubmit={handleFormSubmit}>
@@ -87,13 +72,13 @@ const Login: React.FC<IRegister> = ({ isOpen, onClose }: IRegister) => {
           <br />
           <button type="submit">Register</button>
         </form>
-        <button className="close-btn" onClick={onClose}>
+        <button type="button" className="close-btn" onClick={onClose}>
           EXIT
         </button>
-        {error && <p>{error}</p>}
+        {notice && <p role="status">Accounts are coming soon.</p>}
       </div>
     </ModalTemplate>
   );
 };
 
-export default Login;
+export default Register;
