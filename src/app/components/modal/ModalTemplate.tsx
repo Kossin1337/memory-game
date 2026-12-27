@@ -1,9 +1,16 @@
-import React, { MouseEvent, useEffect, useRef } from "react";
+import React, {
+  MouseEvent,
+  PointerEvent,
+  SyntheticEvent,
+  useEffect,
+  useRef,
+} from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 
 import { CloseIcon } from "../game/icons/CloseIcon";
 import { backdropVariants, modalVariants } from "../../motion";
+import { useDialog } from "./useDialog";
 
 import "./ModalTemplate.scss";
 
@@ -14,43 +21,65 @@ interface IModalTemplate {
   onClose: () => void;
 }
 
+/* a finger or mouse that travels further than this is a drag, not a tap */
+const TAP_SLOP = 10;
+
+/* events bubble through portals, keep them away from the parents (e.g. a drawer) */
+const stop = (e: SyntheticEvent) => e.stopPropagation();
+
 const ModalTemplate = ({ children, label, isOpen, onClose }: IModalTemplate) => {
-  const content = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const { backdrop, content, body } = useDialog(isOpen, onClose);
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const tapped = useRef(false);
 
   useEffect(() => {
-    if (!isOpen) return;
-
-    const opener = document.activeElement as HTMLElement | null;
-    content.current?.focus();
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
-    };
-    document.addEventListener("keydown", handleKey);
-
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      opener?.focus();
-    };
+    press.current = null;
+    tapped.current = false;
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  /* events bubble through portals, keep the click away from the parents */
+  /* closing takes a press and a release on the backdrop itself */
+  const handlePointerDown = (e: PointerEvent) => {
+    e.stopPropagation();
+    tapped.current = false;
+    press.current =
+      e.target === e.currentTarget && e.button === 0
+        ? { x: e.clientX, y: e.clientY }
+        : null;
+  };
+
+  const handlePointerUp = (e: PointerEvent) => {
+    e.stopPropagation();
+    const start = press.current;
+    press.current = null;
+    tapped.current =
+      start !== null &&
+      e.target === e.currentTarget &&
+      Math.hypot(e.clientX - start.x, e.clientY - start.y) <= TAP_SLOP;
+  };
+
   const handleBackdropClick = (e: MouseEvent) => {
     e.stopPropagation();
-    onClose();
+    if (tapped.current && e.target === e.currentTarget) onClose();
+    tapped.current = false;
   };
 
   return createPortal(
     <motion.div
+      ref={backdrop}
       className="modal-backdrop"
       variants={backdropVariants}
       initial="hidden"
       animate="visible"
       onClick={handleBackdropClick}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerMove={stop}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onTouchEnd={stop}
+      onKeyDown={stop}
     >
       <motion.div
         ref={content}
@@ -62,7 +91,6 @@ const ModalTemplate = ({ children, label, isOpen, onClose }: IModalTemplate) => 
         variants={modalVariants}
         initial="hidden"
         animate="visible"
-        onClick={(e: MouseEvent) => e.stopPropagation()}
       >
         <button
           type="button"
@@ -72,7 +100,9 @@ const ModalTemplate = ({ children, label, isOpen, onClose }: IModalTemplate) => 
         >
           <CloseIcon />
         </button>
-        {children}
+        <div ref={body} className="modal-body">
+          {children}
+        </div>
       </motion.div>
     </motion.div>,
     document.body

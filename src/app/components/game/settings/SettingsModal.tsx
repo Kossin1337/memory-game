@@ -39,7 +39,7 @@ const SettingsModal = ({
   return (
     <ModalTemplate label="Settings" isOpen={isOpen} onClose={onClose}>
       <div className="settings">
-        <span className="settings-header">Settings</span>
+        <h2 className="settings-header">Settings</h2>
         <div className="theme-wrapper">
           <div className="themes-header">Change Theme</div>
           <div className="theme-selection">

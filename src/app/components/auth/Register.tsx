@@ -1,37 +1,24 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+
 import ModalTemplate from "../modal/ModalTemplate";
 
-import "./Register.scss";
+import "./AuthForm.scss";
 
 interface IRegister {
   isOpen: boolean;
   onClose: () => void;
 }
 
-type RegisterFormData = {
-  name: string;
-  email: string;
-  password: string;
-};
-
-const Register: React.FC<IRegister> = ({ isOpen, onClose }: IRegister) => {
-  const [form, setForm] = useState<RegisterFormData>({
-    name: "",
-    email: "",
-    password: "",
-  });
+const Register = ({ isOpen, onClose }: IRegister) => {
   const [notice, setNotice] = useState<boolean>(false);
 
-  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
+  useEffect(() => {
+    if (!isOpen) setNotice(false);
+  }, [isOpen]);
 
-  /* accounts are not implemented yet */
-  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  /* accounts are not implemented yet: the typed values are never read */
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setNotice(true);
   };
 
@@ -39,43 +26,47 @@ const Register: React.FC<IRegister> = ({ isOpen, onClose }: IRegister) => {
     <ModalTemplate label="Register" isOpen={isOpen} onClose={onClose}>
       <div className="register-modal">
         <h2 className="modal-header">REGISTER</h2>
-        <form onSubmit={handleFormSubmit}>
-          <label>
-            Name:
+        <form method="post" onSubmit={handleFormSubmit}>
+          <div className="field">
+            <label htmlFor="register-name">Name</label>
             <input
               type="text"
+              id="register-name"
               name="name"
-              value={form.name}
-              onChange={handleFormChange}
+              autoComplete="name"
+              required
             />
-          </label>
-          <br />
-          <label>
-            Email:
+          </div>
+          <div className="field">
+            <label htmlFor="register-email">Email</label>
             <input
               type="email"
+              id="register-email"
               name="email"
-              value={form.email}
-              onChange={handleFormChange}
+              autoComplete="email"
+              required
             />
-          </label>
-          <br />
-          <label>
-            Password:
+          </div>
+          <div className="field">
+            <label htmlFor="register-password">Password</label>
             <input
               type="password"
+              id="register-password"
               name="password"
-              value={form.password}
-              onChange={handleFormChange}
+              autoComplete="new-password"
+              required
             />
-          </label>
-          <br />
+          </div>
           <button type="submit">Register</button>
         </form>
+        {notice && (
+          <p className="notice" role="status">
+            Accounts are coming soon.
+          </p>
+        )}
         <button type="button" className="close-btn" onClick={onClose}>
           EXIT
         </button>
-        {notice && <p role="status">Accounts are coming soon.</p>}
       </div>
     </ModalTemplate>
   );

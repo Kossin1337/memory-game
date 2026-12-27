@@ -1,0 +1,133 @@
+.login-modal,
+.register-modal {
+  font-family: var(--main-font);
+  text-align: left;
+
+  .modal-header {
+    min-height: 2.5rem;
+    padding: 0 2.75rem;
+    margin-bottom: 0.75rem;
+    font-family: var(--main-font);
+    font-size: 1.5rem;
+    line-height: 2.5rem;
+    text-align: center;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+
+    label {
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.5rem 0.75rem;
+      /* below 16px iOS zooms into the focused field */
+      font-family: "Kanit", sans-serif;
+      font-size: max(16px, 1rem);
+      color: #fff;
+      color-scheme: dark;
+      background-color: rgba(10, 10, 10, 0.5);
+      border: 2px solid rgba(var(--accent-rgb), 0.35);
+      border-radius: 10px;
+      scroll-margin: 0.75rem;
+
+      &:focus {
+        outline: none;
+        border-color: var(--main-yellow);
+      }
+    }
+  }
+
+  button[type="submit"],
+  .close-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font-family: var(--main-font);
+    font-size: 1.1rem;
+    color: var(--main-yellow);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button[type="submit"] {
+    margin-top: 0.25rem;
+    background: rgba(var(--accent-rgb), 0.15);
+    border: 2px solid rgba(var(--accent-rgb), 0.6);
+  }
+
+  .close-btn {
+    margin-top: 0.5rem;
+    background: none;
+    border: 2px solid transparent;
+    opacity: 0.75;
+  }
+
+  .notice {
+    margin-top: 0.75rem;
+    text-align: center;
+  }
+
+  @media (hover: hover) {
+    button[type="submit"]:hover {
+      background: rgba(var(--accent-rgb), 0.3);
+    }
+
+    .close-btn:hover {
+      opacity: 1;
+    }
+  }
+}
+
+/* short landscape: wider dialog, fields side by side */
+@media (max-height: 499px) and (min-width: 560px) {
+  .modal-backdrop .modal-content:has(.login-modal),
+  .modal-backdrop .modal-content:has(.register-modal) {
+    max-width: 36rem;
+  }
+
+  .login-modal,
+  .register-modal {
+    .modal-header {
+      margin-bottom: 0.25rem;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem 0.75rem;
+    }
+
+    button[type="submit"] {
+      align-self: end;
+      margin-top: 0;
+    }
+  }
+
+  .register-modal button[type="submit"] {
+    min-height: 48px;
+  }
+
+  .login-modal button[type="submit"] {
+    grid-column: 1 / -1;
+  }
+
+  .login-modal .close-btn,
+  .register-modal .close-btn {
+    margin-top: 0.25rem;
+  }
+}

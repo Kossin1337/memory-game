@@ -1,40 +1,80 @@
 .modal-backdrop {
+  --gutter: 0.75rem;
+
   position: fixed;
-  z-index: 99;
-  top: 0;
+  z-index: 1100;
+  top: var(--vv-top, 0px);
   left: 0;
-  width: 100vw !important;
-  height: 100vh !important;
+  right: 0;
+  height: 100vh;
+  height: var(--vv-height, 100vh);
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: rgba(20, 20, 20, 0.5);
+  padding: max(var(--gutter), env(safe-area-inset-top, 0px))
+    max(var(--gutter), env(safe-area-inset-right, 0px))
+    max(var(--gutter), env(safe-area-inset-bottom, 0px))
+    max(var(--gutter), env(safe-area-inset-left, 0px));
+  background-color: rgba(20, 20, 20, 0.6);
+  overscroll-behavior: contain;
+  touch-action: none;
 
   .modal-content {
-    position: absolute;
-    z-index: 999;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 22rem;
+    max-height: 100%;
+    overflow: hidden;
 
     background-color: #181818;
-    padding: 1rem;
     border-radius: 20px;
-    max-height: 90vh;
-    overflow-y: auto;
     outline: none;
     box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.5);
 
+    .modal-body {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y pinch-zoom;
+      padding: 1rem;
+      overflow-wrap: break-word;
+    }
+
     .modal-close {
       position: absolute;
+      z-index: 1;
       top: 0.5rem;
       right: 0.5rem;
-      opacity: 0.75;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 50%;
+      background-color: #181818;
       color: var(--main-yellow);
       font-size: 1.5rem;
-      border-radius: 50%;
-      display: flex;
+      opacity: 0.85;
+      touch-action: manipulation;
 
-      &:hover {
+      &:hover,
+      &:focus-visible {
         opacity: 1;
       }
     }
+  }
+}
+
+@supports (height: 100dvh) {
+  .modal-backdrop {
+    height: var(--vv-height, 100dvh);
+  }
+}
+
+@media (max-height: 499px) {
+  .modal-backdrop {
+    --gutter: 0.5rem;
   }
 }
