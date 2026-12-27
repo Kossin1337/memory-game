@@ -1,17 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { IGameState, initialGameState } from "../game/gameReducer";
+import { IRecorded, recordGame } from "../game/record";
+import { emptyPattern, trackPattern } from "../game/share";
 import {
   IGameResult,
-  addResult,
   emptyStatistics,
   parseStatistics,
 } from "../game/statistics";
 import { readStorage, writeStorage } from "../game/storage";
+import { useGameEvents } from "./useGameEvents";
 
 const KEY = "memory-game:statistics";
 
-export const useStatistics = () => {
+/* give it the game that is being played and it also notes how it goes */
+export const useStatistics = (game: IGameState = initialGameState) => {
   const [statistics, setStatistics] = useState(emptyStatistics);
+  /* what the last finished game changed */
+  const [last, setLast] = useState<IRecorded | null>(null);
+
+  const pattern = useRef(emptyPattern);
+  useGameEvents(game, (event) => {
+    pattern.current = trackPattern(pattern.current, event);
+  });
 
   /* other tabs write to the same storage, keep what is on screen current */
   useEffect(() => {
@@ -33,16 +44,21 @@ export const useStatistics = () => {
 
   /* read again before writing, another tab may have finished a game */
   const record = useCallback((result: IGameResult) => {
-    const next = addResult(parseStatistics(readStorage(KEY)), result);
-    writeStorage(KEY, next);
-    setStatistics(next);
+    const recorded = recordGame(parseStatistics(readStorage(KEY)), {
+      pattern: pattern.current.found,
+      ...result,
+    });
+    writeStorage(KEY, recorded.statistics);
+    setStatistics(recorded.statistics);
+    setLast(recorded);
   }, []);
 
   const reset = useCallback(() => {
     const next = emptyStatistics();
     writeStorage(KEY, next);
     setStatistics(next);
+    setLast(null);
   }, []);
 
-  return { statistics, record, reset };
+  return { statistics, record, reset, last };
 };
