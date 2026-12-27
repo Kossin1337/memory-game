@@ -14,8 +14,9 @@ import {
 
 /* the canvas is this much larger than the board, for bolts around edge cards */
 const MARGIN = 12;
-/* how much of the remaining tilt is covered each frame */
+/* how much of the remaining tilt is covered in a 60th of a second */
 const EASE = 0.2;
+const FRAME_MS = 1000 / 60;
 const SPAWN_MS = 55;
 /* a matched pair is struck after the second card has turned */
 const MATCH_DELAY_MS = 180;
@@ -74,6 +75,7 @@ export const useBoardEffects = (
     let pointer: IPoint | null = null;
     let stale = true;
     let frameId = 0;
+    let lastFrame = 0;
     let lastSpawn = 0;
     let ratio = 1;
     let accent = "255, 196, 10";
@@ -205,6 +207,11 @@ export const useBoardEffects = (
 
     const frame = (now: number) => {
       frameId = 0;
+
+      /* by the clock, so cards move the same on a 120Hz or a busy screen */
+      const elapsed = lastFrame ? Math.min(now - lastFrame, 100) : FRAME_MS;
+      const ease = 1 - (1 - EASE) ** (elapsed / FRAME_MS);
+      lastFrame = now;
       if (stale) measure();
 
       let moving = false;
@@ -233,9 +240,9 @@ export const useBoardEffects = (
         }
 
         moving = true;
-        item.rx += (target.x - item.rx) * EASE;
-        item.ry += (target.y - item.ry) * EASE;
-        item.glow += (target.glow - item.glow) * EASE;
+        item.rx += (target.x - item.rx) * ease;
+        item.ry += (target.y - item.ry) * ease;
+        item.glow += (target.glow - item.glow) * ease;
 
         style.transform = `translateZ(${(item.glow * 14).toFixed(
           1
@@ -259,6 +266,7 @@ export const useBoardEffects = (
       draw(now);
 
       if (moving || pointer || strikes.length || bolts.length) run();
+      else lastFrame = 0;
     };
 
     const run = () => {

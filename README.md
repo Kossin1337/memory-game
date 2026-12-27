@@ -13,6 +13,8 @@ A card matching game built with Next.js, React, TypeScript and SCSS.
   device asks for less motion, and there is a switch in the settings
 - playable with mouse, touch or keyboard
 
+![themes and board effects](docs/preview.png)
+
 ![all cards](docs/cards.png)
 
 ## Cards

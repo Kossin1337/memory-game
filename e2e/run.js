@@ -992,7 +992,15 @@ const scenarios = {
     );
 
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(900);
+    /* a second is plenty, a busy machine may need longer */
+    await page
+      .waitForFunction(() =>
+        [...document.querySelectorAll(".card-tilt")].every(
+          (el) => !el.style.transform
+        )
+      )
+      .catch(() => {});
+    await page.waitForTimeout(250);
     const away = await state();
     ctx.check(
       away.tilted === 0 && away.drawn === 0,
