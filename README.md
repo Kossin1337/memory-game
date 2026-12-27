@@ -19,6 +19,8 @@ A card matching game built with Next.js, React, TypeScript and SCSS.
   - off, which is also what a device that asks for less motion gets
 - playable with mouse, touch or keyboard
 
+![wild board effects](docs/wild.png)
+
 ![themes and board effects](docs/preview.png)
 
 ![all cards](docs/cards.png)
