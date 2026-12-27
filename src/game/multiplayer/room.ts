@@ -601,5 +601,6 @@ export const gameOf = (
     playerStreaks: game.playerStreaks,
     owners: game.owners,
     away: seats.flatMap(({ connected }, seat) => (connected ? [] : seat)),
+    spells: null,
   };
 };
