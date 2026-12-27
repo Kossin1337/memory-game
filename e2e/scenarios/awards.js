@@ -38,6 +38,8 @@ module.exports = (helpers) => {
     await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
     await page.evaluate((list) => {
       localStorage.clear();
+      /* this scenario brings its own wallet, or none: see setWallet in run.js */
+      localStorage.setItem("e2e:own-wallet", "1");
       list.forEach(([key, value]) =>
         localStorage.setItem(key, JSON.stringify(value))
       );

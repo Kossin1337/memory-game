@@ -187,6 +187,8 @@ module.exports = (helpers) => {
     /* the first win: summary, toast, the dialog, a reload and a reset */
     async stats(ctx) {
       const { page } = ctx;
+      /* a new player: owning the whole shop would unlock awards by itself */
+      await helpers.setWallet(page, null);
       await load(page);
 
       await openStatistics(ctx);

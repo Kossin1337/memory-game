@@ -393,9 +393,9 @@
       casual: #fab733,
       hard: #ff8e15,
       ultra: #ff0d0d,
-      mega: #e83e9c,
-      giga: #9b5cf6,
-      titan: #3d8bfd,
+      mega: rgb(168, 85, 247),
+      giga: rgb(88, 80, 236),
+      titan: #d9a514,
     );
 
     @each $name, $color in $boards {
