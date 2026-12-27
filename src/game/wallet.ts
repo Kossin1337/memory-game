@@ -75,6 +75,15 @@ export const parseWallet = (value: unknown): IWallet => {
   };
 };
 
+/* rewards for a day ("daily:2026-12-27") are only remembered for a while */
+const DAYS_KEPT = 30;
+const forget = (paid: string[]): string[] => {
+  const days = paid.filter((id) => id.startsWith("daily:"));
+  if (days.length <= DAYS_KEPT) return paid;
+  const old = new Set(days.slice(0, days.length - DAYS_KEPT));
+  return paid.filter((id) => !old.has(id));
+};
+
 /* was this reward paid already */
 export const wasPaid = (wallet: IWallet, rewardId: string): boolean =>
   wallet.paid.includes(rewardId);
@@ -96,7 +105,7 @@ export const pay = (
     ...wallet,
     sparks: whole(wallet.sparks + sparks),
     earned: whole(wallet.earned + sparks),
-    paid: [...wallet.paid, rewardId],
+    paid: forget([...wallet.paid, rewardId]),
   };
 };
 

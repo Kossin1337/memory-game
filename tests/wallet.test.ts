@@ -58,6 +58,18 @@ describe("wallet", () => {
     expect(pay(once, "achievement:games-10", -5).sparks).toBe(20);
   });
 
+  it("forgets old days, never an award", () => {
+    let wallet = pay(emptyWallet(), "achievement:first-game", 20);
+    for (let day = 0; day < 1200; day++) {
+      wallet = pay(wallet, `daily:${day}`, 25);
+    }
+    expect(wallet.sparks).toBe(20 + 1200 * 25);
+    expect(wallet.paid).toHaveLength(31);
+    expect(wallet.paid).toContain("achievement:first-game");
+    expect(pay(wallet, "daily:1199", 25)).toBe(wallet);
+    expect(pay(wallet, "achievement:first-game", 20)).toBe(wallet);
+  });
+
   it("adds up what can come again", () => {
     const wallet = earn(earn(emptyWallet(), 6), 7.9);
     expect(wallet.sparks).toBe(13);
