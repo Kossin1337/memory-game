@@ -1,0 +1,53 @@
+# Device matrix end-to-end tests
+
+`run.js` plays the game in Chromium on phones, tablets (both orientations) and
+desktop sizes. It is a plain node script, not part of `yarn test`.
+
+## Run
+
+It needs Playwright and Chromium, which are not dependencies of this project
+(install them globally, then point `NODE_PATH` at the global `node_modules` if
+`require("playwright")` is not found). Test a production build: the service
+worker is not registered by `yarn dev`.
+
+```sh
+yarn build
+yarn start -p 3205
+# in another terminal
+BASE_URL=http://localhost:3205 node e2e/run.js
+```
+
+| Variable      | Meaning                                  | Default             |
+| ------------- | ---------------------------------------- | ------------------- |
+| `BASE_URL`    | app under test                           | `localhost:3000`    |
+| `SHOT_DIR`    | screenshots and `results.json`           | `<tmp>/memory-e2e`  |
+| `ONLY`        | regular expression on device names       | all (`pwa` is one)  |
+| `SCENARIOS`   | regular expression on scenario names     | all                 |
+| `CONCURRENCY` | devices tested in parallel               | `3`                 |
+
+For example `ONLY=iphone SCENARIOS='drawer|modals' node e2e/run.js`, or
+`ONLY=pwa` for the manifest and offline check alone.
+
+The exit code is 1 if any check fails. Warnings (cards under 44px on the
+densest boards of small phones) do not fail the run.
+
+## Scenarios
+
+- `boards`: all four difficulties: no overflow, cards on screen and uncovered,
+  card size, portrait transposition, touch targets
+- `game`: tap, mismatch, full win, statistics persist and reset
+- `drawer`: the compact layout's sidebar drawer
+- `modals`: settings, login and register fit and can be operated
+- `rotation`: rotating mid-game keeps the state
+- `keyboard`: Tab, arrows, Enter and Space, a full game
+- `safearea`: emulated notch and home indicator on iPhones and iPad Pro
+- `persistence`: theme and difficulty survive a reload
+- `pwa`: manifest, icons, offline reload and play
+
+The service worker is blocked everywhere except in `pwa`.
+
+## Limits
+
+Only Chromium is used, so the iOS device descriptors check layout, not Safari.
+Real notches, on-screen keyboards and installing to the home screen still need
+a physical device.
