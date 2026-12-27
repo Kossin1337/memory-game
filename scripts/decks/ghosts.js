@@ -30,13 +30,26 @@ module.exports = (kit) => {
 
   /* ---------- night skies ---------- */
 
-  const sky = (top, bottom) => {
-    const name = id();
-    return (
-      `<linearGradient id="${name}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>` +
-      `<rect width="400" height="400" fill="url(#${name})"/>`
-    );
-  };
+  const mix = (from, to, t) =>
+    "#" +
+    [1, 3, 5]
+      .map((i) => {
+        const a = parseInt(from.slice(i, i + 2), 16);
+        const b = parseInt(to.slice(i, i + 2), 16);
+        return Math.round(a + (b - a) * t)
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("");
+
+  /* painted in flat bands: a smooth gradient is all grain as a PNG */
+  const BANDS = 10;
+  const sky = (top, bottom) =>
+    Array.from(
+      { length: BANDS },
+      (_, i) =>
+        `<rect y="${i * 40}" width="400" height="${400 - i * 40}" fill="${mix(top, bottom, i / (BANDS - 1))}"/>`
+    ).join("");
 
   /* a patch of light that fades out */
   const haze = (cx, cy, radius, color, opacity = 0.6) => {

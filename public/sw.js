@@ -13,7 +13,11 @@ const files = (directory, extension, names) =>
 
 /* tests/pwa.test.ts checks these lists against src/game/config.ts */
 const DECKS = {
-  ghosts: Array.from({ length: 21 }, (_, i) => `/ghosts/ghost${i + 1}.webp`),
+  ghosts: files("ghosts", "png", [
+    "pirate", "dj", "chef", "wizard", "cowboy", "diver", "punk", "king",
+    "ninja", "detective", "surfer", "rocker", "boxer", "juggler", "dogwalk",
+    "bath", "jar", "trenchcoat", "spaghetti", "umbrella", "candle",
+  ]),
   monsters: files("monsters", "png", [
     "cyclops", "grump", "triclops", "drip", "spike", "fluff", "wedge",
     "stalks", "yeti", "slime", "bat", "octo", "golem", "flame", "cactus",
@@ -34,9 +38,11 @@ const DECKS = {
     "angler", "hotdog", "cupcake", "avocado", "lavalamp", "dice", "snail",
     "chili", "tooth", "clock", "burger", "bomb", "cheeseghost", "sushi",
   ]),
-  drugs: ["shroom", "weed", "ciggaretes", "zippo", "cygar", "white"].map(
-    (name) => `/images/${name}-1.webp`
-  ),
+  vices: files("vices", "png", [
+    "cigarette", "cigar", "pipe", "lighter", "matches", "mushroom", "leaf",
+    "cocktail", "beer", "wine", "whisky", "coffee", "energy", "pill", "dice",
+    "cards", "chip", "slots", "roulette", "lollipop", "heart",
+  ]),
 };
 /* the deck of a first game: defaultPreferences in src/game/preferences.ts */
 const FIRST_DECK = "ghosts";

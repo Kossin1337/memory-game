@@ -20,7 +20,7 @@ interface ICardProps {
   onFlip: (id: string) => void;
 }
 
-/* "/images/zippo-1.webp" -> "zippo 1" */
+/* "/ghosts/pirate.png" -> "pirate" */
 const cardName = (src: string) =>
   src.slice(src.lastIndexOf("/") + 1, src.lastIndexOf(".")).replace("-", " ");
 

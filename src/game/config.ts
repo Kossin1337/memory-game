@@ -8,16 +8,31 @@ export const DIFFICULTIES = [
 export type Difficulty = (typeof DIFFICULTIES)[number];
 export type DifficultyId = Difficulty["id"];
 
-const ghosts = Array.from(
-  { length: 21 },
-  (_, i) => `/ghosts/ghost${i + 1}.webp`
-);
-
-const drugs = ["shroom", "weed", "ciggaretes", "zippo", "cygar", "white"].map(
-  (name) => `/images/${name}-1.webp`
-);
-
 /* drawn by scripts/generate-cards.js */
+const ghosts = [
+  "pirate",
+  "dj",
+  "chef",
+  "wizard",
+  "cowboy",
+  "diver",
+  "punk",
+  "king",
+  "ninja",
+  "detective",
+  "surfer",
+  "rocker",
+  "boxer",
+  "juggler",
+  "dogwalk",
+  "bath",
+  "jar",
+  "trenchcoat",
+  "spaghetti",
+  "umbrella",
+  "candle",
+].map((name) => `/ghosts/${name}.png`);
+
 const monsters = [
   "cyclops",
   "grump",
@@ -114,13 +129,37 @@ const freaks = [
   "sushi",
 ].map((name) => `/freaks/${name}.png`);
 
+const vices = [
+  "cigarette",
+  "cigar",
+  "pipe",
+  "lighter",
+  "matches",
+  "mushroom",
+  "leaf",
+  "cocktail",
+  "beer",
+  "wine",
+  "whisky",
+  "coffee",
+  "energy",
+  "pill",
+  "dice",
+  "cards",
+  "chip",
+  "slots",
+  "roulette",
+  "lollipop",
+  "heart",
+].map((name) => `/vices/${name}.png`);
+
 export const DECKS = [
   { id: "ghosts", label: "GHOSTS", images: ghosts },
   { id: "monsters", label: "MONSTERS", images: monsters },
   { id: "neon", label: "NEON", images: neon },
   { id: "trippy", label: "TRIPPY", images: trippy },
   { id: "freaks", label: "FREAKS", images: freaks },
-  { id: "drugs", label: "DRUGS", images: drugs },
+  { id: "vices", label: "VICES", images: vices },
 ] as const;
 
 export type Deck = (typeof DECKS)[number];

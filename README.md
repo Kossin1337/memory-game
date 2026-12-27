@@ -3,8 +3,8 @@
 A card matching game built with Next.js, React, TypeScript and SCSS.
 
 - four board sizes: 3x4, 4x5, 5x6 and 6x7
-- six card decks: ghosts, monsters, neon signs, freaks, trippy patterns and a
-  small one that covers the 3x4 board only
+- six card decks of 21 cards each, all drawn for this game: ghosts, monsters,
+  neon signs, trippy patterns, freaks and vices
 - games, average turns and best time per board, saved in the browser
 - ten color themes, four of them neon, each in a dark and a light mode
   (or follow the device)
@@ -27,8 +27,8 @@ A card matching game built with Next.js, React, TypeScript and SCSS.
 
 ## Cards
 
-Four decks are drawn by `scripts/generate-cards.js`: monsters and neon in the
-script itself, freaks and trippy in `scripts/decks`. Each card is an SVG (kept
+Every deck is drawn by `scripts/generate-cards.js`: monsters and neon in the
+script itself, ghosts, trippy, freaks and vices in `scripts/decks`. Each card is an SVG (kept
 in `art/cards`) turned into a 400px PNG in `public`. The same script draws the
 card back and the app icons. To change or add a card, edit its drawing and run
 `node scripts/generate-cards.js` (or `node scripts/generate-cards.js trippy`

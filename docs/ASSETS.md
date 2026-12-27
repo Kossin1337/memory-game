@@ -23,8 +23,10 @@ nobody could ever object to it.
 | `public/trippy/*.png` (21) | "trippy" deck | drawn by `scripts/decks/trippy.js`, sources in `art/cards/trippy/*.svg` | made here | ok |
 | `public/images/cover.png` | card back | drawn by `scripts/generate-cards.js`, source `art/cards/cover.svg` | made here | ok |
 | `public/images/cover.webp` | old card back, a photo of a starry sky | in the project since its first commits (2023-03-24), no source named | none in the repository | removed, replaced by `cover.png` |
-| `public/ghosts/ghost1.webp` to `ghost21.webp` | "ghosts" deck | added by the owner as PNG ("Ghost collection added"), later only resized to WebP; no source named | none in the repository | **unknown**, a deck drawn here (`scripts/decks/ghosts.js`) is to take its place |
-| `public/images/shroom-1.webp`, `weed-1.webp`, `ciggaretes-1.webp`, `zippo-1.webp`, `cygar-1.webp`, `white-1.webp` | "drugs" deck, six black pictograms | in the project since its first commits (2023-03-24) as PNG, later only resized to WebP; no source named | none in the repository | **unknown**, a deck drawn here (`scripts/decks/vices.js`) is to take its place |
+| `public/ghosts/*.png` (21) | "ghosts" deck | drawn by `scripts/decks/ghosts.js`, sources in `art/cards/ghosts/*.svg` | made here | ok |
+| `public/vices/*.png` (21) | "vices" deck | drawn by `scripts/decks/vices.js`, sources in `art/cards/vices/*.svg` | made here | ok |
+| `public/ghosts/ghost1.webp` to `ghost21.webp` | old "ghosts" deck | added by the owner as PNG ("Ghost collection added"), later only resized to WebP; no source named | none in the repository | removed, replaced by the deck drawn here |
+| `public/images/shroom-1.webp`, `weed-1.webp`, `ciggaretes-1.webp`, `zippo-1.webp`, `cygar-1.webp`, `white-1.webp` | old "drugs" deck, six black pictograms | in the project since its first commits (2023-03-24) as PNG, later only resized to WebP; no source named | none in the repository | removed, replaced by the "vices" deck drawn here |
 | `art/cards/**`, `art/icons/**` | vector sources of everything drawn here | written by `scripts/generate-cards.js` | made here | ok |
 
 The decks drawn here were checked card by card for likeness to existing
@@ -100,10 +102,6 @@ Effects on the board (lightning, sparks, shockwaves) are drawn by code in
 ## For the owner to decide
 
 1. `public/fonts/Chopsic.otf`: check the foundry's licence, see above.
-2. `public/ghosts/*.webp` and the six `public/images/*-1.webp`: where do they
-   come from? If nobody knows, do not ship them; decks drawn here are meant to
-   replace both.
-3. `docs/*.png`: retake after 2.
 
 ## Keeping this list true
 

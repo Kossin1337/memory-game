@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DECKS,
   DIFFICULTIES,
+  Deck,
   deckSupports,
   getDeck,
   getDifficulty,
@@ -54,10 +55,19 @@ describe("deck", () => {
   });
 
   it("refuses a deck that is too small", () => {
-    const small = getDeck("drugs");
+    const full = getDeck("ghosts");
+    const small = { ...full, images: full.images.slice(0, 6) } as Deck;
     expect(() => createCards(small.images, 10)).toThrow();
     expect(deckSupports(small, getDifficulty("easy"))).toBe(true);
     expect(deckSupports(small, getDifficulty("casual"))).toBe(false);
+  });
+
+  it("has enough cards in every deck for the largest board", () => {
+    const largest = DIFFICULTIES[DIFFICULTIES.length - 1];
+    DECKS.forEach((deck) => {
+      expect(deckSupports(deck, largest)).toBe(true);
+      expect(new Set(deck.images).size).toBe(deck.images.length);
+    });
   });
 
   it("shuffles without touching the input", () => {
@@ -139,5 +149,6 @@ describe("preferences", () => {
     expect(
       parsePreferences({ difficultyId: "ultra", deckId: "drugs" }).deckId
     ).toBe("ghosts");
+    expect(parsePreferences({ deckId: "vices" }).deckId).toBe("vices");
   });
 });

@@ -56,11 +56,20 @@ module.exports = (kit) => {
         +(1 + next() * 1.8).toFixed(1)
       );
     }
+    /* printed in flat steps: a smooth vignette is all grain, and grain
+       does not pack */
+    const steps = ["#ecdcb4", "#e4d0a2", "#dbc390", "#d3b47a"]
+      .map((color, i) => {
+        const r = 268 + i * 22;
+        return (
+          `<path fill-rule="evenodd" fill="${color}" d="M0 0H400V400H0Z` +
+          `M${200 - r} 184a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z"/>`
+        );
+      })
+      .join("");
     return (
-      `<defs><radialGradient id="paper" cx="0.5" cy="0.46" r="0.74">` +
-      `<stop offset="0.5" stop-color="#f4e7c5"/><stop offset="1" stop-color="#d3b47a"/>` +
-      `</radialGradient></defs>` +
-      `<rect width="400" height="400" fill="url(#paper)"/>` +
+      `<rect width="400" height="400" fill="#f4e7c5"/>` +
+      steps +
       `<path d="${specks}" fill="#a98a52" opacity="0.5"/>`
     );
   };
