@@ -53,10 +53,12 @@ card first and wait for a confirmation, so two tabs can never disagree.
 Every message is a plain JSON object with this envelope:
 
 ```ts
-{ v: 1, room: "BKFX", from: "<player id>", type: "..." }
+{ v: 2, room: "BKFX", from: "<player id>", type: "..." }
 ```
 
-- `v` is `PROTOCOL_VERSION`. A message with another version is dropped.
+- `v` is `PROTOCOL_VERSION`, 2 since rooms know spells. A message with another
+  version is dropped: a tab with an older game gets no answer and says, after
+  the usual wait, that there is no room with the code.
 - `room` is the room code: 4 letters out of `BCDFGHJKLMNPQRSTVWXZ`.
 - `from` is the sender's player id: 6 to 36 letters, digits or dashes, made
   once per tab.
@@ -65,14 +67,15 @@ Every message is a plain JSON object with this envelope:
 
 Each carries `n`, a number that only grows per sender.
 
-| `type`   | Fields           | Meaning                                            |
-| -------- | ---------------- | -------------------------------------------------- |
-| `join`   | `name`, `color?` | take a seat, or come back to the seat of this id   |
-| `leave`  |                  | give the seat up                                   |
-| `flip`   | `card`           | turn this card (a card id)                         |
-| `rename` | `name`           | change my name                                     |
-| `again`  |                  | deal the next game (only once a game is over)      |
-| `sync`   |                  | send me the state again (also: is the host there?) |
+| `type`   | Fields                     | Meaning                                            |
+| -------- | -------------------------- | -------------------------------------------------- |
+| `join`   | `name`, `color?`           | take a seat, or come back to the seat of this id   |
+| `leave`  |                            | give the seat up                                   |
+| `flip`   | `card`                     | turn this card (a card id)                         |
+| `cast`   | `spell`, `tier`, `target?` | cast this spell, on this card if it needs one      |
+| `rename` | `name`                     | change my name                                     |
+| `again`  |                            | deal the next game (only once a game is over)      |
+| `sync`   |                            | send me the state again (also: is the host there?) |
 
 ### From the host to everybody
 
@@ -95,7 +98,14 @@ Each carries `n`, a number that only grows per sender.
     picked, owners,                          // card ids
     current, scores, playerTurns, playerStreaks,
     turns, streak, bestStreak, misses,
-    startedAt, finishedAt                    // on the clock of the host
+    startedAt, finishedAt,                   // on the clock of the host
+    spells: null | {                         // null on a board without spells
+      mana, wards, wardTiers,                // one number a seat
+      casts, count, forgiven, forgiving,
+      reveal: null | { spell, ids, until, frozen },
+      echo: null | { target, ids, until, shape, line },
+      marks, last
+    }
   }
 }
 ```
@@ -119,6 +129,21 @@ safe non-negative integers, an unknown difficulty or deck, a deck too small
 for the board, more than 4 seats, two seats with one id, a host that has no
 seat, a state that does not come from its own host, scores that do not add up
 to the matched cards, and card ids outside the board.
+
+## Spells in a room
+
+A room on a big board has spells, see `src/game/casting.ts`. Mana and wards
+are kept per seat in the snapshot. A guest sends `cast` with the spell, the
+card and its own tier: how far a spell has evolved is kept in the browser of
+each player, there are no accounts, so the host takes the guest's word for a
+tier from 1 to 3 and for nothing else. The host checks the turn, the mana and
+the card with the same reducer that plays a solo game, picks what a spell
+leaves to chance itself (from the seed, the number of casts and its clock)
+and ends what a spell shows on its own clock, like a miss. `reveal.ids` and
+`echo.ids` are card ids, so a spell tells a guest nothing that the seed has
+not told it already.
+
+Whether a player owns a spell is checked in that player's own tab only.
 
 On top of the shape, the **host** checks every intent:
 

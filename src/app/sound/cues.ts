@@ -1,4 +1,5 @@
 import { GameEvent } from "../../game/events";
+import { MANA } from "../../game/spells";
 
 /*
  * What is played when, without any audio: which sounds an event of the game
@@ -20,6 +21,17 @@ export const SOUND_NAMES = [
   "blip",
   "turn",
   "achievement",
+  /* the five spells, by their ids */
+  "glimpse",
+  "ward",
+  "echo",
+  "chain",
+  "nova",
+  /* a ward takes a miss, a spell can not be paid, mana comes in, a spell grows */
+  "forgive",
+  "nomana",
+  "mana",
+  "evolve",
 ] as const;
 
 export type SoundName = (typeof SOUND_NAMES)[number];
@@ -35,6 +47,10 @@ export interface ISoundOptions {
   gain?: number;
   /* seconds to wait, e.g. until a card has turned */
   delay?: number;
+  /* how far a spell has grown, 1 to 3: a higher tier has more to it */
+  tier?: number;
+  /* 0 to 1, how full the mana meter is */
+  fill?: number;
 }
 
 export interface ICue {
@@ -87,9 +103,29 @@ export const soundsFor = (event: SoundEvent): ICue[] => {
     case "flip":
       return [{ sound: "flip" }];
     case "match":
-      return [
-        { sound: "match", options: { streak: event.streak, delay: TURNED } },
-      ];
+      /* a pair that a spell finds is heard as the spell */
+      return event.spell
+        ? []
+        : [
+            {
+              sound: "match",
+              options: { streak: event.streak, delay: TURNED },
+            },
+          ];
+    case "cast":
+      return [{ sound: event.spell, options: { tier: event.tier } }];
+    case "forgiven":
+      return [{ sound: "forgive", options: { delay: TURNED } }];
+    case "mana":
+      /* the little a miss gives comes in silently */
+      return event.gained >= MANA.match
+        ? [
+            {
+              sound: "mana",
+              options: { fill: event.mana / MANA.max, delay: AFTER_MATCH },
+            },
+          ]
+        : [];
     case "miss":
       return [{ sound: "miss", options: { delay: TURNED } }];
     case "win":
@@ -108,6 +144,10 @@ export const hapticFor = (event: SoundEvent): number[] | null => {
   switch (event.type) {
     case "match":
       return event.streak >= COMBO ? [18, 45, 26] : [18];
+    case "cast":
+      return [24];
+    case "forgiven":
+      return [10, 40, 10];
     case "miss":
       return [8];
     case "win":

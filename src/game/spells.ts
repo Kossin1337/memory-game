@@ -36,7 +36,7 @@ export const SPELLS: readonly ISpell[] = [
     tiers: [
       "The card and the four next to it.",
       "The card and all eight around it.",
-      "All eight around it and one more in every direction, for longer.",
+      "All eight around it and one more up, down, left and right, for longer.",
     ],
   },
   {
@@ -61,7 +61,7 @@ export const SPELLS: readonly ISpell[] = [
     target: "card",
     tiers: [
       "The row or the column of the twin lights up.",
-      "A small block around the twin lights up.",
+      "A block of four cards with the twin in it lights up.",
       "The twin itself lights up.",
     ],
   },
@@ -75,7 +75,7 @@ export const SPELLS: readonly ISpell[] = [
     tiers: [
       "Finds the pair of the card.",
       "Finds the pair and shows what lies around the twin.",
-      "The bolt jumps on and finds a second pair.",
+      "Also jumps on and finds a second pair.",
     ],
   },
   {
@@ -133,3 +133,14 @@ export const MANA = {
 export const manaForMatch = (streak: number): number =>
   MANA.match +
   Math.min(MANA.streakCap, Math.max(0, whole(streak) - 1) * MANA.streak);
+
+/* how many misses a Ward forgives, by tier */
+export const WARD_MISSES: readonly [number, number, number] = [1, 2, 2];
+
+/* milliseconds the cards of a spell stay shown, by tier */
+export const GLIMPSE_MS: readonly [number, number, number] = [1400, 1700, 2600];
+export const NOVA_MS: readonly [number, number, number] = [1000, 1800, 3000];
+/* the cards around the twin that Chain Lightning shows from tier 2 on */
+export const CHAIN_SHOW_MS = 1700;
+/* how long the cells of an Echo stay lit when no turn ends it first */
+export const ECHO_MS = 7000;

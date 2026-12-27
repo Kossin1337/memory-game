@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
 
+import { canTarget } from "../../../game/casting";
 import { getDifficulty } from "../../../game/config";
 import { IPreferences } from "../../../game/preferences";
+import { SpellId } from "../../../game/spells";
 import { formatTime } from "../../../game/statistics";
 import { useMemoryGame } from "../../../hooks/useMemoryGame";
 import { IGameRoom } from "../../../hooks/useTable";
 import { useReducedMotion } from "../../../hooks/useReducedMotion";
+import { useSpellGrowth } from "../../../hooks/useSpellGrowth";
 
 import GameNavigation from "./GameNavigation";
 import Grid from "./grid/Grid";
@@ -15,6 +18,8 @@ import PlayerRanking from "./game-win-modal/PlayerRanking";
 import Scoreboard from "./players/Scoreboard";
 import TurnBanner from "./players/TurnBanner";
 import LiveStats from "../statistics/LiveStats";
+import SpellBar from "./spells/SpellBar";
+import SpellEvolved from "./spells/SpellEvolved";
 
 import "./Game.scss";
 
@@ -55,8 +60,23 @@ const Game = ({
     return () => clearTimeout(timeout);
   }, [finished, storm, gameId]);
 
+  /* on a board with spells: the one that waits for its card, and the bar */
+  const magic = game.spells;
+  const [armed, setArmed] = useState<SpellId | null>(null);
+  const [transposed, setTransposed] = useState<boolean>(false);
+  const evolved = useSpellGrowth(game, seat);
+  const aim = (id: string) => {
+    if (!armed || !canTarget(game, id)) return;
+    game.cast(armed, id);
+    setArmed(null);
+  };
+
   return (
-    <main className={shared ? "app-content shared" : "app-content"}>
+    <main
+      className={`app-content${shared ? " shared" : ""}${
+        magic ? " spellbound" : ""
+      }`}
+    >
       {finishedAt !== null && startedAt !== null && (
         <GameFinished
           turns={turns}
@@ -75,6 +95,16 @@ const Game = ({
         onResetStatistics={onResetStatistics}
       />
       {shared && <Scoreboard game={game} seat={seat} note={room?.note} />}
+      {magic && (
+        <SpellBar
+          game={game}
+          seat={seat}
+          armed={armed}
+          onArm={setArmed}
+          transposed={transposed}
+          evolved={evolved}
+        />
+      )}
       <Grid
         key={gameId}
         difficulty={getDifficulty(game.difficultyId)}
@@ -82,7 +112,11 @@ const Game = ({
         picked={picked}
         streak={game.streak}
         effects={settings.effects}
-        onFlip={flip}
+        onFlip={armed ? aim : flip}
+        magic={magic}
+        aiming={armed !== null}
+        warded={!!magic && magic.wards[seat ?? game.current] > 0}
+        onTransposed={setTransposed}
         tint={shared ? game.players[game.current].color : undefined}
         owners={
           shared
@@ -91,6 +125,7 @@ const Game = ({
         }
       >
         {shared && <TurnBanner game={game} seat={seat} />}
+        {evolved && <SpellEvolved evolved={evolved} />}
       </Grid>
       <div className="game-information">
         <LiveStats game={game} solo={!shared} />

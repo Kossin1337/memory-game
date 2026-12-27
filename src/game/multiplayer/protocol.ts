@@ -1,4 +1,12 @@
 import {
+  EchoShape,
+  ICast,
+  IEcho,
+  IReveal,
+  ISpellsState,
+  isTier,
+} from "../casting";
+import {
   DECKS,
   DIFFICULTIES,
   DeckId,
@@ -13,13 +21,14 @@ import {
   cleanPlayerName,
   isPlayerColor,
 } from "../players";
+import { MANA, SPELL_IDS, SpellId, SpellTier } from "../spells";
 
 /*
  * What travels between the players of a room, see docs/MULTIPLAYER.md. The
  * host owns the game: guests send what they want to do, the host answers with
  * the whole state of the room.
  */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 export const ROOM_CODE_LENGTH = 4;
 /* no vowels: a code never spells a word, and no I or O to mix up with 1 and 0 */
@@ -56,6 +65,8 @@ export interface IGameSnapshot {
   /* on the clock of the host */
   startedAt: number | null;
   finishedAt: number | null;
+  /* mana, wards and what spells show, on a board with spells */
+  spells: ISpellsState | null;
 }
 
 export interface IRoomSnapshot {
@@ -83,6 +94,8 @@ export type GuestMessage =
   | Intent<{ type: "join"; name: string; color?: PlayerColorId }>
   | Intent<{ type: "leave" }>
   | Intent<{ type: "flip"; card: string }>
+  /* tier: how far the guest says it has grown the spell, there are no accounts */
+  | Intent<{ type: "cast"; spell: SpellId; tier: SpellTier; target?: string }>
   | Intent<{ type: "rename"; name: string }>
   /* once a game is over anybody may ask for the next one */
   | Intent<{ type: "again" }>
@@ -171,10 +184,110 @@ const parseSeat = (value: unknown): IRoomSeat | null => {
   return { id, name, color, connected };
 };
 
-const parseGame = (
+const isSpellId = (value: unknown): value is SpellId =>
+  SPELL_IDS.some((id) => id === value);
+
+const isCardIds = (value: unknown, cards: number): value is string[] =>
+  Array.isArray(value) &&
+  value.length <= cards &&
+  value.every((id) => isCardId(id, cards)) &&
+  new Set(value).size === value.length;
+
+const ECHO_SHAPES: EchoShape[] = ["row", "column", "block", "twin"];
+
+const parseReveal = (value: unknown, cards: number): IReveal | null => {
+  if (!isObject(value)) return null;
+  const { spell, ids, until, frozen } = value;
+  if (!isSpellId(spell) || !isCardIds(ids, cards) || !ids.length) return null;
+  if (typeof until !== "number" || !Number.isFinite(until)) return null;
+  return typeof frozen === "boolean" ? { spell, ids, until, frozen } : null;
+};
+
+const parseEcho = (value: unknown, cards: number): IEcho | null => {
+  if (!isObject(value)) return null;
+  const { target, ids, until, line } = value;
+  const shape = ECHO_SHAPES.find((known) => known === value.shape);
+  if (!shape || !isCardId(target, cards) || !isCardIds(ids, cards)) return null;
+  if (typeof until !== "number" || !Number.isFinite(until)) return null;
+  if (line !== -1 && (!isCount(line) || line >= cards)) return null;
+  return { target, ids, until, shape, line: line as number };
+};
+
+const parseCast = (
   value: unknown,
   seats: number,
   cards: number
+): ICast | null => {
+  if (!isObject(value)) return null;
+  const { spell, tier, player, target, shown, found } = value;
+  if (!isSpellId(spell) || !isTier(tier)) return null;
+  if (!isCount(player) || player >= seats) return null;
+  if (target !== null && !isCardId(target, cards)) return null;
+  if (!isCardIds(shown, cards) || !isCardIds(found, cards)) return null;
+  return { spell, tier, player, target, shown, found };
+};
+
+/* the spells of a game, every field of them: null when anything is off */
+const parseSpells = (
+  value: unknown,
+  seats: number,
+  cards: number
+): ISpellsState | null => {
+  if (!isObject(value)) return null;
+  const { mana, wards, wardTiers, casts, count, forgiven, marks } = value;
+  if (
+    !isCounts(mana, seats) ||
+    !isCounts(wards, seats) ||
+    !isCounts(wardTiers, seats)
+  ) {
+    return null;
+  }
+  if (mana.some((amount) => amount > MANA.max)) return null;
+  if (wards.some((left) => left > 2) || wardTiers.some((tier) => tier > 3)) {
+    return null;
+  }
+  if (!isCount(count) || !isCount(forgiven)) return null;
+  if (typeof value.forgiving !== "boolean") return null;
+
+  if (!isObject(casts) || !isObject(marks)) return null;
+  const cast = Object.entries(casts);
+  if (!cast.every(([id, times]) => isSpellId(id) && isCount(times)))
+    return null;
+  const marked = Object.entries(marks);
+  if (!marked.every(([id, mark]) => isCardId(id, cards) && isCount(mark))) {
+    return null;
+  }
+
+  const reveal =
+    value.reveal === null ? null : parseReveal(value.reveal, cards);
+  const echo = value.echo === null ? null : parseEcho(value.echo, cards);
+  const last = value.last === null ? null : parseCast(value.last, seats, cards);
+  if (value.reveal !== null && !reveal) return null;
+  if (value.echo !== null && !echo) return null;
+  if (value.last !== null && !last) return null;
+
+  return {
+    mana,
+    wards,
+    wardTiers,
+    casts: Object.fromEntries(cast) as Record<string, number>,
+    count,
+    forgiven,
+    forgiving: value.forgiving,
+    reveal,
+    echo,
+    marks: Object.fromEntries(marked) as Record<string, number>,
+    /* a room does not wait for a hidden page */
+    heldAt: null,
+    last,
+  };
+};
+
+const parseGame = (
+  value: unknown,
+  seats: number,
+  cards: number,
+  magic: boolean
 ): IGameSnapshot | null => {
   if (!isObject(value)) return null;
   const { round, seed, picked, owners, current } = value;
@@ -209,6 +322,15 @@ const parseGame = (
   /* a pair is two cards, and the scores are the pairs */
   if (owned.some((count, seat) => count !== scores[seat] * 2)) return null;
 
+  /* a board with spells has them, any other board has none */
+  const spells = magic ? parseSpells(value.spells, seats, cards) : null;
+  if (magic ? !spells : value.spells !== null && value.spells !== undefined) {
+    return null;
+  }
+  if (spells?.reveal?.ids.some((id) => id in owners || picked.includes(id))) {
+    return null;
+  }
+
   return {
     round,
     seed,
@@ -224,6 +346,7 @@ const parseGame = (
     misses: misses as number,
     startedAt,
     finishedAt,
+    spells,
   };
 };
 
@@ -252,7 +375,12 @@ const parseSnapshot = (value: unknown): IRoomSnapshot | null => {
   }
   const played =
     phase === "playing"
-      ? parseGame(game, list.length, pairsFor(difficulty) * 2)
+      ? parseGame(
+          game,
+          list.length,
+          pairsFor(difficulty) * 2,
+          difficulty.spells
+        )
       : null;
   if (phase === "playing" && !played) return null;
 
@@ -321,6 +449,14 @@ export const parseMessage = (value: unknown): RoomMessage | null => {
       return isCardId(value.card, LARGEST_BOARD)
         ? { ...envelope, type, n, card: value.card }
         : null;
+    case "cast": {
+      const { spell, tier, target } = value;
+      if (!isSpellId(spell) || !isTier(tier)) return null;
+      if (target === undefined) return { ...envelope, type, n, spell, tier };
+      return isCardId(target, LARGEST_BOARD)
+        ? { ...envelope, type, n, spell, tier, target }
+        : null;
+    }
     default:
       return null;
   }

@@ -348,6 +348,162 @@ const achievement: Recipe = (kit, at) => {
   kit.chain(pops(kit, at + 0.28, 0.3, 8, 0.2), kit.filter("highpass", 6000));
 };
 
+/* ---------- spells ---------- */
+
+const unit = (value: number) => Math.min(1, Math.max(0, value || 0));
+
+/* a breath of air that opens upwards, and glints in it: more for a higher tier */
+const glimpse: Recipe = (kit, at, { tier = 1 }) => {
+  const air = kit.filter("bandpass", 900, 1.4);
+  glide(air.frequency, at, 900, 5200, 0.3);
+  kit.chain(burst(kit, at, 0.55, 0.05, 0.28), air);
+
+  const room = kit.room(0.5);
+  for (let i = 0; i <= tier; i++) {
+    const glint = tone(
+      kit,
+      "sine",
+      ladderPitch(7 + i * 2),
+      at + 0.04 + i * 0.06,
+      0.32,
+      0.004,
+      0.15
+    );
+    kit.chain(glint);
+    glint.connect(room);
+  }
+};
+
+/* a low fifth that swells like a dome closing, and a bell on its rim */
+const ward: Recipe = (kit, at, { tier = 1 }) => {
+  const dome = kit.filter("lowpass", 1100, 0.8);
+  tone(kit, "triangle", midi(45), at, 0.5, 0.04, 0.5).connect(dome);
+  tone(kit, "triangle", midi(52), at + 0.03, 0.42, 0.05, 0.5).connect(dome);
+  tone(kit, "sine", midi(57), at + 0.06, 0.3, 0.07, 0.45).connect(dome);
+  kit.chain(dome);
+
+  const room = kit.room(0.45);
+  bell(kit, midi(81), at + 0.09, 0.3, 0.4, room);
+  if (tier > 1) bell(kit, midi(88), at + 0.19, 0.24, 0.35, room);
+};
+
+/* glass that gives but holds: a tick, and two notes falling */
+const forgive: Recipe = (kit, at) => {
+  kit.chain(burst(kit, at, 0.5, 0.001, 0.04), kit.filter("highpass", 4200));
+  const room = kit.room(0.4);
+  bell(kit, midi(88), at + 0.01, 0.36, 0.2, room);
+  bell(kit, midi(81), at + 0.11, 0.3, 0.3, room);
+};
+
+/* a sonar: one clear ping and what comes back of it, fainter each time */
+const echo: Recipe = (kit, at, { tier = 1 }) => {
+  const room = kit.room(0.5);
+  [1, 0.42, 0.18].forEach((level, i) => {
+    const ping = tone(
+      kit,
+      "sine",
+      ladderPitch(8 + tier),
+      at + i * 0.17,
+      0.55 * level,
+      0.004,
+      0.2,
+      1.06,
+      0.05
+    );
+    kit.chain(ping);
+    ping.connect(room);
+  });
+};
+
+/* a crack, a saw that falls through the floor, and sparks after it */
+const chain: Recipe = (kit, at, { tier = 1 }) => {
+  kit.chain(burst(kit, at, 0.8, 0.001, 0.05), kit.filter("highpass", 2200));
+
+  const body = kit.filter("lowpass", 3600, 1.5);
+  glide(body.frequency, at, 6000, 500, 0.3);
+  tone(kit, "sawtooth", 150, at, 0.5, 0.003, 0.3, 9, 0.11).connect(body);
+  tone(kit, "square", 75, at, 0.3, 0.004, 0.32, 6, 0.14).connect(body);
+  kit.chain(body);
+  body.connect(kit.room(0.35));
+
+  kit.chain(tone(kit, "sine", 58, at + 0.01, 0.7, 0.006, 0.26, 2.4, 0.1));
+  kit.chain(
+    pops(kit, at + 0.05, 0.3 + tier * 0.06, 8 + tier * 4, 0.3),
+    kit.filter("highpass", 4800)
+  );
+  /* at the last tier the bolt is heard to land a second time */
+  if (tier >= 3) zap(kit, ladderPitch(6), at + 0.24, 0.3, 0.16, 0.3);
+};
+
+const NOVA_CHORD = [69, 76, 81, 88];
+
+/* air rushing in, the bang, and a chord of glass ringing out */
+const nova: Recipe = (kit, at, { tier = 1 }) => {
+  const rush = kit.filter("lowpass", 300, 1.2);
+  glide(rush.frequency, at, 300, 7000, 0.2);
+  kit.chain(burst(kit, at, 0.6, 0.17, 0.25), rush);
+
+  const bang = at + 0.17;
+  kit.chain(tone(kit, "sine", 46, bang, 0.9, 0.006, 0.5, 3.2, 0.18));
+
+  const room = kit.room(0.5);
+  NOVA_CHORD.slice(0, 2 + tier).forEach((note, i) => {
+    const glass = tone(
+      kit,
+      "triangle",
+      midi(note),
+      bang + i * 0.02,
+      0.2,
+      0.008,
+      0.45 + tier * 0.1
+    );
+    kit.chain(glass);
+    glass.connect(room);
+  });
+  kit.chain(
+    pops(kit, bang, 0.35 + tier * 0.1, 10 + tier * 4, 0.2),
+    kit.filter("highpass", 5600)
+  );
+};
+
+/* a dry double knock: nothing happens */
+const nomana: Recipe = (kit, at) => {
+  const dull = kit.filter("lowpass", 900);
+  tone(kit, "triangle", 196, at, 0.5, 0.003, 0.05, 1.2, 0.03).connect(dull);
+  tone(kit, "triangle", 147, at + 0.075, 0.5, 0.003, 0.06, 1.2, 0.03).connect(
+    dull
+  );
+  kit.chain(dull);
+};
+
+/* a drop into the meter, higher the fuller it is */
+const mana: Recipe = (kit, at, { fill = 0.5 }) => {
+  const pitch = ladderPitch(4 + Math.round(unit(fill) * 6));
+  const drop = tone(kit, "sine", pitch, at, 0.5, 0.004, 0.11, 0.6, 0.07);
+  kit.chain(drop);
+  drop.connect(kit.room(0.3));
+};
+
+/* the ladder taken two steps at a time, up to a note that shines */
+const EVOLVE = [2, 4, 5, 7, 9, 12];
+
+const evolve: Recipe = (kit, at) => {
+  const room = kit.room(0.55);
+  kit.chain(tone(kit, "sine", midi(43), at, 0.3, 0.04, 0.8));
+  EVOLVE.forEach((step, i) => {
+    const last = i === EVOLVE.length - 1;
+    bell(
+      kit,
+      ladderPitch(step),
+      at + i * 0.075,
+      last ? 0.42 : 0.28,
+      last ? 0.6 : 0.2,
+      room
+    );
+  });
+  kit.chain(pops(kit, at + 0.4, 0.4, 12, 0.18), kit.filter("highpass", 6000));
+};
+
 /*
  * The mix. Levels were set by rendering every sound and measuring it (see
  * e2e/scenarios/sound.js): the match and the win lead, what is heard all the
@@ -375,4 +531,13 @@ export const SOUNDS: Record<SoundName, ISound> = {
   blip: { level: 0.27, length: 0.13, play: blip },
   turn: { level: 0.19, length: 0.36, play: turn },
   achievement: { level: 0.4, length: 0.9, play: achievement },
+  glimpse: { level: 0.3, length: 0.5, play: glimpse },
+  ward: { level: 0.3, length: 0.8, play: ward },
+  echo: { level: 0.3, length: 0.65, play: echo },
+  chain: { level: 0.26, length: 0.7, play: chain },
+  nova: { level: 0.22, length: 1.1, play: nova },
+  forgive: { level: 0.3, length: 0.5, play: forgive },
+  nomana: { level: 0.12, length: 0.2, play: nomana },
+  mana: { level: 0.08, length: 0.2, play: mana },
+  evolve: { level: 0.4, length: 1.1, play: evolve },
 };

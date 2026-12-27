@@ -843,6 +843,11 @@ module.exports = (helpers) => {
         { sound: "match", options: { streak: 30 } },
         { sound: "deal", options: { cards: 42 } },
         { sound: "turn", options: { player: 3 } },
+        /* a spell that has evolved sounds bigger */
+        ...["glimpse", "ward", "echo", "chain", "nova"].flatMap((sound) =>
+          [2, 3].map((tier) => ({ sound, options: { tier } }))
+        ),
+        { sound: "mana", options: { fill: 1 } },
       ];
       const table = {};
       for (const cue of variants) {

@@ -12,11 +12,11 @@ export const useGameEvents = (
   const current = useRef(listener);
   current.current = listener;
 
-  const { gameId, cards, picked, current: seat } = state;
+  const { gameId, cards, picked, current: seat, spells } = state;
   useEffect(() => {
     const events = eventsBetween(previous.current, state);
     previous.current = state;
     events.forEach((event) => current.current(event, state));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId, cards, picked, seat]);
+  }, [gameId, cards, picked, seat, spells]);
 };

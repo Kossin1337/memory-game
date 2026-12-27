@@ -1,4 +1,17 @@
-import { DeckId, DifficultyId } from "./config";
+import {
+  ICastAction,
+  ISpellsState,
+  afterHide,
+  afterMatch,
+  afterMiss,
+  castSpell,
+  hold,
+  isWarded,
+  refusal,
+  release,
+  startSpells,
+} from "./casting";
+import { DeckId, DifficultyId, getDifficulty } from "./config";
 import { ICard } from "./deck";
 import { IPlayer, MAX_PLAYERS, SOLO_PLAYERS } from "./players";
 
@@ -35,6 +48,8 @@ export interface IGameState {
   owners: Record<string, number>;
   /* seats that have left a room, the turn passes over them */
   away: number[];
+  /* mana, wards and what spells show: only on a board with spells */
+  spells: ISpellsState | null;
 }
 
 export type GameAction =
@@ -54,7 +69,11 @@ export type GameAction =
   | { type: "away"; player: number; away: boolean }
   | { type: "pause"; now: number }
   | { type: "resume"; now: number }
-  | { type: "hideMismatch" };
+  | { type: "hideMismatch" }
+  | ICastAction
+  /* the cards a spell has shown turn back, the lit cells of an Echo go dark */
+  | { type: "endReveal"; now: number }
+  | { type: "endEcho" };
 
 export const initialGameState: IGameState = {
   gameId: 0,
@@ -77,6 +96,7 @@ export const initialGameState: IGameState = {
   playerStreaks: [0],
   owners: {},
   away: [],
+  spells: null,
 };
 
 /* the seat after the current one that is still there */
@@ -92,13 +112,21 @@ const add = (values: number[], seat: number, amount: number): number[] =>
   values.map((value, i) => (i === seat ? value + amount : value));
 
 /* shifts the start by the length of the pause */
-const resume = (state: IGameState, now: number): IGameState => {
+const restart = (state: IGameState, now: number): IGameState => {
   if (state.pausedAt === null || state.startedAt === null) return state;
   return {
     ...state,
     startedAt: state.startedAt + Math.max(0, now - state.pausedAt),
     pausedAt: null,
   };
+};
+
+/* the page is back: what a spell shows goes on, and so does the clock */
+const resume = (state: IGameState, now: number): IGameState => {
+  const spells = state.spells && release(state.spells, now);
+  const shown = spells === state.spells ? state : { ...state, spells };
+  /* unless a spell holds the clock: it starts again when the cards turn back */
+  return spells?.reveal?.frozen ? shown : restart(shown, now);
 };
 
 export const gameReducer = (
@@ -122,6 +150,9 @@ export const gameReducer = (
         scores: zeros,
         playerTurns: zeros,
         playerStreaks: zeros,
+        spells: getDifficulty(action.difficultyId).spells
+          ? startSpells(players.length)
+          : null,
       };
     }
 
@@ -145,14 +176,22 @@ export const gameReducer = (
 
       /* their open cards turn back and the next seat plays */
       const left = { ...state, away };
-      return { ...left, picked: [], streak: 0, current: nextSeat(left) };
+      return {
+        ...left,
+        picked: [],
+        streak: 0,
+        current: nextSeat(left),
+        spells: left.spells && afterHide(left.spells),
+      };
     }
 
     case "pause": {
       const running = state.startedAt !== null && state.finishedAt === null;
+      const spells = state.spells && hold(state.spells, action.now);
+      const held = spells === state.spells ? state : { ...state, spells };
       return running && state.pausedAt === null
-        ? { ...state, pausedAt: action.now }
-        : state;
+        ? { ...held, pausedAt: action.now }
+        : held;
     }
 
     case "resume":
@@ -166,12 +205,19 @@ export const gameReducer = (
       }
       /* with more players a miss stays up until it is hidden: all must see it */
       if (state.picked.length === 2 && state.players.length > 1) return state;
+      /* a card that a spell shows turns back by itself first */
+      if (state.spells?.reveal?.ids.includes(card.id)) return state;
 
       /* a card can only be picked on a visible board */
-      const current = resume(state, action.now);
-
+      const visible = resume(state, action.now);
       /* picking a third card hides the previous mismatch right away */
-      const picked = current.picked.length === 2 ? [] : current.picked;
+      const hidden = visible.picked.length === 2;
+      const current =
+        hidden && visible.spells
+          ? { ...visible, spells: afterHide(visible.spells) }
+          : visible;
+
+      const picked = hidden ? [] : current.picked;
       const startedAt = current.startedAt ?? action.now;
 
       const first = current.cards.find(({ id }) => id === picked[0]);
@@ -181,14 +227,19 @@ export const gameReducer = (
       const seat = current.current;
       const playerTurns = add(current.playerTurns, seat, 1);
       if (first.src !== card.src) {
+        /* a ward takes the miss: it is a turn, but not a miss */
+        const forgiven = isWarded(current.spells, seat);
         return {
           ...current,
           picked: [first.id, card.id],
           turns,
-          streak: 0,
-          misses: current.misses + 1,
+          streak: forgiven ? current.streak : 0,
+          misses: current.misses + (forgiven ? 0 : 1),
           startedAt,
           playerTurns,
+          spells:
+            current.spells &&
+            afterMiss(current.spells, seat, [first.id, card.id]),
         };
       }
 
@@ -211,13 +262,47 @@ export const gameReducer = (
           i === seat ? Math.max(best, current.streak + 1) : best
         ),
         owners: { ...current.owners, [first.id]: seat, [card.id]: seat },
+        spells:
+          current.spells &&
+          afterMatch(current.spells, seat, current.streak + 1, [
+            first.id,
+            card.id,
+          ]),
       };
     }
 
-    /* the turn passes once the miss has turned back */
+    /* the turn passes once the miss has turned back, unless it was forgiven */
     case "hideMismatch":
       return state.picked.length === 2
-        ? { ...state, picked: [], current: nextSeat(state) }
+        ? {
+            ...state,
+            picked: [],
+            current: state.spells?.forgiving ? state.current : nextSeat(state),
+            spells: state.spells && afterHide(state.spells),
+          }
+        : state;
+
+    case "cast": {
+      if (refusal(state, action.spell, action.player)) return state;
+      /* a spell is a move: it starts the clock like the first card does */
+      const current = resume(state, action.now);
+      const next = castSpell(
+        { ...current, startedAt: current.startedAt ?? action.now },
+        action
+      );
+      return next.spells === current.spells ? state : next;
+    }
+
+    case "endReveal": {
+      const { spells } = state;
+      if (!spells?.reveal) return state;
+      const shown = { ...state, spells: { ...spells, reveal: null } };
+      return spells.reveal.frozen ? restart(shown, action.now) : shown;
+    }
+
+    case "endEcho":
+      return state.spells?.echo
+        ? { ...state, spells: { ...state.spells, echo: null } }
         : state;
   }
 };

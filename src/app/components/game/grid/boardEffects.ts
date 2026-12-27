@@ -91,6 +91,21 @@ interface IFlash extends IPoint {
   life: number;
 }
 
+/* a ring of soft light that opens once and pushes nothing */
+interface IHalo extends IPoint {
+  born: number;
+  life: number;
+  reach: number;
+  width: number;
+}
+
+/* an outline around all the cards with lights running along it */
+interface IShield {
+  born: number;
+  life: number;
+  lights: number;
+}
+
 /* lightning between two cards, or around one, for a while */
 interface IStrike {
   a: number;
@@ -99,6 +114,17 @@ interface IStrike {
   width: number;
   /* more bolts, to cards picked at random */
   chain: number;
+  /* a spell's bolt: every one of them forks */
+  fat?: boolean;
+}
+
+/* where a spell works, as positions of cards */
+export interface ISpellPlace {
+  target?: number;
+  /* the cards it shows or lights up */
+  shown: number[];
+  /* the pairs it finds */
+  found: number[][];
 }
 
 const FIREWORKS = [
@@ -132,6 +158,14 @@ export const createBoardEffects = (
   let waves: IWave[] = [];
   let flashes: IFlash[] = [];
   let strikes: IStrike[] = [];
+  let halos: IHalo[] = [];
+  let shields: IShield[] = [];
+  /* the whole board lit up for a blink */
+  let glare = { born: 0, life: 0, strength: 0 };
+  /* the board may scroll in here, see fitBoard: cards are measured unscrolled */
+  let scroller: HTMLElement | null = null;
+  let scrollX = 0;
+  let scrollY = 0;
   /* things to do at a later frame, when the cards have been measured */
   let pending: { at: number; run: (now: number) => void }[] = [];
   let pointer: IPoint | null = null;
@@ -152,6 +186,14 @@ export const createBoardEffects = (
 
     const previous = items;
     const grid = board.querySelector<HTMLElement>(".card-grid");
+    const inside = board.querySelector<HTMLElement>(".board-scroll");
+    if (inside !== scroller) {
+      scroller?.removeEventListener("scroll", handleScroll);
+      scroller = inside;
+      scroller?.addEventListener("scroll", handleScroll, { passive: true });
+    }
+    const left = (scroller?.offsetLeft ?? 0) + (grid?.offsetLeft ?? 0);
+    const top = (scroller?.offsetTop ?? 0) + (grid?.offsetTop ?? 0);
     items = Array.from(
       grid?.querySelectorAll<HTMLElement>(".card") ?? []
     ).flatMap((card, i) => {
@@ -160,8 +202,8 @@ export const createBoardEffects = (
       return {
         card,
         tilt: inner,
-        x: grid.offsetLeft + card.offsetLeft,
-        y: grid.offsetTop + card.offsetTop,
+        x: left + card.offsetLeft,
+        y: top + card.offsetTop,
         w: card.offsetWidth,
         h: card.offsetHeight,
         value: previous[i]?.value ?? new Float32Array(CHANNELS),
@@ -218,11 +260,11 @@ export const createBoardEffects = (
     }
   };
 
-  const add = (points: IPoint[], now: number, width = 1.9) => {
+  const add = (points: IPoint[], now: number, width = 1.9, fat = false) => {
     bolts.push({ points, born: now, life: between(90, 170), width });
-    if (!wild || points.length < 9) return;
+    if (!(wild || fat) || points.length < 9) return;
 
-    if (Math.random() < 0.45) {
+    if (fat || Math.random() < 0.45) {
       bolts.push({
         points: createFork(points),
         born: now,
@@ -238,7 +280,13 @@ export const createBoardEffects = (
     add(createArc(rect, Math.random(), length), now);
 
   /* a bolt from one card to somewhere on the near side of another */
-  const jump = (from: IRect, to: IRect, now: number, width?: number) => {
+  const jump = (
+    from: IRect,
+    to: IRect,
+    now: number,
+    width?: number,
+    fat = false
+  ) => {
     const start = nearestOnRect(from, centerOf(to));
     const nearest = nearestOnRect(to, start);
     const reach = Math.hypot(nearest.x - start.x, nearest.y - start.y) + to.w;
@@ -251,7 +299,38 @@ export const createBoardEffects = (
         break;
       }
     }
-    add(createBolt(start, end), now, width);
+    add(createBolt(start, end), now, width, fat);
+  };
+
+  const halo = ({ x, y }: IPoint, reach: number, now: number, width = 2) =>
+    halos.push({ x, y, reach, width, born: now, life: 620 });
+
+  /* the part of the board that is on screen, where the cards are measured */
+  const view = () => ({
+    x: scrollX,
+    y: scrollY,
+    w: board.clientWidth,
+    h: board.clientHeight,
+  });
+
+  /* the middle of some cards and how far the furthest of them reaches */
+  const spread = (from: IPoint, cards: IItem[]) =>
+    cards.reduce((reach, item) => {
+      const { x, y } = centerOf(item);
+      return Math.max(reach, Math.hypot(x - from.x, y - from.y) + item.w * 0.7);
+    }, 0);
+
+  /* a box around every card */
+  const bounds = (): IRect | null => {
+    if (!items.length) return null;
+    const x = Math.min(...items.map((item) => item.x)) - 7;
+    const y = Math.min(...items.map((item) => item.y)) - 7;
+    return {
+      x,
+      y,
+      w: Math.max(...items.map((item) => item.x + item.w)) + 7 - x,
+      h: Math.max(...items.map((item) => item.y + item.h)) + 7 - y,
+    };
   };
 
   const flash = ({ x, y }: IPoint, radius: number, now: number) =>
@@ -393,7 +472,7 @@ export const createBoardEffects = (
     lastSpawn = now;
 
     strikes = strikes.filter(({ until }) => now < until);
-    strikes.forEach(({ a, b, width, chain }) => {
+    strikes.forEach(({ a, b, width, chain, fat }) => {
       const from = items[a];
       const to = items[b];
       if (!from || !to) return;
@@ -402,7 +481,7 @@ export const createBoardEffects = (
       if (from === to) return;
 
       arc(to, now, between(0.4, 0.8));
-      jump(from, to, now, width);
+      jump(from, to, now, width, fat);
       if (wild) jump(to, from, now, width * 0.55);
       for (let i = 0; i < chain; i++) {
         jump(Math.random() < 0.5 ? from : to, anyItem(), now, 1.3);
@@ -417,14 +496,15 @@ export const createBoardEffects = (
 
       if (wild && now >= nextPulse) {
         nextPulse = now + 300;
-        const middle = { x: board.clientWidth / 2, y: board.clientHeight / 2 };
-        const size = Math.max(board.clientWidth, board.clientHeight);
+        const seen = view();
+        const middle = { x: seen.x + seen.w / 2, y: seen.y + seen.h / 2 };
+        const size = Math.max(seen.w, seen.h);
         wave(middle, 210, size, now);
 
         /* fireworks */
         const where = {
-          x: between(0.12, 0.88) * board.clientWidth,
-          y: between(0.1, 0.7) * board.clientHeight,
+          x: seen.x + between(0.12, 0.88) * seen.w,
+          y: seen.y + between(0.1, 0.7) * seen.h,
         };
         burst(where, 48, 380, now, true);
         flash(where, size * 0.22, now);
@@ -472,10 +552,82 @@ export const createBoardEffects = (
   const draw = (now: number) => {
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, surface.width, surface.height);
-    context.setTransform(ratio, 0, 0, ratio, MARGIN * ratio, MARGIN * ratio);
+    context.setTransform(
+      ratio,
+      0,
+      0,
+      ratio,
+      (MARGIN - scrollX) * ratio,
+      (MARGIN - scrollY) * ratio
+    );
     context.lineJoin = "bevel";
     context.lineCap = "round";
     context.shadowBlur = 0;
+
+    if (now - glare.born < glare.life) {
+      /* brightest in the middle of what is on screen, gone at its edges */
+      const fade = 1 - (now - glare.born) / glare.life;
+      const alpha = fade * fade * glare.strength;
+      const wide = board.clientWidth / 2 + MARGIN;
+      const high = board.clientHeight / 2 + MARGIN;
+      const light = context.createRadialGradient(0, 0, 0, 0, 0, wide);
+      light.addColorStop(0, `rgba(${core}, ${alpha})`);
+      light.addColorStop(0.5, `rgba(${accent}, ${alpha * 0.5})`);
+      light.addColorStop(1, `rgba(${accent}, 0)`);
+
+      /* a circle of light, squeezed to the shape of the board */
+      context.save();
+      context.translate(scrollX + wide - MARGIN, scrollY + high - MARGIN);
+      context.scale(1, high / wide);
+      context.fillStyle = light;
+      context.fillRect(-wide, -wide, wide * 2, wide * 2);
+      context.restore();
+    }
+
+    halos.forEach(({ x, y, born, life, reach, width }) => {
+      const t = (now - born) / life;
+      const radius = reach * (1 - (1 - t) ** 3);
+      const alpha = 1 - t;
+
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.strokeStyle = `rgba(${accent}, ${alpha * 0.3})`;
+      context.lineWidth = width * 5;
+      context.stroke();
+      context.strokeStyle = `rgba(${core}, ${alpha * 0.85})`;
+      context.lineWidth = width;
+      context.stroke();
+    });
+
+    const box = shields.length ? bounds() : null;
+    shields.forEach(({ born, life, lights }) => {
+      if (!box) return;
+      const t = (now - born) / life;
+      const alpha = Math.sin(Math.PI * t);
+
+      context.beginPath();
+      for (let i = 0; i <= 48; i++) {
+        const { x, y } = pointOnOutline(box, i / 48);
+        if (i) context.lineTo(x, y);
+        else context.moveTo(x, y);
+      }
+      context.strokeStyle = `rgba(${accent}, ${alpha * 0.55})`;
+      context.lineWidth = 5;
+      context.stroke();
+
+      /* lights that run once around while it stands */
+      for (let light = 0; light < lights; light++) {
+        context.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const { x, y } = pointOnOutline(box, t + light / lights + i * 0.008);
+          if (i) context.lineTo(x, y);
+          else context.moveTo(x, y);
+        }
+        context.strokeStyle = `rgba(${core}, ${alpha})`;
+        context.lineWidth = 3;
+        context.stroke();
+      }
+    });
 
     flashes.forEach(({ x, y, radius, born, life }) => {
       const alpha = 1 - (now - born) / life;
@@ -556,6 +708,10 @@ export const createBoardEffects = (
     bolts = bolts.filter(({ born, life }) => now - born < life);
     sparks = sparks.filter(({ born, life }) => now - born < life);
     flashes = flashes.filter(({ born, life }) => now - born < life);
+    halos = halos.filter(({ born, life }) => now - born < life);
+    shields = shields.filter(({ born, life }) => now - born < life);
+    scrollX = scroller?.scrollLeft ?? 0;
+    scrollY = scroller?.scrollTop ?? 0;
     draw(now);
 
     if (
@@ -565,7 +721,10 @@ export const createBoardEffects = (
       bolts.length ||
       sparks.length ||
       waves.length ||
-      flashes.length
+      flashes.length ||
+      halos.length ||
+      shields.length ||
+      now - glare.born < glare.life
     ) {
       start();
     } else {
@@ -581,8 +740,14 @@ export const createBoardEffects = (
 
   const place = (event: PointerEvent): IPoint => {
     const { left, top } = board.getBoundingClientRect();
-    return { x: event.clientX - left, y: event.clientY - top };
+    return {
+      x: event.clientX - left + (scroller?.scrollLeft ?? 0),
+      y: event.clientY - top + (scroller?.scrollTop ?? 0),
+    };
   };
+
+  /* what is drawn moves with the cards under it */
+  const handleScroll = () => start();
 
   const handleMove = (event: PointerEvent) => {
     /* a finger has no hover: the board would be left tilted after a tap */
@@ -736,6 +901,156 @@ export const createBoardEffects = (
       stale = true;
     },
 
+    /*
+     * A spell was cast. Every spell has a look of its own, a higher tier has
+     * more of it, and calm keeps the light but leaves the cards where they are.
+     */
+    spell(kind: string, tier: number, { target, shown, found }: ISpellPlace) {
+      later(0, (now) => {
+        const from = target === undefined ? undefined : items[target];
+        const cards = shown.flatMap((position) => items[position] ?? []);
+        const seen = view();
+        const middle = { x: seen.x + seen.w / 2, y: seen.y + seen.h / 2 };
+        const size = Math.max(seen.w, seen.h);
+
+        if (kind === "glimpse" && from) {
+          /* light opens over the cards that turn */
+          const centre = centerOf(from);
+          const reach = spread(centre, cards);
+          flash(centre, reach * 1.2, now);
+          for (let ring = 0; ring < (wild ? tier : 1); ring++) {
+            later(ring * 130, (at) => halo(centre, reach, at, 1.5 + tier));
+          }
+          if (!wild) return;
+          cards.forEach((item) => {
+            item.velocity[Z] += 120 + tier * 40;
+            burst(centerOf(item), tier, 90, now);
+          });
+        }
+
+        if (kind === "echo" && from) {
+          /* sonar: rings from the card, and what they find answers */
+          const centre = centerOf(from);
+          const reach = spread(centre, cards);
+          for (let ring = 0; ring < (wild ? 2 + tier : 2); ring++) {
+            later(ring * 170, (at) => halo(centre, reach, at, 1.4));
+          }
+          cards.forEach((item) => {
+            const { x, y } = centerOf(item);
+            const away = Math.hypot(x - centre.x, y - centre.y);
+            later(Math.min(520, (away / Math.max(reach, 1)) * 520), (at) => {
+              flash({ x, y }, item.w * (0.8 + tier * 0.15), at);
+              if (!wild) return;
+              item.velocity[Z] += 150;
+              item.velocity[SCALE] += 60;
+            });
+          });
+        }
+
+        if (kind === "ward") {
+          shields.push({ born: now, life: 1100 + tier * 250, lights: tier });
+          if (wild) wave(middle, 60 + tier * 30, size, now);
+        }
+
+        if (kind === "chain") {
+          found.forEach(([a, b], hop) => {
+            /* the bolt gets to the second pair a moment after the first */
+            later(hop * 240, (at) => {
+              const previous = found[hop - 1];
+              const until = at + (wild ? 620 : 380) + tier * 60;
+              const width = (wild ? 4.2 : 3) + tier * 0.6;
+              if (previous) {
+                strikes.push({
+                  a: previous[1],
+                  b: a,
+                  until,
+                  width,
+                  chain: 0,
+                  fat: true,
+                });
+              }
+              strikes.push({
+                a,
+                b,
+                until,
+                width,
+                chain: wild ? tier : 0,
+                fat: true,
+              });
+
+              [items[a], items[b]].forEach((item, i) => {
+                if (!item) return;
+                flash(centerOf(item), item.w * 1.6, at);
+                item.velocity[Z] += wild ? 520 : 200;
+                item.velocity[SCALE] += wild ? 260 : 120;
+                if (!wild) return;
+                item.velocity[RZ] += (i ? -1 : 1) * 300;
+                burst(centerOf(item), 16 + tier * 6, 320, at, tier === 3);
+                wave(centerOf(item), 130 + tier * 20, item.w * 3.2, at);
+              });
+            });
+          });
+          const twin = items[found[0]?.[1]];
+          if (twin && cards.length) {
+            later(300, (at) =>
+              halo(centerOf(twin), spread(centerOf(twin), cards), at, 3)
+            );
+          }
+        }
+
+        if (kind === "nova") {
+          /* a blinding flash, then rings that throw the cards back */
+          glare = {
+            born: now,
+            life: 420 + tier * 120,
+            strength: wild ? 0.85 : 0.5,
+          };
+          for (let ring = 0; ring < (wild ? tier : 1); ring++) {
+            later(ring * 190, (at) => {
+              wave(middle, wild ? 240 + tier * 50 : 70, size * 1.1, at);
+              halo(middle, size * 0.75, at, 2 + tier);
+            });
+          }
+          if (wild) {
+            burst(middle, 30 + tier * 14, 420 + tier * 60, now, tier === 3);
+          }
+        }
+      });
+    },
+
+    /* the ward takes a miss: it flares up and cracks around the two cards */
+    forgive(positions: number[]) {
+      later(TURN_MS + 120, (now) => {
+        shields.push({ born: now, life: 700, lights: 0 });
+        positions.forEach((position) => {
+          const item = items[position];
+          if (!item) return;
+
+          const centre = centerOf(item);
+          flash(centre, item.w * 1.4, now);
+          for (let crack = 0; crack < (wild ? 6 : 3); crack++) {
+            const angle = Math.random() * Math.PI * 2;
+            const length = item.w * between(0.9, 1.7);
+            bolts.push({
+              points: createBolt(
+                pointOnOutline(item, Math.random()),
+                {
+                  x: centre.x + Math.cos(angle) * length,
+                  y: centre.y + Math.sin(angle) * length,
+                },
+                Math.random,
+                0.3
+              ),
+              born: now,
+              life: between(260, 420),
+              width: 1.6,
+            });
+          }
+          if (wild) burst(centre, 14, 240, now);
+        });
+      });
+    },
+
     destroy() {
       cancelAnimationFrame(frameId);
       window.clearTimeout(ambientId);
@@ -744,6 +1059,7 @@ export const createBoardEffects = (
       board.removeEventListener("pointerleave", handleLeave);
       board.removeEventListener("pointercancel", handleLeave);
       board.removeEventListener("pointerdown", handleDown);
+      scroller?.removeEventListener("scroll", handleScroll);
 
       items.forEach(({ card, tilt: element }) => {
         element.style.removeProperty("transform");
