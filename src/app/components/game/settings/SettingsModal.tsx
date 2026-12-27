@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { EFFECTS, MODES, THEMES, ThemeId } from "../../../../game/config";
 import { IPreferences } from "../../../../game/preferences";
 import ModalTemplate from "../../modal/ModalTemplate";
+import SoundSettings from "./SoundSettings";
 
 import "./SettingsModal.scss";
 
@@ -108,6 +109,11 @@ const SettingsModal = ({
             ))}
           </div>
         </div>
+
+        <SoundSettings
+          settings={settings}
+          onChangeSettings={onChangeSettings}
+        />
 
         <button
           type="button"
