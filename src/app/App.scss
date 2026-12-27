@@ -2,7 +2,9 @@
   box-sizing: border-box;
   max-width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-height: 100vh;
+  max-height: 100dvh;
   overflow: hidden;
 
   display: grid;
@@ -14,5 +16,18 @@
     overflow-y: scroll;
     grid-column: 1 / 2;
     grid-row: 1 / 4;
+  }
+}
+
+/* the sidebar becomes a drawer, the game gets the whole width */
+@media (max-width: 899px), (max-height: 499px) {
+  .application-wrapper {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+
+    .app-content {
+      grid-area: 1 / 1;
+      min-width: 0;
+    }
   }
 }
