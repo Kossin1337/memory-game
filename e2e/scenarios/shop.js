@@ -381,6 +381,12 @@ module.exports = (helpers) => {
         (await neon.textContent()) === "Buy",
         "a press somewhere else takes a pending purchase back"
       );
+      const asked = await page.locator(".shop-notice").textContent();
+      ctx.check(
+        !/confirm/i.test(asked),
+        "and nobody is asked to confirm it any more",
+        asked
+      );
       ctx.check(
         (await stored(page, WALLET_KEY)).owned.length === 0,
         "a purchase that was taken back buys nothing"

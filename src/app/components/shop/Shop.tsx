@@ -1,4 +1,10 @@
-import React, { KeyboardEvent, useEffect, useRef, useState } from "react";
+import React, {
+  KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import {
   DECKS,
@@ -43,7 +49,8 @@ const find = (kind: ShopKind, ref: string): IShopItem =>
 interface INotice {
   id: number;
   text: string;
-  tone: "good" | "bad" | "plain";
+  /* ask: the question of a pending purchase, gone when that is */
+  tone: "good" | "bad" | "plain" | "ask";
 }
 
 interface IShop {
@@ -80,6 +87,12 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
 
   const say = (text: string, tone: INotice["tone"]) =>
     setNotice((last) => ({ id: (last?.id ?? 0) + 1, text, tone }));
+
+  /* takes a pending purchase back, and the question that came with it */
+  const cancel = useCallback(() => {
+    setPending(null);
+    setNotice((last) => (last?.tone === "ask" ? null : last));
+  }, []);
 
   useEffect(() => {
     const handleOpen = (event: Event) => {
@@ -133,15 +146,15 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
   /* a press anywhere else takes the pending purchase back */
   useEffect(() => {
     if (pending === null) return;
-    const cancel = (event: PointerEvent) => {
+    const handleDown = (event: PointerEvent) => {
       const button = (event.target as Element | null)?.closest?.(
         "[data-confirm]"
       );
-      if (!button) setPending(null);
+      if (!button) cancel();
     };
-    document.addEventListener("pointerdown", cancel, true);
-    return () => document.removeEventListener("pointerdown", cancel, true);
-  }, [pending]);
+    document.addEventListener("pointerdown", handleDown, true);
+    return () => document.removeEventListener("pointerdown", handleDown, true);
+  }, [pending, cancel]);
 
   /* an item that turns into "owned" under the focus keeps the focus */
   useEffect(() => {
@@ -164,7 +177,7 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
 
   const select = (kind: ShopKind) => {
     setTab(kind);
-    setPending(null);
+    cancel();
     const scroller = root.current?.closest<HTMLElement>(".modal-body");
     if (scroller) scroller.scrollTop = 0;
   };
@@ -197,10 +210,7 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
     onBuy: () => {
       setPending(item.id);
       setBought(null);
-      say(
-        `Press Confirm to pay ${item.price} sparks for ${item.name}.`,
-        "plain"
-      );
+      say(`Press Confirm to pay ${item.price} sparks for ${item.name}.`, "ask");
     },
     onConfirm: () => {
       setPending(null);
@@ -221,7 +231,7 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
         say(`${item.name} could not be bought.`, "bad");
       }
     },
-    onCancel: () => setPending(null),
+    onCancel: cancel,
     onRefuse: () => {
       play("blip");
       setRefused(item.id);
