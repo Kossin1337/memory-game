@@ -102,6 +102,8 @@ $compact: "(max-width: 899px), (max-height: 499px)";
   .turn-status {
     max-width: 100%;
     min-height: 1.3em;
+    /* twelve wide letters do not fit beside a board */
+    overflow-wrap: anywhere;
     font-family: var(--main-font);
     font-size: 1.1rem;
     line-height: 1.3;

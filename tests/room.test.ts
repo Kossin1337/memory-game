@@ -29,6 +29,7 @@ import {
 } from "../src/game/multiplayer/room";
 import {
   JOIN_TIMEOUT_MS,
+  NUDGE_AFTER_MS,
   SYNC_TIMEOUT_MS,
   createGuestSession,
   createHostSession,
@@ -1106,6 +1107,51 @@ describe("rooms on a transport", () => {
     vi.advanceTimersByTime(SYNC_TIMEOUT_MS * 2);
     expect(news).not.toHaveBeenCalled();
     expect(guest.getView().quiet).toBe(false);
+  });
+
+  it("turns a miss back when the timers of the host are asleep", () => {
+    const hub = createMemoryHub({ instant: true });
+    /* a tab in the background: its clock runs, its timers do not */
+    const asleep = {
+      now: () => Date.now(),
+      setTimer: () => "never",
+      clearTimer: () => undefined,
+    };
+    const hosting = createHostSession(
+      hub.connect(),
+      { ...options, id: HOST, name: "Hana" },
+      asleep
+    );
+    const guest = createGuestSession(hub.connect(), {
+      code: CODE,
+      id: ids[0],
+      name: "Gus",
+    });
+    hosting.deal();
+    const game = () => hosting.getView().game!;
+    const pairs = pairsOf(game());
+
+    hosting.flip(pairs[0][0]);
+    hosting.flip(pairs[1][0]);
+    expect(guest.getView().game!.picked).toHaveLength(2);
+    vi.advanceTimersByTime(SHARED_MISMATCH_DELAY_MS + NUDGE_AFTER_MS - 1);
+    expect(game().picked).toHaveLength(2);
+
+    /* the guest asks, and the answer is the board with the cards back */
+    vi.advanceTimersByTime(1);
+    expect(game().picked).toEqual([]);
+    expect(game().current).toBe(1);
+    expect(guest.getView().game).toEqual(game());
+
+    /* a question that comes too early changes nothing */
+    guest.flip(pairs[0][0]);
+    guest.flip(pairs[1][0]);
+    guest.sync();
+    expect(game().picked).toHaveLength(2);
+    vi.advanceTimersByTime(SHARED_MISMATCH_DELAY_MS + NUDGE_AFTER_MS);
+    expect(game().current).toBe(0);
+    guest.leave();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("hands a copy over the wire, never the sender's own objects", () => {

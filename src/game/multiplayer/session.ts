@@ -32,6 +32,8 @@ export const JOIN_RETRY_MS = 700;
 export const JOIN_TIMEOUT_MS = 2000;
 /* how long the host may take to answer a guest that asked for the state */
 export const SYNC_TIMEOUT_MS = 2500;
+/* how long after a miss should be gone a guest asks the host where it is */
+export const NUDGE_AFTER_MS = 250;
 
 export type RoomEnd =
   | RejectReason
@@ -122,6 +124,7 @@ export const createHostSession = (
   let state = createHost(options);
   let view = hostView(state, false);
   let hiding: unknown = null;
+  let shownAt = 0;
 
   const act = (action: HostAction) =>
     apply(hostAct(state, action, clock.now()));
@@ -135,6 +138,7 @@ export const createHostSession = (
     const picked = state.game?.picked;
     if (picked !== before.game?.picked) {
       clock.clearTimer(hiding);
+      shownAt = clock.now();
       hiding =
         picked?.length === 2
           ? clock.setTimer(
@@ -149,9 +153,15 @@ export const createHostSession = (
     listeners.forEach((listener) => listener());
   };
 
-  const stop = transport.subscribe((raw) =>
-    apply(hostReceive(state, raw, clock.now()))
-  );
+  const stop = transport.subscribe((raw) => {
+    /*
+     * a browser slows the timers of a tab nobody looks at, but still hands it
+     * its messages: any of them is a chance to turn back a miss that is due
+     */
+    const due = clock.now() - shownAt >= SHARED_MISMATCH_DELAY_MS;
+    if (hiding !== null && due) act({ type: "hideMismatch" });
+    apply(hostReceive(state, raw, clock.now()));
+  });
 
   return {
     getView: () => view,
@@ -213,6 +223,7 @@ export const createGuestSession = (
   let quiet = false;
   let view = guestView(state, game, end, quiet);
   let waiting: unknown = null;
+  let nudge: unknown = null;
   const timers: unknown[] = [];
 
   const publish = () => {
@@ -223,6 +234,7 @@ export const createGuestSession = (
   const finish = () => {
     timers.forEach((timer) => clock.clearTimer(timer));
     clock.clearTimer(waiting);
+    clock.clearTimer(nudge);
     stop();
     transport.close();
   };
@@ -249,6 +261,15 @@ export const createGuestSession = (
 
     if (state.snapshot !== before.snapshot) {
       game = gameOf(state.snapshot, game);
+      /* a miss that stays too long: the host may sleep, a question wakes it */
+      clock.clearTimer(nudge);
+      nudge =
+        game?.picked.length === 2
+          ? clock.setTimer(
+              () => send({ type: "sync" }),
+              SHARED_MISMATCH_DELAY_MS + NUDGE_AFTER_MS
+            )
+          : null;
     }
     if (state.status === "rejected" || state.status === "closed") finish();
     publish();
