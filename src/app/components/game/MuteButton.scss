@@ -80,8 +80,13 @@
  * and has to end before the sparks begin. The sidebar is 280px wide here.
  */
 @media (min-width: 900px) and (max-width: 1120px) and (min-height: 500px) {
-  .app-content .game-navigation .navigation-header {
-    font-size: min(2rem, calc((100vw - 712px) / 11.1));
+  .app-content .game-navigation {
+    /* a small title still sits in the middle of the row of buttons */
+    min-height: 40px;
+
+    .navigation-header {
+      font-size: min(2rem, calc((100vw - 712px) / 11.1));
+    }
   }
 }
 
