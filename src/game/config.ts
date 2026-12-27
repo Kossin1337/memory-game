@@ -40,7 +40,7 @@ const monsters = [
   "snowball",
   "imp",
   "mop",
-].map((name) => `/monsters/${name}.webp`);
+].map((name) => `/monsters/${name}.png`);
 
 const neon = [
   "heart",
@@ -64,7 +64,7 @@ const neon = [
   "flame",
   "pizza",
   "icecream",
-].map((name) => `/neon/${name}.webp`);
+].map((name) => `/neon/${name}.png`);
 
 const trippy = [
   "spiral",
@@ -88,7 +88,7 @@ const trippy = [
   "pyramid",
   "sunset",
   "lightning",
-].map((name) => `/trippy/${name}.webp`);
+].map((name) => `/trippy/${name}.png`);
 
 const freaks = [
   "ufocow",
@@ -112,7 +112,7 @@ const freaks = [
   "bomb",
   "cheeseghost",
   "sushi",
-].map((name) => `/freaks/${name}.webp`);
+].map((name) => `/freaks/${name}.png`);
 
 export const DECKS = [
   { id: "ghosts", label: "GHOSTS", images: ghosts },
@@ -152,7 +152,7 @@ export type EffectsId = (typeof EFFECTS)[number];
 export const MODES = ["dark", "light", "auto"] as const;
 export type ModeId = (typeof MODES)[number];
 
-export const CARD_BACK = "/images/cover.webp";
+export const CARD_BACK = "/images/cover.png";
 
 /* how long a mismatched pair stays face up */
 export const MISMATCH_DELAY_MS = 900;

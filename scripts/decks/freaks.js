@@ -384,8 +384,9 @@ module.exports = (kit) => {
       `<g transform="translate(${x} ${y}) rotate(${angle})">${P(toastShape)}</g>`;
     const crumb = (x, y, angle) =>
       `<g transform="translate(${x} ${y}) rotate(${angle}) scale(0.68)">${fill(toastShape, "#ffd68f")}</g>`;
-    const wing =
-      "M108 215Q58 215 38 165Q58 178 68 168Q50 152 50 125Q70 152 86 148Q78 128 84 105Q105 150 120 182Z";
+    /* an open pincer, its wrist at the bottom */
+    const claw =
+      "M52 196C22 178 16 138 40 112L50 150L72 122C96 146 92 184 66 198Z";
     return scene(rays("#ff3b30", "#d1001f", { cy: 235 }), [
       {
         sw: 8,
@@ -395,7 +396,8 @@ module.exports = (kit) => {
       {
         parts: [
           part(toast(215, 138, 8), "#c97b2a"),
-          ...twin(part(P(wing), "#ffffff", 4)),
+          ...twin(limb("M104 262Q62 256 58 204", "#55607a", 14)),
+          ...twin(part(P(claw), "#ffd60a", 4)),
           ...twin(part(E(140, 338, 24, 10), "#55607a")),
           part(R(304, 200, 26, 18, 6), "#ffd60a"),
           part(R(92, 150, 216, 176, 42), chrome),
@@ -403,8 +405,7 @@ module.exports = (kit) => {
         top:
           crumb(215, 138, 8) +
           `<path d="M134 152H266" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>` +
-          both(line("M62 172Q78 184 96 186", 5, "#b8c4d6")) +
-          both(line("M70 140Q84 160 102 166", 5, "#b8c4d6")) +
+          both(line("M36 132Q30 150 36 166", 5, "#ffffff", 0.8)) +
           fill(
             "M96 290H304V292Q304 322 270 326H130Q96 322 96 292Z",
             shade(chrome, -0.2)
@@ -523,7 +524,14 @@ module.exports = (kit) => {
   };
 
   const tv = () => {
-    const teal = "#00b3a4";
+    const cabinet = "#8e5cf7";
+    const swirl = (cx, cy) =>
+      "M" +
+      Array.from({ length: 40 }, (_, i) => {
+        const a = (i / 39) * Math.PI * 5;
+        const r = 2 + (i / 39) * 19;
+        return `${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
+      }).join("L");
     return scene(
       halftone("#fff3d0", "#ff3b30", { mode: "radial", step: 56, max: 19 }),
       [
@@ -534,20 +542,21 @@ module.exports = (kit) => {
             part(E(138, 40, 11), "#ff2e93"),
             part(E(266, 40, 11), "#ff2e93"),
             ...twin(limb("M126 305L104 352", "#55607a", 13)),
-            part(R(56, 108, 288, 206, 40), teal),
+            part(R(56, 108, 288, 206, 40), cabinet),
           ],
           top:
             fill(
               "M62 280H338V282Q338 314 304 314H96Q62 314 62 282Z",
-              shade(teal, -0.22)
+              shade(cabinet, -0.22)
             ) +
-            `<rect x="80" y="130" width="196" height="160" rx="36" fill="#ff9ed1" stroke="${INK}" stroke-width="8"/>` +
+            `<rect x="80" y="130" width="196" height="160" rx="36" fill="#b6ff3b" stroke="${INK}" stroke-width="8"/>` +
             [156, 182, 208, 234, 260]
-              .map((y) => line(`M92 ${y}H264`, 4, "#ffc2e2", 0.8))
+              .map((y) => line(`M92 ${y}H264`, 4, "#e2ff9c", 0.8))
               .join("") +
             line("M98 170Q102 152 122 146", 7, "#ffffff", 0.9) +
             eye(140, 192, 27, { px: 5, py: 4 }) +
-            eye(216, 192, 27, { px: -5, py: 4 }) +
+            `<circle cx="216" cy="192" r="27" fill="#ffffff" stroke="${INK}" stroke-width="7"/>` +
+            line(swirl(216, 192), 6) +
             mouth(178, 234, 44, 38, { teeth: true }) +
             [158, 204]
               .map(

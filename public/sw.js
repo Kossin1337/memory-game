@@ -8,38 +8,64 @@ const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const CACHE = PREFIX + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
 
-/* tests/pwa.test.ts checks that every card image is listed here */
-const ASSETS = [
+const files = (directory, extension, names) =>
+  names.map((name) => `/${directory}/${name}.${extension}`);
+
+/* tests/pwa.test.ts checks these lists against src/game/config.ts */
+const DECKS = {
+  ghosts: Array.from({ length: 21 }, (_, i) => `/ghosts/ghost${i + 1}.webp`),
+  monsters: files("monsters", "png", [
+    "cyclops", "grump", "triclops", "drip", "spike", "fluff", "wedge",
+    "stalks", "yeti", "slime", "bat", "octo", "golem", "flame", "cactus",
+    "egg", "spider", "puffer", "snowball", "imp", "mop",
+  ]),
+  neon: files("neon", "png", [
+    "heart", "bolt", "star", "cocktail", "cactus", "moon", "diamond", "crown",
+    "skull", "cherries", "anchor", "eye", "key", "note", "cat", "cloud",
+    "rocket", "planet", "flame", "pizza", "icecream",
+  ]),
+  trippy: files("trippy", "png", [
+    "spiral", "rings", "tunnel", "sunburst", "checker", "chevrons", "waves",
+    "halftone", "honeycomb", "diamonds", "pinwheel", "lava", "drips", "eye",
+    "mushroom", "smiley", "daisy", "lips", "pyramid", "sunset", "lightning",
+  ]),
+  freaks: files("freaks", "png", [
+    "ufocow", "brainjar", "eyewalker", "toaster", "banana", "donut", "tv",
+    "angler", "hotdog", "cupcake", "avocado", "lavalamp", "dice", "snail",
+    "chili", "tooth", "clock", "burger", "bomb", "cheeseghost", "sushi",
+  ]),
+  drugs: ["shroom", "weed", "ciggaretes", "zippo", "cygar", "white"].map(
+    (name) => `/images/${name}-1.webp`
+  ),
+};
+/* the deck of a first game: defaultPreferences in src/game/preferences.ts */
+const FIRST_DECK = "ghosts";
+const CARD_BACK = "/images/cover.png";
+
+/*
+ * Fetched when the worker installs: the app, the card back, the first deck
+ * and the picture of every deck in the deck list. The other decks are kept
+ * the first time they are played, a few megabytes nobody has to wait for.
+ */
+const SHELL = [
   "/manifest.webmanifest",
   "/favicon.ico",
   "/icons/icon-192.png",
   ...[300, 400, 500, 600, 700].map((weight) => `/fonts/kanit-${weight}.woff2`),
-  "/images/cover.webp",
-  ...["shroom", "weed", "ciggaretes", "zippo", "cygar", "white"].map(
-    (name) => `/images/${name}-1.webp`
-  ),
-  ...Array.from({ length: 21 }, (_, i) => `/ghosts/ghost${i + 1}.webp`),
-  ...[
-    "cyclops", "grump", "triclops", "drip", "spike", "fluff", "wedge",
-    "stalks", "yeti", "slime", "bat", "octo", "golem", "flame", "cactus",
-    "egg", "spider", "puffer", "snowball", "imp", "mop",
-  ].map((name) => `/monsters/${name}.webp`),
-  ...[
-    "heart", "bolt", "star", "cocktail", "cactus", "moon", "diamond", "crown",
-    "skull", "cherries", "anchor", "eye", "key", "note", "cat", "cloud",
-    "rocket", "planet", "flame", "pizza", "icecream",
-  ].map((name) => `/neon/${name}.webp`),
-  ...[
-    "ufocow", "brainjar", "eyewalker", "toaster", "banana", "donut", "tv",
-    "angler", "hotdog", "cupcake", "avocado", "lavalamp", "dice", "snail",
-    "chili", "tooth", "clock", "burger", "bomb", "cheeseghost", "sushi",
-  ].map((name) => `/freaks/${name}.webp`),
-  ...[
-    "spiral", "rings", "tunnel", "sunburst", "checker", "chevrons", "waves",
-    "halftone", "honeycomb", "diamonds", "pinwheel", "lava", "drips", "eye",
-    "mushroom", "smiley", "daisy", "lips", "pyramid", "sunset", "lightning",
-  ].map((name) => `/trippy/${name}.webp`),
+  CARD_BACK,
+  ...DECKS[FIRST_DECK],
+  ...Object.values(DECKS).map(([picture]) => picture),
 ];
+
+const deckOf = (pathname) =>
+  Object.keys(DECKS).find((id) => DECKS[id].includes(pathname));
+
+/* a deck's first card is also its picture in the deck list: only another
+   card means that somebody plays with the deck */
+const played = (pathname) => {
+  const deck = deckOf(pathname);
+  return deck && DECKS[deck][0] !== pathname ? deck : undefined;
+};
 
 const save = async (request, response) => {
   if (response.ok) {
@@ -56,6 +82,51 @@ const fromCache = async (request) => {
   return cache.match(request, { ignoreVary: true });
 };
 
+/* one download per file, however many ask for it at the same time */
+const downloads = new Map();
+const download = (path) => {
+  if (!downloads.has(path)) {
+    downloads.set(
+      path,
+      fetch(path)
+        .then((response) => save(path, response))
+        .finally(() => downloads.delete(path))
+    );
+  }
+  return downloads.get(path).then((response) => response.clone());
+};
+
+/* every card of a deck, so that any board of it can be dealt offline */
+const keeping = new Map();
+const keepDeck = (deck) => {
+  if (!keeping.has(deck)) {
+    const kept = Promise.all(
+      DECKS[deck].map(async (path) => {
+        if (!(await fromCache(path))) await download(path);
+      })
+    ).catch(() => {
+      /* offline or a weak signal: the next card of this deck tries again */
+      keeping.delete(deck);
+    });
+    keeping.set(deck, kept);
+  }
+  return keeping.get(deck);
+};
+
+/* decks the player has opened stay playable offline after an update */
+const playedBefore = async () => {
+  const decks = new Set();
+  for (const key of await caches.keys()) {
+    if (!key.startsWith(PREFIX) || key === CACHE) continue;
+    const previous = await caches.open(key);
+    for (const { url } of await previous.keys()) {
+      const deck = played(new URL(url).pathname);
+      if (deck) decks.add(deck);
+    }
+  }
+  return [...decks];
+};
+
 const precache = async () => {
   const cache = await caches.open(CACHE);
   const page = await fetch("/", { cache: "reload" });
@@ -68,7 +139,8 @@ const precache = async () => {
   );
 
   await cache.put("/", page);
-  await cache.addAll([...new Set([...ASSETS, ...build])]);
+  await cache.addAll([...new Set([...SHELL, ...build])]);
+  await Promise.all((await playedBefore()).map(keepDeck));
 };
 
 self.addEventListener("install", (event) => {
@@ -94,17 +166,22 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data?.type !== "cache") return;
 
-  const urls = event.data.urls.filter((url) =>
-    url.startsWith(`${self.location.origin}/_next/static/`)
-  );
+  const paths = event.data.urls
+    .filter((url) => url.startsWith(`${self.location.origin}/`))
+    .map((url) => new URL(url).pathname);
+  const build = paths.filter((path) => path.startsWith("/_next/static/"));
+  const decks = [...new Set(paths.map(played).filter(Boolean))];
   event.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      Promise.all(
-        urls.map(async (url) => {
-          if (!(await cache.match(url))) await cache.add(url).catch(() => {});
-        })
-      )
-    )
+    Promise.all([
+      caches.open(CACHE).then((cache) =>
+        Promise.all(
+          build.map(async (path) => {
+            if (!(await cache.match(path))) await cache.add(path).catch(() => {});
+          })
+        )
+      ),
+      ...decks.map(keepDeck),
+    ])
   );
 });
 
@@ -127,6 +204,9 @@ const networkFirstPage = async (event) => {
 const cacheFirst = async (request) =>
   (await fromCache(request)) || save(request, await fetch(request));
 
+/* cards only change with a build, and each build has its own cache */
+const card = async (path) => (await fromCache(path)) || download(path);
+
 const staleWhileRevalidate = async (event) => {
   const cached = await fromCache(event.request);
   const network = fetch(event.request).then((response) =>
@@ -145,7 +225,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirstPage(event));
   } else if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(cacheFirst(request));
-  } else if (ASSETS.includes(url.pathname)) {
+  } else if (url.pathname === CARD_BACK || deckOf(url.pathname)) {
+    const deck = played(url.pathname);
+    if (deck) event.waitUntil(keepDeck(deck));
+    event.respondWith(card(url.pathname));
+  } else if (SHELL.includes(url.pathname)) {
     event.respondWith(staleWhileRevalidate(event));
   }
 });

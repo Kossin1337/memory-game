@@ -1,15 +1,21 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
-import { CARD_BACK, DECKS } from "../src/game/config";
+import { CARD_BACK, DECKS, getDeck } from "../src/game/config";
+import { defaultPreferences } from "../src/game/preferences";
 
 const publicFile = (path: string) =>
   new URL(`../public${path}`, import.meta.url);
 
-/* runs the worker with a stand-in for its global scope and reads its list */
-const precached: string[] = runInNewContext(
-  `${readFileSync(publicFile("/sw.js"), "utf8")};ASSETS`,
+/* runs the worker with a stand-in for its global scope and reads its lists */
+const worker: {
+  SHELL: string[];
+  DECKS: Record<string, string[]>;
+  FIRST_DECK: string;
+  CARD_BACK: string;
+} = runInNewContext(
+  `${readFileSync(publicFile("/sw.js"), "utf8")};({ SHELL, DECKS, FIRST_DECK, CARD_BACK })`,
   {
     URL,
     self: { location: new URL("http://x/sw.js?v=1"), addEventListener() {} },
@@ -17,15 +23,35 @@ const precached: string[] = runInNewContext(
 );
 
 describe("offline files", () => {
-  it("precaches every card of every deck", () => {
-    const cards = [CARD_BACK, ...DECKS.flatMap(({ images }) => [...images])];
-    cards.forEach((src) => expect(precached).toContain(src));
+  it("knows every card of every deck, to keep a deck that is played", () => {
+    expect(Object.keys(worker.DECKS)).toEqual(DECKS.map(({ id }) => id));
+    DECKS.forEach(({ id, images }) =>
+      expect(worker.DECKS[id]).toEqual([...images])
+    );
+  });
+
+  it("precaches the card back and the deck of a first game", () => {
+    expect(worker.CARD_BACK).toBe(CARD_BACK);
+    expect(worker.FIRST_DECK).toBe(defaultPreferences.deckId);
+    const first = getDeck(defaultPreferences.deckId).images;
+    [CARD_BACK, ...first].forEach((src) => expect(worker.SHELL).toContain(src));
+  });
+
+  it("precaches the picture each deck has in the deck list", () => {
+    DECKS.forEach(({ images }) => expect(worker.SHELL).toContain(images[0]));
   });
 
   it("lists only files that exist, one missing file would stop the install", () => {
-    precached.forEach((path) =>
+    [...worker.SHELL, ...Object.values(worker.DECKS).flat()].forEach((path) =>
       expect(existsSync(publicFile(path)), path).toBe(true)
     );
+  });
+
+  it("keeps the first install small", () => {
+    const bytes = [...new Set(worker.SHELL)]
+      .map((path) => statSync(publicFile(path)).size)
+      .reduce((sum, size) => sum + size, 0);
+    expect(bytes).toBeLessThan(1024 * 1024);
   });
 
   it("has the icons the manifest names", () => {

@@ -466,9 +466,9 @@ module.exports = (kit) => {
       stroke(stem + cap, INK, 20) +
       fill(stem, "#fff1d0") +
       fill("M160 262h80l4 36c-30 12-58 12-88 0Z", "#e3b98a") +
-      fill(cap, "#ff2020") +
+      fill(cap, "#a21cff") +
       `<g clip-path="url(#cap)">` +
-      `<ellipse cx="200" cy="262" rx="170" ry="34" fill="#b00018"/>` +
+      `<ellipse cx="200" cy="262" rx="170" ry="34" fill="#5f0fa8"/>` +
       [
         [120, 130, 26],
         [215, 118, 34],
@@ -479,7 +479,11 @@ module.exports = (kit) => {
         [345, 222, 14],
         [190, 60, 16],
       ]
-        .map(([x, y, r]) => disc(x, y, r, "#ffffff"))
+        .map(
+          ([x, y, r], i) =>
+            disc(x, y, r, i % 2 ? "#00f0d2" : "#ffe600") +
+            disc(x, y, r * 0.45, i % 2 ? "#ffe600" : "#ff3ea5")
+        )
         .join("") +
       `</g>` +
       fill(star(60, 70, 26, 8, 4), "#ffe600") +
@@ -488,7 +492,7 @@ module.exports = (kit) => {
     );
   };
 
-  /* a smiley that is running down the card */
+  /* a three-eyed face that is running down the card */
   const smiley = () => {
     const face = [
       [200, 172, 132],
@@ -508,20 +512,33 @@ module.exports = (kit) => {
           : `<rect x="${col * 100}" y="${row * 100}" width="100" height="100" fill="#5b10e0"/>`
       ).join("")
     ).join("");
+    const look = (cx, cy, r, iris) =>
+      disc(cx, cy, r, "#ffffff", `stroke="${INK}" stroke-width="8"`) +
+      disc(cx + 3, cy + 4, r * 0.6, iris) +
+      disc(cx + 3, cy + 4, r * 0.3, INK);
+    const grin = "M124 214Q204 244 284 208Q270 292 200 290Q136 288 124 214Z";
     return (
       `<defs>${gooFilter("goo", 8)}</defs>` +
       bg("#8a3dff") +
       tiles +
       goo("goo", face, INK, 9) +
-      goo("goo", face, "#ffe600") +
-      /* eyes: the right one has started to slide */
-      `<ellipse cx="152" cy="140" rx="19" ry="30" fill="${INK}"/>` +
-      stroke("M250 132V196", INK, 36) +
-      disc(250, 204, 14, INK) +
-      disc(146, 128, 7, "#ffffff") +
-      disc(244, 124, 7, "#ffffff") +
-      stroke("M118 208C150 262 236 280 286 222", INK, 15) +
-      stroke("M280 228V262", INK, 13)
+      goo("goo", face, "#19e3ff") +
+      disc(118, 118, 20, "#ffffff", `opacity="0.55"`) +
+      /* the right eye has started to slide */
+      stroke("M276 122V170", INK, 54) +
+      stroke("M276 122V170", "#ffffff", 38) +
+      disc(279, 174, 13, "#ff3ea5") +
+      disc(279, 174, 6.5, INK) +
+      look(140, 150, 28, "#ff3ea5") +
+      look(204, 112, 34, "#ffe600") +
+      `<clipPath id="grin"><path d="${grin}"/></clipPath>` +
+      fill(grin, "#3d0a5c") +
+      `<g clip-path="url(#grin)">` +
+      stroke("M110 222Q204 252 296 216", "#ffffff", 34) +
+      stroke("M156 214V260M204 222V262M252 214V258", INK, 5) +
+      disc(204, 300, 34, "#ff3ea5") +
+      `</g>` +
+      stroke(grin, INK, 9)
     );
   };
 
@@ -547,30 +564,28 @@ module.exports = (kit) => {
     );
   };
 
+  /* a mouth with an eye where the teeth should be */
   const lips = () => {
     const outer =
       "M34 204C86 146 128 100 166 108C184 112 193 124 200 134C207 124 216 112 234 108C272 100 314 146 366 204C312 290 256 322 200 322C144 322 88 290 34 204Z";
-    const gap = "M84 206Q200 164 316 206Q200 266 84 206Z";
+    const gap = "M78 206Q200 132 322 206Q200 288 78 206Z";
     return (
-      bg("#1b34ff") +
+      bg("#ff2e93") +
       range(6, (row) =>
         range(6, (col) =>
           disc(col * 80 + (row % 2) * 40, row * 80, 17, "#ffe600")
         ).join("")
       ).join("") +
-      `<clipPath id="gap"><path d="${gap}"/></clipPath>` +
       stroke(outer, INK, 20) +
-      fill(outer, "#ff1038") +
+      fill(outer, "#00d9c5") +
       fill(
         "M34 204C86 146 128 100 166 108C184 112 193 124 200 134C207 124 216 112 234 108C272 100 314 146 366 204Q200 150 34 204Z",
-        "#d4002a"
+        "#00a89c"
       ) +
-      fill(gap, "#3d0012") +
-      `<g clip-path="url(#gap)"><rect x="80" y="160" width="240" height="50" fill="#ffffff"/>` +
-      stroke("M160 160V212M200 160V212M240 160V212", INK, 5) +
-      `</g>` +
+      fill(gap, "#2a0a4a") +
       stroke(gap, INK, 9) +
-      stroke("M120 268Q160 294 205 294", "#ffffff", 13, `opacity="0.85"`) +
+      almondEye("lids", 200, 208, 96, 30, 44, ["#7a2cff", "#ff8a00", "#ffe600"], 7) +
+      stroke("M118 276Q160 302 205 302", "#ffffff", 13, `opacity="0.85"`) +
       stroke("M120 160Q140 138 160 132", "#ffffff", 11, `opacity="0.7"`)
     );
   };

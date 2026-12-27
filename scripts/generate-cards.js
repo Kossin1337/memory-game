@@ -1,13 +1,18 @@
 /*
- * Draws the card decks that are made here: "monsters" and "neon" in this
- * file, and one deck per file in scripts/decks.
+ * Draws every picture that is made here: the card decks ("monsters" and
+ * "neon" in this file, one deck per file in scripts/decks), the card back and
+ * the app icons.
  *
- *   node scripts/generate-cards.js            every deck
- *   node scripts/generate-cards.js freaks     only this one
+ *   node scripts/generate-cards.js                every picture
+ *   node scripts/generate-cards.js freaks cover   only these (a deck's name,
+ *                                                 "cover" or "icons")
  *
- * writes the vector sources to art/cards/<deck>/<name>.svg and, when
- * Playwright is available (it is not a dependency of this project), the
- * 400px WebP files the game uses to public/<deck>/<name>.webp.
+ * writes the vector sources to art/ and, when Playwright is available (it is
+ * not a dependency of this project), the files the game uses to public/:
+ * 400px PNG cards in public/<deck>/<name>.png, the card back in
+ * public/images/cover.png, the icons in public/icons and public/favicon.ico.
+ * The browser only draws; scripts/png.js reduces each picture to 256 colours
+ * and packs it, which is a quarter of the size of what a canvas would save.
  *
  * A file in scripts/decks exports (kit) => ({ name, cards }), where kit holds
  * the drawing helpers of this file and cards maps a card's name to the inside
@@ -17,6 +22,8 @@
  */
 const fs = require("fs");
 const path = require("path");
+
+const { encode, ico } = require("./png");
 
 const ROOT = path.join(__dirname, "..");
 const INK = "#161616";
@@ -151,19 +158,29 @@ const star = (cx, cy, outer, inner, points, start = -Math.PI / 2) =>
   "Z";
 
 const monsters = {
+  /* a shaggy night creature: one slit eye, ram horns and a saw of teeth */
   cyclops: () => {
-    const c = "#9be564";
+    const c = "#48506a";
+    const fur =
+      "M200 66C286 66 322 138 324 216L338 326L298 300L266 342L232 306L200 346L168 306L134 342L102 300L62 326L76 216C78 138 114 66 200 66Z";
     return (
-      both(line("M160 125Q140 92 122 66", 10)) +
       body([
-        ...twin(part(E(150, 342, 34, 18), shade(c, -0.25))),
-        part(E(200, 225, 125, 115), c),
+        ...twin(
+          part(P("M134 132C64 140 30 96 44 44C70 84 104 92 156 92Z"), "#fff3d6", 6)
+        ),
+        part(P(fur), c, 6),
       ]) +
-      body(twin(part(E(118, 58, 17), "#ff5d8f")), 8) +
-      blob(200, 262, 80, 52, shade(c, 0.35)) +
-      eye(200, 190, 54, { px: 7, py: 7 }) +
-      smile(200, 272, 46, 16) +
-      shape("M186 287h18v17h-18z", "#ffffff", 5)
+      line("M112 250l8 22M288 250l-8 22M150 290l4 20M250 290l-4 20", 6, shade(c, -0.4)) +
+      `<circle cx="200" cy="172" r="62" fill="#e4ff4a" stroke="${INK}" stroke-width="8"/>` +
+      `<circle cx="200" cy="172" r="40" fill="#9fd400"/>` +
+      blob(200, 172, 13, 44, INK) +
+      dot(184, 148, 9, "#ffffff") +
+      shape("M132 150A68 68 0 0 1 268 150Q200 116 132 150Z", shade(c, -0.3), 7) +
+      shape(
+        "M136 252L152 282L168 254L184 284L200 254L216 284L232 254L248 282L264 252Z",
+        "#ffffff",
+        6
+      )
     );
   },
 
@@ -245,16 +262,22 @@ const monsters = {
     );
   },
 
+  /* two eyes that do not agree and a hungry grin */
   wedge: () => {
     const c = "#2ec4b6";
     return (
       body([
         ...twin(limb("M112 250Q70 240 62 198", c, 14)),
         ...twin(part(E(150, 348, 28, 15), shade(c, -0.25))),
+        limb("M188 76Q176 44 156 36M204 74Q206 40 222 26M216 80Q236 56 256 56", "#ff5d8f", 9),
         part(P("M200 82L328 312H72Z"), c, 34),
       ]) +
-      eye(200, 212, 42, { py: -6 }) +
-      smile(200, 282, 36, 12)
+      eye(172, 200, 34, { px: 5, py: 4 }) +
+      eye(238, 186, 19, { px: -3, py: 3 }) +
+      mouth(200, 258, 62, 48, { teeth: true }) +
+      dot(116, 298, 8, shade(c, -0.2)) +
+      dot(290, 296, 10, shade(c, -0.2)) +
+      dot(200, 134, 6, shade(c, -0.2))
     );
   },
 
@@ -587,13 +610,14 @@ const tube = ([d, color, transform]) => {
   );
 };
 
+/* the wall is one flat colour: a browser dithers a gradient this dark, and
+   that noise would double the size of the file */
 const neonCard = (tubes) =>
   `<defs>` +
-  `<radialGradient id="wall" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="#1a1830"/><stop offset="1" stop-color="#06060c"/></radialGradient>` +
   `<filter id="far" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><feGaussianBlur stdDeviation="16"/></filter>` +
   `<filter id="near" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><feGaussianBlur stdDeviation="5"/></filter>` +
   `</defs>` +
-  `<rect width="400" height="400" fill="url(#wall)"/>` +
+  `<rect width="400" height="400" fill="#0e0d1a"/>` +
   tubes.map(tube).join("");
 
 const neon = {
@@ -674,6 +698,7 @@ const neon = {
     ],
     ["M134 194Q154 176 176 196M224 196Q246 176 266 194", GREEN],
     ["M188 236H212L200 250Z", PINK],
+    ["M172 268Q186 284 200 266Q214 284 228 268", PINK],
     ["M112 242L58 230M112 258L62 270M288 242L342 230M288 258L338 270", WHITE],
   ],
   cloud: [
@@ -715,13 +740,89 @@ const neon = {
   ],
 };
 
-/* ---------- output ---------- */
+/* ---------- card back and app icons ---------- */
 
 const document = (inner, background) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">` +
   (background ? `<rect width="400" height="400" fill="${background}"/>` : "") +
   inner +
   `</svg>\n`;
+
+const NIGHT = "#0f0b2c";
+const DUSK = "#211970";
+const PALE = "#efeaff";
+const IRIS = "#1fc4ff";
+const SPARK = "#ffd43b";
+
+const rhombus = (cx, cy, r) =>
+  `M${cx} ${cy - r}L${cx + r} ${cy}L${cx} ${cy + r}L${cx - r} ${cy}Z`;
+
+/* the mark of the game: an eye in a diamond, with a bolt for a pupil */
+const emblem =
+  `<path d="${rhombus(200, 200, 152)}" fill="${DUSK}" stroke="${PALE}" stroke-width="13" stroke-linejoin="round"/>` +
+  `<path d="${rhombus(200, 200, 118)}" fill="none" stroke="#7d6dff" stroke-width="5" stroke-linejoin="round"/>` +
+  `<path d="M82 200Q200 92 318 200Q200 308 82 200Z" fill="${PALE}" stroke="${NIGHT}" stroke-width="9" stroke-linejoin="round"/>` +
+  `<circle cx="200" cy="200" r="52" fill="${IRIS}" stroke="${NIGHT}" stroke-width="9"/>` +
+  `<circle cx="200" cy="200" r="32" fill="${NIGHT}"/>` +
+  `<path d="M213 158L178 208H199L187 244L224 192H203Z" fill="${SPARK}" stroke="${SPARK}" stroke-width="4" stroke-linejoin="round"/>`;
+
+const sparkle = (cx, cy, r, fill = PALE) =>
+  `<path d="${star(cx, cy, r, r * 0.3, 4)}" fill="${fill}"/>`;
+
+/* crossing lines, a diamond wide at every step */
+const lattice = (step, color, width) =>
+  `<path d="${Array.from({ length: Math.ceil(800 / step) + 1 }, (_, i) => {
+    const at = i * step - 400;
+    return `M${at} 0l400 400M${at + 400} 0l-400 400`;
+  }).join("")}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+
+/* no theme colour in it, so it sits next to all ten of them */
+const cover = document(
+  `<rect width="400" height="400" fill="${NIGHT}"/>` +
+    lattice(50, "#1b1552", 4) +
+    `<rect x="13" y="13" width="374" height="374" rx="40" fill="none" stroke="${PALE}" stroke-width="8"/>` +
+    `<rect x="29" y="29" width="342" height="342" rx="27" fill="none" stroke="#5d4fe0" stroke-width="4"/>` +
+    [
+      [66, 66],
+      [334, 66],
+      [66, 334],
+      [334, 334],
+    ]
+      .map(([x, y]) => sparkle(x, y, 20))
+      .join("") +
+    [
+      [200, 60],
+      [200, 340],
+      [60, 200],
+      [340, 200],
+    ]
+      .map(([x, y]) => dot(x, y, 6, "#7d6dff"))
+      .join("") +
+    `<g transform="translate(200 200) scale(0.88) translate(-200 -200)">${emblem}</g>`
+);
+
+/* the home screen picture: the same mark on a night sky */
+const icon = (corner, scale) =>
+  document(
+    `<clipPath id="edge"><rect width="400" height="400" rx="${corner}"/></clipPath>` +
+      `<g clip-path="url(#edge)">` +
+      `<rect width="400" height="400" fill="${NIGHT}"/>` +
+      lattice(50, "#1b1552", 4) +
+      `</g>` +
+      sparkle(62, 70, 22) +
+      sparkle(338, 330, 22) +
+      sparkle(330, 62, 12, "#7d6dff") +
+      sparkle(70, 338, 12, "#7d6dff") +
+      `<g transform="translate(200 200) scale(${scale}) translate(-200 -200)">${emblem}</g>`
+  );
+
+/* a browser tab shows it 16px wide: the mark alone, as large as it gets */
+const favicon = document(
+  `<rect width="400" height="400" rx="72" fill="${NIGHT}"/>` +
+    `<g transform="translate(200 200) scale(1.22) translate(-200 -200)">${emblem}</g>`
+);
+
+/* ---------- output ---------- */
 
 const decks = {
   monsters: Object.fromEntries(
@@ -768,52 +869,123 @@ for (const file of fs.existsSync(extra) ? fs.readdirSync(extra).sort() : []) {
   );
 }
 
-/* node scripts/generate-cards.js <deck> draws that deck only */
-const only = process.argv.slice(2);
-for (const deck of Object.keys(decks)) {
-  if (only.length && !only.includes(deck)) delete decks[deck];
+/*
+ * Everything to draw: a vector source and the files made from it. A group is
+ * what the command line can ask for.
+ */
+const pictures = [];
+for (const [deck, cards] of Object.entries(decks)) {
+  for (const [name, svg] of Object.entries(cards)) {
+    pictures.push({
+      group: deck,
+      source: `art/cards/${deck}/${name}.svg`,
+      svg,
+      files: [{ path: `public/${deck}/${name}.png`, size: 400 }],
+    });
+  }
 }
+pictures.push(
+  {
+    group: "cover",
+    source: "art/cards/cover.svg",
+    svg: cover,
+    files: [{ path: "public/images/cover.png", size: 400 }],
+  },
+  {
+    group: "icons",
+    source: "art/icons/icon.svg",
+    svg: icon(88, 1.04),
+    files: [
+      { path: "public/icons/icon-192.png", size: 192 },
+      { path: "public/icons/icon-512.png", size: 512 },
+    ],
+  },
+  {
+    group: "icons",
+    source: "art/icons/favicon.svg",
+    svg: favicon,
+    files: [{ path: "public/favicon.ico", sizes: [16, 32, 48] }],
+  },
+  {
+    /* a launcher may cut this one to a circle: the mark stays inside it */
+    group: "icons",
+    source: "art/icons/maskable.svg",
+    svg: icon(0, 0.8),
+    files: [
+      { path: "public/icons/maskable-512.png", size: 512 },
+      { path: "public/icons/apple-touch-icon.png", size: 180 },
+    ],
+  }
+);
+
+const only = process.argv.slice(2);
+const wanted = pictures.filter(({ group }) => !only.length || only.includes(group));
+const groups = [...new Set(wanted.map(({ group }) => group))];
+const unknown = only.filter((name) => !groups.includes(name));
 
 const main = async () => {
-  for (const [deck, cards] of Object.entries(decks)) {
-    const directory = path.join(ROOT, "art", "cards", deck);
-    fs.mkdirSync(directory, { recursive: true });
-    for (const [name, svg] of Object.entries(cards)) {
-      fs.writeFileSync(path.join(directory, `${name}.svg`), svg);
-    }
-    console.log(`${deck}: ${Object.keys(cards).length} svg`);
+  if (unknown.length) {
+    console.log(`Nothing is called ${unknown.join(" or ")}.`);
+    process.exitCode = 1;
+    return;
   }
+
+  for (const { source, svg } of wanted) {
+    fs.mkdirSync(path.dirname(path.join(ROOT, source)), { recursive: true });
+    fs.writeFileSync(path.join(ROOT, source), svg);
+  }
+  console.log(`${wanted.length} svg`);
 
   let playwright;
   try {
     playwright = require("playwright");
   } catch {
-    console.log("Playwright not found: the WebP files were not rebuilt.");
+    console.log("Playwright not found: the files in public/ were not rebuilt.");
     return;
   }
 
   const browser = await playwright.chromium.launch();
   const page = await browser.newPage();
-  for (const [deck, cards] of Object.entries(decks)) {
-    const directory = path.join(ROOT, "public", deck);
-    fs.mkdirSync(directory, { recursive: true });
-    for (const [name, svg] of Object.entries(cards)) {
-      /* the browser draws the card and encodes it, nothing else is needed */
-      const data = await page.evaluate(async (source) => {
-        const image = new Image();
-        image.src = `data:image/svg+xml;base64,${btoa(source)}`;
-        await image.decode();
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 400;
-        canvas.getContext("2d").drawImage(image, 0, 0, 400, 400);
-        return canvas.toDataURL("image/webp", 0.9);
-      }, svg);
-      fs.writeFileSync(
-        path.join(directory, `${name}.webp`),
-        Buffer.from(data.split(",")[1], "base64")
-      );
+  /* the browser draws, the pixels come back as they are */
+  const draw = async (svg, size) =>
+    Buffer.from(
+      await page.evaluate(
+        async ([source, side]) => {
+          const image = new Image();
+          image.src = `data:image/svg+xml;base64,${btoa(source)}`;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = side;
+          const context = canvas.getContext("2d");
+          context.drawImage(image, 0, 0, side, side);
+          const { data } = context.getImageData(0, 0, side, side);
+          let binary = "";
+          for (let i = 0; i < data.length; i += 0x8000)
+            binary += String.fromCharCode(...data.subarray(i, i + 0x8000));
+          return btoa(binary);
+        },
+        [svg, size]
+      ),
+      "base64"
+    );
+  const png = async (svg, size) =>
+    encode(await draw(svg, size), size, size, { colors: 256, dither: 0.5 });
+
+  for (const group of groups) {
+    let bytes = 0;
+    let count = 0;
+    for (const { svg, files } of wanted.filter((picture) => picture.group === group)) {
+      for (const { path: file, size, sizes } of files) {
+        const data = sizes
+          ? ico(await Promise.all(sizes.map(async (s) => ({ size: s, png: await png(svg, s) }))))
+          : await png(svg, size);
+        fs.mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
+        fs.writeFileSync(path.join(ROOT, file), data);
+        bytes += data.length;
+        count += 1;
+      }
     }
-    console.log(`${deck}: ${Object.keys(cards).length} webp`);
+    console.log(`${group}: ${count} files, ${(bytes / 1024).toFixed(0)} KB`);
   }
   await browser.close();
 };
