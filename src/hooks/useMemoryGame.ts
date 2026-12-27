@@ -27,6 +27,17 @@ export const useMemoryGame = () => {
     dispatch({ type: "flip", id, now: Date.now() });
   }, []);
 
+  /* the clock only runs while the page is visible (app switch, locked phone) */
+  useEffect(() => {
+    const sync = () =>
+      dispatch({
+        type: document.visibilityState === "hidden" ? "pause" : "resume",
+        now: Date.now(),
+      });
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+
   /* the cleanup cancels the timeout when a new game starts */
   useEffect(() => {
     if (picked.length !== 2) return;

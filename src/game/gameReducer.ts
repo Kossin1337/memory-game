@@ -10,8 +10,11 @@ export interface IGameState {
   /* ids of the face up cards that are not matched (yet) */
   picked: string[];
   turns: number;
+  /* moved forward after a pause, so finishedAt - startedAt is time played */
   startedAt: number | null;
   finishedAt: number | null;
+  /* set while the clock is stopped because the game is not on screen */
+  pausedAt: number | null;
 }
 
 export type GameAction =
@@ -22,6 +25,8 @@ export type GameAction =
       cards: ICard[];
     }
   | { type: "flip"; id: string; now: number }
+  | { type: "pause"; now: number }
+  | { type: "resume"; now: number }
   | { type: "hideMismatch" };
 
 export const initialGameState: IGameState = {
@@ -33,6 +38,17 @@ export const initialGameState: IGameState = {
   turns: 0,
   startedAt: null,
   finishedAt: null,
+  pausedAt: null,
+};
+
+/* shifts the start by the length of the pause */
+const resume = (state: IGameState, now: number): IGameState => {
+  if (state.pausedAt === null || state.startedAt === null) return state;
+  return {
+    ...state,
+    startedAt: state.startedAt + Math.max(0, now - state.pausedAt),
+    pausedAt: null,
+  };
 };
 
 export const gameReducer = (
@@ -49,27 +65,40 @@ export const gameReducer = (
         cards: action.cards,
       };
 
+    case "pause": {
+      const running = state.startedAt !== null && state.finishedAt === null;
+      return running && state.pausedAt === null
+        ? { ...state, pausedAt: action.now }
+        : state;
+    }
+
+    case "resume":
+      return resume(state, action.now);
+
     case "flip": {
       const card = state.cards.find(({ id }) => id === action.id);
       if (!card || card.matched || state.picked.includes(card.id)) return state;
 
+      /* a card can only be picked on a visible board */
+      const current = resume(state, action.now);
+
       /* picking a third card hides the previous mismatch right away */
-      const picked = state.picked.length === 2 ? [] : state.picked;
-      const startedAt = state.startedAt ?? action.now;
+      const picked = current.picked.length === 2 ? [] : current.picked;
+      const startedAt = current.startedAt ?? action.now;
 
-      const first = state.cards.find(({ id }) => id === picked[0]);
-      if (!first) return { ...state, picked: [card.id], startedAt };
+      const first = current.cards.find(({ id }) => id === picked[0]);
+      if (!first) return { ...current, picked: [card.id], startedAt };
 
-      const turns = state.turns + 1;
+      const turns = current.turns + 1;
       if (first.src !== card.src) {
-        return { ...state, picked: [first.id, card.id], turns, startedAt };
+        return { ...current, picked: [first.id, card.id], turns, startedAt };
       }
 
-      const cards = state.cards.map((c) =>
+      const cards = current.cards.map((c) =>
         c.id === first.id || c.id === card.id ? { ...c, matched: true } : c
       );
       return {
-        ...state,
+        ...current,
         cards,
         picked: [],
         turns,

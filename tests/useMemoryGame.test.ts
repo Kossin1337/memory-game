@@ -11,6 +11,7 @@ describe("useMemoryGame", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   const setup = () => {
@@ -40,5 +41,64 @@ describe("useMemoryGame", () => {
     expect(result.current.cards).toHaveLength(20);
     expect(result.current.turns).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  const setVisibility = (state: DocumentVisibilityState) => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  };
+
+  const solve = (result: ReturnType<typeof setup>) => {
+    const sources = new Set(result.current.cards.map((c) => c.src));
+    sources.forEach((src) =>
+      result.current.cards
+        .filter((c) => c.src === src)
+        .forEach(({ id }) => act(() => result.current.flip(id)))
+    );
+  };
+
+  const played = (result: ReturnType<typeof setup>) =>
+    result.current.finishedAt! - result.current.startedAt!;
+
+  it("does not count the time the page is hidden", () => {
+    const result = setup();
+    act(() => vi.advanceTimersByTime(5000));
+    setVisibility("hidden");
+    act(() => vi.advanceTimersByTime(60000));
+    /* hidden twice in a row must not restart the pause */
+    setVisibility("hidden");
+    act(() => vi.advanceTimersByTime(60000));
+    setVisibility("visible");
+    act(() => vi.advanceTimersByTime(2000));
+    solve(result);
+
+    expect(played(result)).toBe(7000);
+  });
+
+  it("resumes on a pick even without a visible event", () => {
+    const result = setup();
+    act(() => vi.advanceTimersByTime(1000));
+    setVisibility("hidden");
+    act(() => vi.advanceTimersByTime(9000));
+    solve(result);
+
+    expect(result.current.pausedAt).toBeNull();
+    expect(played(result)).toBe(1000);
+  });
+
+  it("has nothing to pause before the first card or after the last", () => {
+    const { result } = renderHook(() => useMemoryGame());
+    act(() => result.current.start("easy", "ghosts"));
+    setVisibility("hidden");
+    expect(result.current.pausedAt).toBeNull();
+    setVisibility("visible");
+
+    act(() => vi.advanceTimersByTime(3000));
+    solve(result);
+    setVisibility("hidden");
+    expect(result.current.pausedAt).toBeNull();
+    expect(played(result)).toBe(0);
   });
 });

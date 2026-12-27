@@ -32,6 +32,8 @@ export const addResult = (
   { difficultyId, turns, timeMs }: IGameResult
 ): Statistics => {
   const previous = statistics[difficultyId];
+  /* the device clock can be set back in the middle of a game */
+  const time = Math.max(0, timeMs);
 
   return {
     ...statistics,
@@ -40,8 +42,8 @@ export const addResult = (
       totalTurns: previous.totalTurns + turns,
       bestTimeMs:
         previous.bestTimeMs === null
-          ? timeMs
-          : Math.min(previous.bestTimeMs, timeMs),
+          ? time
+          : Math.min(previous.bestTimeMs, time),
     },
   };
 };
