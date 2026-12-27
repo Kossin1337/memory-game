@@ -9,6 +9,7 @@
 
   display: grid;
   grid-template-columns: min-content auto;
+  grid-template-rows: minmax(0, 1fr);
 
   .sidebar {
     padding: 0.5rem 0.75rem;

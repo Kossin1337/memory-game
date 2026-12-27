@@ -54,3 +54,10 @@
     }
   }
 }
+
+@media (pointer: coarse) {
+  .game-navigation .settings-button {
+    width: 44px;
+    height: 44px;
+  }
+}

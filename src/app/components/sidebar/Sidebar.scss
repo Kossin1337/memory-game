@@ -216,7 +216,7 @@
   .menu-button {
     position: fixed;
     z-index: 60;
-    top: max(8px, env(safe-area-inset-top));
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
     left: max(8px, env(safe-area-inset-left));
     width: 44px;
     height: 44px;
@@ -324,5 +324,12 @@
   .application-wrapper aside.sidebar,
   .application-wrapper aside.sidebar.is-open {
     transition: none;
+  }
+}
+
+/* touch tablets in landscape get the wide layout but still need big targets */
+@media (pointer: coarse) {
+  .sidebar .content .toggle-options .option .nav-header {
+    min-height: 44px;
   }
 }

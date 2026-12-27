@@ -44,9 +44,11 @@ export const App = () => {
     start(stored.difficultyId, stored.deckId);
   }, [start]);
 
+  /* not on the first render, that would undo the theme set by layout.tsx */
   useEffect(() => {
+    if (gameId === 0) return;
     document.documentElement.dataset.theme = preferences.theme;
-  }, [preferences.theme]);
+  }, [gameId, preferences.theme]);
 
   useEffect(() => {
     if (finishedAt === null || startedAt === null) return;
