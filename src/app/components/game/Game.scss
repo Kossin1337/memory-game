@@ -178,10 +178,12 @@ $compact: "(max-width: 899px), (max-height: 499px)";
     content: "";
     position: absolute;
     z-index: 1;
-    top: -5px;
-    right: -5px;
-    bottom: -5px;
-    left: -5px;
+    top: 50%;
+    left: 50%;
+    /* around the cards, or around what is seen of a board that scrolls */
+    width: calc(min(100%, var(--board-width, 100%)) + 14px);
+    height: calc(min(100%, var(--board-height, 100%)) + 14px);
+    transform: translate(-50%, -50%);
     border: 2px solid rgba(var(--accent-rgb), 0.7);
     border-radius: 16px;
     box-shadow:

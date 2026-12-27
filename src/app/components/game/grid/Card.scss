@@ -207,6 +207,47 @@
   }
 }
 
+/*
+ * A card at rest is flat: one side, nothing in 3D. The browser keeps a layer
+ * for every element that is turned in space, three for a card, and a board of
+ * ninety cards drew some three hundred of them on every frame.
+ */
+.card.flat .card-tilt {
+  transform-style: flat;
+
+  .card-inner {
+    transform: none;
+    transform-style: flat;
+    transition: none;
+  }
+
+  img,
+  .card-mark {
+    transform: none;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+  }
+
+  .front {
+    visibility: hidden;
+  }
+
+  &::after {
+    transform: none;
+  }
+}
+
+.card.flat.flipped .card-tilt {
+  .front {
+    visibility: visible;
+  }
+
+  .back,
+  .card-mark {
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card .card-inner {
     transition: none;

@@ -107,14 +107,24 @@ const Grid = ({
     return () => element.removeEventListener("scroll", look);
   }, [scroll, fit]);
 
+  const across = transposed ? rows : cols;
+  const down = transposed ? cols : rows;
   const style = fit && {
-    "--rows": transposed ? cols : rows,
-    "--cols": transposed ? rows : cols,
+    "--rows": down,
+    "--cols": across,
     "--card-size": `${fit.size}px`,
     "--gap": `${fit.gap}px`,
   };
+  /* the size of all the cards together, for what is drawn around them */
+  const span = (count: number) =>
+    fit ? `${count * fit.size + (count - 1) * fit.gap}px` : "100%";
+  const around = {
+    "--board-width": span(across),
+    "--board-height": span(down),
+  } as React.CSSProperties;
   const step = Math.min(0.05, DEAL_SECONDS / Math.max(1, rows + cols - 2));
   const shown = magic?.reveal?.ids ?? [];
+  const flash = magic?.reveal?.spell === "nova";
   const lit = magic?.echo?.ids ?? [];
 
   return (
@@ -125,6 +135,7 @@ const Grid = ({
       ref={ref}
       data-player-color={tint}
       data-scroll={scroll ?? undefined}
+      style={around}
     >
       {style && (
         <div
@@ -151,6 +162,7 @@ const Grid = ({
                 wrong={wrong.includes(index)}
                 forgiven={!!magic?.forgiving && wrong.includes(index)}
                 shown={shown.includes(card.id)}
+                flash={flash && shown.includes(card.id)}
                 lit={lit.includes(card.id)}
                 echoed={magic?.echo?.target === card.id}
                 mark={magic?.marks[card.id]}

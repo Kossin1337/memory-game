@@ -567,23 +567,21 @@ export const createBoardEffects = (
     if (now - glare.born < glare.life) {
       /* brightest in the middle of what is on screen, gone at its edges */
       const fade = 1 - (now - glare.born) / glare.life;
-      const x = scrollX + board.clientWidth / 2;
-      const y = scrollY + board.clientHeight / 2;
-      const radius = Math.hypot(board.clientWidth, board.clientHeight) * 0.6;
-      const light = context.createRadialGradient(x, y, 0, x, y, radius);
-      light.addColorStop(0, `rgba(${core}, ${fade * fade * glare.strength})`);
-      light.addColorStop(
-        0.55,
-        `rgba(${accent}, ${fade * fade * glare.strength * 0.45})`
-      );
+      const alpha = fade * fade * glare.strength;
+      const wide = board.clientWidth / 2 + MARGIN;
+      const high = board.clientHeight / 2 + MARGIN;
+      const light = context.createRadialGradient(0, 0, 0, 0, 0, wide);
+      light.addColorStop(0, `rgba(${core}, ${alpha})`);
+      light.addColorStop(0.5, `rgba(${accent}, ${alpha * 0.5})`);
       light.addColorStop(1, `rgba(${accent}, 0)`);
+
+      /* a circle of light, squeezed to the shape of the board */
+      context.save();
+      context.translate(scrollX + wide - MARGIN, scrollY + high - MARGIN);
+      context.scale(1, high / wide);
       context.fillStyle = light;
-      context.fillRect(
-        scrollX - MARGIN,
-        scrollY - MARGIN,
-        board.clientWidth + MARGIN * 2,
-        board.clientHeight + MARGIN * 2
-      );
+      context.fillRect(-wide, -wide, wide * 2, wide * 2);
+      context.restore();
     }
 
     halos.forEach(({ x, y, born, life, reach, width }) => {

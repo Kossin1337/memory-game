@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, useEffect, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 
@@ -23,6 +23,8 @@ interface ICardProps {
   forgiven?: boolean;
   /* face up for a moment because a spell shows it */
   shown?: boolean;
+  /* and it is one of very many: there at once, not turned over */
+  flash?: boolean;
   /* one of the cells an Echo lights up, or the card it was cast on */
   lit?: boolean;
   echoed?: boolean;
@@ -32,6 +34,9 @@ interface ICardProps {
   owner?: string;
   onFlip: (id: string) => void;
 }
+
+/* a flip is over by then, also the long one that overshoots */
+const REST_MS = 700;
 
 /* "/ghosts/pirate.png" -> "pirate" */
 const cardName = (src: string) =>
@@ -47,6 +52,7 @@ const Card = ({
   wrong,
   forgiven = false,
   shown = false,
+  flash = false,
   lit = false,
   echoed = false,
   mark,
@@ -54,6 +60,24 @@ const Card = ({
   onFlip,
 }: ICardProps) => {
   const up = flipped || shown;
+
+  /*
+   * A card at rest is drawn flat, see Card.scss: face down, or found and face
+   * up for good. One that may still turn back keeps its two sides.
+   */
+  const [rested, setRested] = useState<boolean>(up);
+  useEffect(() => {
+    const id = window.setTimeout(() => setRested(up), REST_MS);
+    return () => window.clearTimeout(id);
+  }, [up]);
+
+  /* what a flash showed is hidden the way it came: at once */
+  const [flashed, setFlashed] = useState<boolean>(flash);
+  if (flashed !== flash) {
+    setFlashed(flash);
+    if (!flash) setRested(up);
+  }
+  const flat = flash || (rested === up && (!up || card.matched));
   const state = card.matched
     ? "matched"
     : shown
@@ -74,7 +98,7 @@ const Card = ({
         card.matched ? "matched" : ""
       } ${wrong ? (forgiven ? "forgiven" : "wrong") : ""} ${
         shown ? "shown" : ""
-      } ${lit ? "lit" : ""} ${echoed ? "echoed" : ""}`}
+      } ${lit ? "lit" : ""} ${echoed ? "echoed" : ""} ${flat ? "flat" : ""}`}
       aria-label={`Card ${position}: ${
         up ? `${cardName(card.src)}, ` : ""
       }${[state, ...notes].join(", ")}`}
