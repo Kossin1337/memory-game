@@ -65,7 +65,7 @@ module.exports = (helpers) => {
           title: el.querySelector(".achievement-title").textContent,
           rarity: el.querySelector(".achievement-rarity").textContent,
           state: el.querySelector(".achievement-state").textContent,
-          reward: el.querySelector(".sparks [aria-hidden]").textContent,
+          reward: el.querySelector(".sparks span[aria-hidden]").textContent,
           text: el.textContent,
         })
       )
@@ -144,7 +144,7 @@ module.exports = (helpers) => {
             .filter((el) => el.querySelector(".sparks"))
             .map((el) => [
               el.querySelector(".toast-rarity").textContent,
-              el.querySelector(".sparks [aria-hidden]").textContent,
+              el.querySelector(".sparks span[aria-hidden]").textContent,
               el.querySelector(".sparks .sparks-label").textContent,
             ]),
         };
@@ -178,14 +178,15 @@ module.exports = (helpers) => {
       const wallet = await stored(page, WALLET_KEY);
       const statistics = await stored(page, STATISTICS_KEY);
       const summary = await page.evaluate(() => ({
-        total: document.querySelector(".result-sparks > .sparks [aria-hidden]")
-          .textContent,
+        total: document.querySelector(
+          ".result-sparks > .sparks span[aria-hidden]"
+        ).textContent,
         parts: document.querySelector(".sparks-parts")?.textContent ?? "",
         awards: [...document.querySelectorAll(".result-unlocked li")].map(
           (el) => ({
             title: el.querySelector(".unlocked-title").textContent,
             rarity: el.querySelector(".unlocked-rarity").textContent,
-            reward: el.querySelector(".sparks [aria-hidden]")?.textContent,
+            reward: el.querySelector(".sparks span[aria-hidden]")?.textContent,
             legendary: el.classList.contains("legendary"),
           })
         ),
@@ -231,7 +232,11 @@ module.exports = (helpers) => {
       await openAwards(ctx);
       const totals = await page.evaluate(() =>
         [...document.querySelectorAll(".awards-total")].map(
-          (el) => el.querySelector(".total-value").textContent
+          (el) =>
+            (
+              el.querySelector(".sparks span[aria-hidden]") ??
+              el.querySelector(".total-value")
+            ).textContent
         )
       );
       const unlocked = (await cards(page)).filter(({ classes }) =>
@@ -245,7 +250,7 @@ module.exports = (helpers) => {
         totals.join(" | ")
       );
       ctx.check(
-        number(totals[1].split("of")[0]) === fromAwards &&
+        number(totals[1]) === fromAwards &&
           unlocked.reduce((sum, { reward }) => sum + number(reward), 0) ===
             fromAwards,
         "the awards tab shows the sparks the awards paid",
@@ -288,8 +293,9 @@ module.exports = (helpers) => {
       await page.locator(".game-finished .result-sparks").waitFor();
       const again = await stored(page, WALLET_KEY);
       const second = await page.evaluate(() => ({
-        total: document.querySelector(".result-sparks > .sparks [aria-hidden]")
-          .textContent,
+        total: document.querySelector(
+          ".result-sparks > .sparks span[aria-hidden]"
+        ).textContent,
         titles: document.querySelectorAll(".result-unlocked .unlocked-title")
           .length,
         rewards: document.querySelectorAll(".result-unlocked .sparks").length,
@@ -317,7 +323,7 @@ module.exports = (helpers) => {
       await page.locator(".achievement-toast.back-pay").waitFor();
       const backPay = number(
         await page
-          .locator(".achievement-toast.back-pay .sparks [aria-hidden]")
+          .locator(".achievement-toast.back-pay .sparks span[aria-hidden]")
           .textContent()
       );
       const wallet = await stored(page, WALLET_KEY);

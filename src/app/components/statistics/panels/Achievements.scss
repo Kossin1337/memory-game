@@ -568,7 +568,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .statistics-dialog .achievement.legendary::before {
+  .statistics-dialog .achievement.unlocked.legendary::before {
     animation: none;
   }
 }
