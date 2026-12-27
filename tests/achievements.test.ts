@@ -58,9 +58,9 @@ const ultra = {
 } as const;
 
 describe("achievements", () => {
-  it("are about twenty, each with its own id, name and words", () => {
-    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(18);
-    expect(ACHIEVEMENTS.length).toBeLessThanOrEqual(24);
+  it("are sixty and more, each with its own id, name and words", () => {
+    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(60);
+    expect(ACHIEVEMENTS.length).toBeLessThanOrEqual(75);
     for (const key of ["id", "title", "description"] as const) {
       expect(new Set(ACHIEVEMENTS.map((a) => a[key])).size).toBe(
         ACHIEVEMENTS.length
@@ -269,7 +269,35 @@ describe("achievements", () => {
     expect(play(six, daily(20)).achievements).toHaveProperty("daily-7");
   });
 
-  it("can all be unlocked", () => {
+  it("can all be unlocked, the ones there were from the start", () => {
+    /* tests/awards.test.ts has a way to every one there is now */
+    const original = [
+      "first-game",
+      "games-10",
+      "games-50",
+      "games-100",
+      "all-boards",
+      "three-stars",
+      "three-stars-hard",
+      "three-stars-ultra",
+      "no-miss",
+      "lucky-guess",
+      "streak-3",
+      "streak-5",
+      "streak-8",
+      "comeback",
+      "speed-easy",
+      "speed-casual",
+      "speed-hard",
+      "speed-ultra",
+      "days-3",
+      "days-7",
+      "decks-3",
+      "decks-all",
+      "daily-1",
+      "daily-7",
+    ];
+
     const every = (
       [
         ["first-game", {}],
@@ -305,12 +333,13 @@ describe("achievements", () => {
       );
     }
 
-    expect(Object.keys(stats.achievements).sort()).toEqual(
-      ACHIEVEMENTS.map(({ id }) => id).sort()
+    expect(Object.keys(stats.achievements)).toEqual(
+      expect.arrayContaining(original)
     );
     const { unlocked, progress } = evaluate(stats);
-    expect(unlocked).toEqual(ACHIEVEMENTS.map(({ id }) => id));
-    ACHIEVEMENTS.forEach(({ id }) =>
+    expect(unlocked).toEqual(expect.arrayContaining(original));
+    expect(unlocked.sort()).toEqual(Object.keys(stats.achievements).sort());
+    original.forEach((id) =>
       expect(progress[id].value).toBe(progress[id].target)
     );
   });
@@ -350,11 +379,14 @@ describe("unlocking", () => {
     ]);
   });
 
-  it("does not happen in games with more players or in practice", () => {
-    const shared = recordGame(emptyStatistics(), plain({ players: 2 }));
+  it("is only about the company in games with more players, and does not happen in practice", () => {
+    const shared = recordGame(
+      emptyStatistics(),
+      plain({ players: 2, finishedAt: 5 })
+    );
     expect(shared.kind).toBe("multiplayer");
-    expect(shared.unlocked).toEqual([]);
-    expect(shared.statistics.achievements).toEqual({});
+    expect(shared.unlocked).toEqual(["together-1"]);
+    expect(shared.statistics.achievements).toEqual({ "together-1": 5 });
 
     const seed = dailySeed("2025-03-09");
     const first = recordGame(emptyStatistics(), plain({ ...hard, seed }));

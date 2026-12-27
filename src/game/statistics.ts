@@ -14,7 +14,8 @@ import { Stars, scoreOf, starsOf } from "./score";
 export const HISTORY_LIMIT = 50;
 export const DAILY_LIMIT = 30;
 const DECK_LIMIT = 32;
-const ACHIEVEMENT_LIMIT = 64;
+/* room for every achievement there is and for a few that are gone */
+const ACHIEVEMENT_LIMIT = 128;
 const ID_LENGTH = 40;
 /* misses before each pair, one digit a pair */
 const PATTERN = /^\d{1,64}$/;
@@ -77,6 +78,8 @@ export interface IStatistics extends Record<DifficultyId, IDifficultyStats> {
   pairs: number;
   /* finished games for every deck */
   decks: Record<string, number>;
+  /* games worth three stars for every deck */
+  deckStars: Record<string, number>;
   days: IDayRun;
   firstGameAt: number | null;
   lastGameAt: number | null;
@@ -136,6 +139,7 @@ export const emptyStatistics = (): Statistics => ({
   titan: emptyStats(),
   pairs: 0,
   decks: {},
+  deckStars: {},
   days: emptyRun(),
   firstGameAt: null,
   lastGameAt: null,
@@ -216,6 +220,9 @@ export const addResult = (
     score,
     stars,
   };
+  /* a deck is counted when it is known or there is still room for it */
+  const counts = (decks: Record<string, number>): boolean =>
+    deckId in decks || Object.keys(decks).length < DECK_LIMIT;
   const pattern =
     result.pattern !== undefined &&
     PATTERN.test(result.pattern) &&
@@ -237,11 +244,16 @@ export const addResult = (
       bestScore: Math.max(previous.bestScore, score),
     },
     pairs: statistics.pairs + pairs,
-    decks:
-      deckId in statistics.decks ||
-      Object.keys(statistics.decks).length < DECK_LIMIT
-        ? { ...statistics.decks, [deckId]: (statistics.decks[deckId] ?? 0) + 1 }
-        : statistics.decks,
+    decks: counts(statistics.decks)
+      ? { ...statistics.decks, [deckId]: (statistics.decks[deckId] ?? 0) + 1 }
+      : statistics.decks,
+    deckStars:
+      stars === 3 && counts(statistics.deckStars)
+        ? {
+            ...statistics.deckStars,
+            [deckId]: (statistics.deckStars[deckId] ?? 0) + 1,
+          }
+        : statistics.deckStars,
     days: today === null ? statistics.days : advanceRun(statistics.days, today),
     firstGameAt:
       at === null ? statistics.firstGameAt : least(statistics.firstGameAt, at),
@@ -401,15 +413,32 @@ export const parseStatistics = (value: unknown): Statistics => {
   );
   const decks = parseNumbers(value.decks, DECK_LIMIT, (games) => games >= 1);
   Object.keys(decks).forEach((id) => (decks[id] = whole(decks[id])));
+  const history = parseHistory(value.history);
+  /* not kept by older versions: the history knows about the last games */
+  const starred: Record<string, number> = isRecord(value.deckStars)
+    ? parseNumbers(value.deckStars, DECK_LIMIT, (games) => games >= 1)
+    : history.reduce<Record<string, number>>(
+        (sum, game) =>
+          game.stars === 3
+            ? { ...sum, [game.deckId]: (sum[game.deckId] ?? 0) + 1 }
+            : sum,
+        {}
+      );
+  /* never more three-star games than games of the deck */
+  const deckStars: Record<string, number> = {};
+  Object.entries(starred).forEach(([id, games]) => {
+    if (id in decks) deckStars[id] = Math.min(decks[id], whole(games));
+  });
 
   return {
     ...statistics,
     pairs: isCount(value.pairs) && value.pairs > 0 ? whole(value.pairs) : pairs,
     decks,
+    deckStars,
     days: parseRun(value.days),
     firstGameAt: parseTime(value.firstGameAt),
     lastGameAt: parseTime(value.lastGameAt),
-    history: parseHistory(value.history),
+    history,
     achievements: parseNumbers(
       value.achievements,
       ACHIEVEMENT_LIMIT,

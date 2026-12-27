@@ -1,0 +1,29 @@
+/*
+ * A foil border for whatever is legendary: the foil turns behind the element
+ * and shows where its inside does not cover it. Needs the element to have
+ * an inside that covers all but the border: a .foil-inside child, or
+ * something of its own when it is given its own padding. The foil stands
+ * still until the element starts foil-turn on its ::before.
+ */
+@mixin foil-border($width: 2px, $radius: 12px, $padding: $width) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  border-radius: $radius;
+  padding: $padding;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 50%;
+    /* a square that covers the element whichever way it is turned */
+    width: 150%;
+    aspect-ratio: 1;
+    min-height: 150%;
+    background: var(--foil);
+    transform: translate(-50%, -50%);
+  }
+}

@@ -332,10 +332,21 @@
   }
 
   .statistics-records {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .records-table {
     table-layout: fixed;
 
     thead td {
       width: 34%;
+    }
+
+    /* all seven boards side by side */
+    &.wide thead td {
+      width: 22%;
     }
 
     .board {
@@ -345,7 +356,8 @@
       font-weight: normal;
       text-align: center;
 
-      span {
+      .board-name,
+      .board-size {
         display: block;
       }
 
@@ -355,8 +367,19 @@
       }
 
       .board-size {
+        /* for its hidden words: they must scroll with the table */
+        position: relative;
         font-size: 0.8rem;
+        white-space: nowrap;
         opacity: 0.8;
+      }
+
+      /* a wand: this board is played with spells */
+      .achievement-icon {
+        width: 0.8rem;
+        height: 0.8rem;
+        margin-left: 0.25rem;
+        vertical-align: -0.1em;
       }
     }
 
@@ -370,16 +393,17 @@
       casual: #fab733,
       hard: #ff8e15,
       ultra: #ff0d0d,
+      mega: #e83e9c,
+      giga: #9b5cf6,
+      titan: #3d8bfd,
     );
 
     @each $name, $color in $boards {
-      $column: list.index(map.keys($boards), $name) + 1;
-
       .board.#{$name} {
         background: rgba($color, 0.45);
       }
 
-      tbody td:nth-child(#{$column}) {
+      tbody td.#{$name} {
         background: rgba($color, 0.1);
       }
     }
@@ -443,133 +467,6 @@
     }
   }
 
-  /* ---------- achievements ---------- */
-
-  .achievements-summary {
-    margin-bottom: 1rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-
-    p {
-      font-size: 0.9rem;
-      white-space: nowrap;
-    }
-
-    strong {
-      font-family: var(--main-font);
-      font-size: 1.5rem;
-      font-weight: normal;
-      color: var(--main-yellow);
-      text-shadow: var(--text-glow, none);
-    }
-
-    .meter-track,
-    .meter-bar {
-      border-radius: 5px;
-    }
-  }
-
-  .achievements {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.6rem;
-  }
-
-  .achievement {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.6rem 0.75rem;
-    border: 1px solid rgba(var(--accent-rgb), 0.18);
-    border-radius: 12px;
-    background: var(--inset-bg);
-
-    &.unlocked {
-      border-color: rgba(var(--accent-rgb), 0.75);
-      background: rgba(var(--accent-rgb), 0.12);
-    }
-
-    &.locked .achievement-badge,
-    &.locked .achievement-title {
-      opacity: 0.5;
-    }
-  }
-
-  .achievement-badge {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-
-    svg {
-      box-sizing: content-box;
-      width: 1.5rem;
-      height: 1.5rem;
-      padding: 0.55rem;
-      border: 2px solid currentColor;
-      border-radius: 50%;
-    }
-  }
-
-  .achievement.unlocked .achievement-badge svg {
-    background: rgba(var(--accent-rgb), 0.16);
-    filter: var(--icon-glow, none);
-  }
-
-  /* one to three dots: how hard it is within its family */
-  .achievement-tier {
-    font-size: 0.8rem;
-    line-height: 1;
-    letter-spacing: 0.12em;
-  }
-
-  .achievement-text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .achievement-title {
-    font-family: var(--main-font);
-    font-size: 0.95rem;
-    line-height: 1.35;
-  }
-
-  .achievement-description {
-    font-size: 0.82rem;
-    line-height: 1.3;
-    opacity: 0.85;
-  }
-
-  .achievement-state {
-    font-size: 0.75rem;
-    line-height: 1.5;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    opacity: 0.65;
-  }
-
-  .achievement.unlocked .achievement-state {
-    color: var(--main-yellow);
-    opacity: 1;
-  }
-
-  .achievement-progress {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-
-    .meter-track,
-    .meter-bar {
-      height: 6px;
-      border-radius: 3px;
-    }
-  }
-
   /* ---------- nothing to show yet ---------- */
 
   .statistics-empty {
@@ -622,10 +519,6 @@
 
 @media (max-width: 899px) {
   .statistics-dialog {
-    .achievements {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .statistics-tab {
       font-size: 0.9rem;
     }
@@ -666,7 +559,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .statistics-records {
+    .records-table {
       thead td {
         width: 30%;
       }
@@ -684,8 +577,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .statistics-meters,
-    .achievements {
+    .statistics-meters {
       grid-template-columns: minmax(0, 1fr);
     }
 

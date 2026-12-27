@@ -3,8 +3,10 @@ import React, { createContext, useCallback, useContext, useMemo } from "react";
 import { dailyChallenge, dailyDay } from "../../../game/daily";
 import { dayKey } from "../../../game/days";
 import { IRecorded } from "../../../game/record";
+import { IGamePayout } from "../../../game/rewards";
 import { Statistics, emptyStatistics } from "../../../game/statistics";
 import { useMemoryGame } from "../../../hooks/useMemoryGame";
+import { useRewards } from "../../../hooks/useRewards";
 import { useToday } from "../../../hooks/useToday";
 
 import AchievementToasts from "./AchievementToasts";
@@ -15,6 +17,8 @@ interface IStatisticsContext {
   last: IRecorded | null;
   /* the same, but only while that game is still the one on the board */
   recorded: IRecorded | null;
+  /* the sparks that game paid */
+  payout: IGamePayout | null;
   /* the calendar day of the device, null until the page runs in a browser */
   today: string | null;
   /* the day of the daily challenge being played, null for any other game */
@@ -28,6 +32,7 @@ const StatisticsContext = createContext<IStatisticsContext>({
   statistics: emptyStatistics(),
   last: null,
   recorded: null,
+  payout: null,
   today: null,
   playing: null,
   startDaily: () => undefined,
@@ -56,6 +61,7 @@ export const StatisticsProvider = ({
   children,
 }: IStatisticsProvider) => {
   const today = useToday();
+  const { paid, celebration } = useRewards(statistics, last);
   const { start, seed, finishedAt } = game;
 
   /* deals without touching the saved difficulty and deck */
@@ -64,24 +70,26 @@ export const StatisticsProvider = ({
     start(challenge.difficultyId, challenge.deckId, challenge.seed);
   }, [start]);
 
-  const value = useMemo(
-    () => ({
+  const value = useMemo(() => {
+    const recorded =
+      last !== null && last.result.finishedAt === finishedAt ? last : null;
+    return {
       statistics,
       last,
-      recorded:
-        last !== null && last.result.finishedAt === finishedAt ? last : null,
+      recorded,
+      payout:
+        recorded !== null && paid?.recorded === recorded ? paid.payout : null,
       today,
       playing: finishedAt === null ? dailyDay(seed) : null,
       startDaily,
       locked,
-    }),
-    [statistics, last, finishedAt, today, seed, startDaily, locked]
-  );
+    };
+  }, [statistics, last, paid, finishedAt, today, seed, startDaily, locked]);
 
   return (
     <StatisticsContext.Provider value={value}>
       {children}
-      <AchievementToasts />
+      <AchievementToasts celebration={celebration} />
     </StatisticsContext.Provider>
   );
 };

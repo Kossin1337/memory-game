@@ -46,8 +46,17 @@ export const recordGame = (
     daily: null,
   };
 
-  if (kind !== "solo" || counted === statistics) {
+  if (kind === "practice" || counted === statistics) {
     return { ...recorded, statistics: counted };
+  }
+  /* a game with more players sets no records, but it can unlock something */
+  if (kind === "multiplayer") {
+    const shared = unlock(counted, result);
+    return {
+      ...recorded,
+      statistics: shared.statistics,
+      unlocked: shared.unlocked,
+    };
   }
 
   const before = statistics[result.difficultyId];

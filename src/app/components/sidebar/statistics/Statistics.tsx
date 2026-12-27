@@ -8,6 +8,7 @@ import {
   totalGames,
 } from "../../../../game/statistics";
 
+import { AchievementIcon } from "../../statistics/AchievementIcon";
 import StatisticsDialog from "../../statistics/StatisticsDialog";
 
 import "./Statistics.scss";
@@ -34,10 +35,17 @@ const Statistics = ({ statistics }: IStatistics) => {
       </button>
       <StatisticsDialog isOpen={openAll} onClose={() => setOpenAll(false)} />
       <div className="difficulties">
-        {DIFFICULTIES.map(({ id, label, rows, cols }) => (
+        {DIFFICULTIES.map(({ id, label, rows, cols, spells }) => (
           <div className={`difficulty ${id}`} key={id}>
             <div className="difficulty-header">
-              <span className="difficulty-title">{label}</span>
+              <span className="difficulty-title">
+                {label}
+                {spells && (
+                  <span role="img" aria-label="with spells">
+                    <AchievementIcon name="wand" />
+                  </span>
+                )}
+              </span>
               <span className="difficulty-turns">
                 {rows}x{cols}
               </span>

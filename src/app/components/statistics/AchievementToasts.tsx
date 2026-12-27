@@ -1,58 +1,94 @@
 import React, { useEffect, useState } from "react";
 
-import { IAchievement, getAchievement } from "../../../game/achievements";
+import {
+  IAchievement,
+  getAchievement,
+  rarityTitle,
+} from "../../../game/achievements";
+import { CELEBRATION_MS, ICelebration } from "../../../hooks/useRewards";
 
 import { play } from "../../sound/engine";
+import { Sparks } from "../wallet/Sparks";
 
 import { AchievementIcon } from "./AchievementIcon";
-import { useStatisticsContext } from "./StatisticsContext";
 
 import "./AchievementToasts.scss";
 
-/* keep in sync with the animation in AchievementToasts.scss */
-const SHOWN_MS = 6000;
 /* after the fanfare of the win, not into it */
 const JINGLE_MS = 1900;
 const MOST = 2;
 
-/* says what a game unlocked, on top of everything and in nobody's way */
-const AchievementToasts = () => {
-  const { last } = useStatisticsContext();
-  const [shown, setShown] = useState<string[]>([]);
+interface IAchievementToasts {
+  celebration: ICelebration;
+}
+
+/* says what was unlocked and paid, on top of everything and in nobody's way */
+const AchievementToasts = ({ celebration }: IAchievementToasts) => {
+  const [shown, setShown] = useState<ICelebration | null>(null);
 
   useEffect(() => {
-    const unlocked = last?.unlocked ?? [];
-    setShown(unlocked);
-    if (!unlocked.length) return;
+    if (celebration.key === 0) return;
+    setShown(celebration);
 
-    const timeout = setTimeout(() => setShown([]), SHOWN_MS);
-    const jingle = setTimeout(() => play("achievement"), JINGLE_MS);
+    const timeout = setTimeout(() => setShown(null), CELEBRATION_MS);
+    const jingle = setTimeout(
+      () => play("achievement"),
+      celebration.afterGame ? JINGLE_MS : 0
+    );
     return () => {
       clearTimeout(timeout);
       clearTimeout(jingle);
     };
-  }, [last]);
+  }, [celebration]);
 
-  const achievements = shown
+  /* the rarest first: a legendary one is never the one left out */
+  const achievements = (shown?.awards ?? [])
     .map(getAchievement)
-    .filter((item): item is IAchievement => item !== undefined);
+    .filter((item): item is IAchievement => item !== undefined)
+    .sort(
+      (a, b) =>
+        Number(b.rarity === "legendary") - Number(a.rarity === "legendary")
+    );
   const more = achievements.length - MOST;
+  const backPay = shown?.backPay ?? 0;
 
   /* the region is always there: a screen reader only reads what is added */
   return (
     <div className="achievement-toasts" role="status" aria-live="polite">
-      {achievements.slice(0, MOST).map(({ id, title, icon }) => (
-        <div className="achievement-toast" key={id}>
-          <AchievementIcon name={icon} />
-          <span className="toast-text">
-            <span className="toast-label">Achievement unlocked</span>
-            <span className="toast-title">{title}</span>
-          </span>
-        </div>
-      ))}
+      {achievements
+        .slice(0, MOST)
+        .map(({ id, title, icon, rarity, reward }) => (
+          <div className={`achievement-toast ${rarity}`} key={id}>
+            <span className="toast-badge">
+              <AchievementIcon name={icon} />
+            </span>
+            <span className="toast-text">
+              <span className="toast-label">
+                {rarity === "legendary"
+                  ? "Legendary award unlocked"
+                  : "Award unlocked"}
+              </span>
+              <span className="toast-title">{title}</span>
+              <span className="toast-reward">
+                <span className="toast-rarity">{rarityTitle(rarity)}</span>
+                <Sparks amount={reward} gain />
+              </span>
+            </span>
+          </div>
+        ))}
       {more > 0 && (
         <div className="achievement-toast more">
           <span className="toast-label">and {more} more</span>
+        </div>
+      )}
+      {backPay > 0 && (
+        <div className="achievement-toast back-pay">
+          <span className="toast-text">
+            <span className="toast-label">For awards you already had</span>
+            <span className="toast-title">
+              <Sparks amount={backPay} gain />
+            </span>
+          </span>
         </div>
       )}
     </div>
