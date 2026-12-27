@@ -93,7 +93,7 @@ buttons and the turn counter afterwards, the letters will have other widths.
 
 | Path | What | Origin | Licence | Status |
 | --- | --- | --- | --- | --- |
-| `docs/preview.png`, `docs/wild.png`, `docs/cards.png` | screenshots in the README | taken of this app | made here | ok as screenshots, but they still show the old card back and the "ghosts" and "drugs" decks: take them again once those are replaced |
+| `docs/preview.png`, `docs/wild.png`, `docs/cards.png` | pictures in the README | screenshots of this app and a sheet of its cards | made here | ok |
 | sounds, music | none in the repository | | | nothing to check |
 
 Effects on the board (lightning, sparks, shockwaves) are drawn by code in

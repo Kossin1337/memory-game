@@ -190,6 +190,28 @@ const gapOnBoard = (page) =>
     return best && [best.x, best.y];
   });
 
+/*
+ * A finger down on the board itself. A real tap this close to a card is given
+ * to the card by the browser, and that is a flip, not a press on the board.
+ */
+const pressBoard = (page, [x, y]) =>
+  page.evaluate(
+    ([clientX, clientY]) => {
+      const options = {
+        bubbles: true,
+        clientX,
+        clientY,
+        pointerId: 7,
+        pointerType: "touch",
+        isPrimary: true,
+      };
+      const target = document.elementFromPoint(clientX, clientY);
+      target.dispatchEvent(new PointerEvent("pointerdown", options));
+      target.dispatchEvent(new PointerEvent("pointerup", options));
+    },
+    [x, y]
+  );
+
 let bundle = null;
 
 /* the sounds as a script that a page can run, built once for all devices */
@@ -453,7 +475,7 @@ module.exports = (helpers) => {
 
       const gap = await gapOnBoard(page);
       heard = await hear(page, () =>
-        ctx.touch ? page.touchscreen.tap(...gap) : page.mouse.click(...gap)
+        ctx.touch ? pressBoard(page, gap) : page.mouse.click(...gap)
       );
       ctx.check(
         heard.started === 0,
@@ -727,6 +749,7 @@ module.exports = (helpers) => {
 
       if (!ctx.touch) {
         const box = await card(page, 0).boundingBox();
+        const began = Date.now();
         heard = await hear(page, async () => {
           for (let step = 0; step < 40; step++) {
             await page.mouse.move(
@@ -737,7 +760,10 @@ module.exports = (helpers) => {
           }
         });
         ctx.check(
-          heard.noise >= 1 && heard.noise <= 4 && heard.started === heard.noise,
+          /* at most one every 420ms, however long a busy machine takes */
+          heard.noise >= 1 &&
+            heard.noise <= Math.ceil((Date.now() - began) / 420) + 1 &&
+            heard.started === heard.noise,
           "lightning at the cursor crackles, but only now and then",
           show(heard)
         );
