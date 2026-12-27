@@ -16,12 +16,14 @@ import {
   cleanPlayerName,
   defaultPlayerPreferences,
   listNames,
+  nextPlayerColor,
   parsePlayerPreferences,
   playersFor,
   rankPlayers,
   resultHeadline,
   uniqueName,
   winnersOf,
+  withPlayerColor,
 } from "../src/game/players";
 import { defaultPreferences, parsePreferences } from "../src/game/preferences";
 
@@ -553,5 +555,41 @@ describe("player preferences", () => {
       );
     }
     expect(parsePlayerPreferences({ playerCount: 4 }).playerCount).toBe(4);
+  });
+
+  it("moves a player to the next colour nobody at the table has", () => {
+    /* blue, orange, green, pink: the first two play */
+    const saved = { ...defaultPlayerPreferences(), playerCount: 2 };
+    expect(nextPlayerColor(saved, 0)).toBe("green");
+    expect(nextPlayerColor(saved, 1)).toBe("green");
+    expect(nextPlayerColor({ ...saved, playerCount: 4 }, 3)).toBe("purple");
+    expect(nextPlayerColor({ ...saved, playerCount: 4 }, 1)).toBe("purple");
+
+    /* going round visits every free colour and comes back */
+    let prefs = { ...saved, playerCount: 4 };
+    const seen = [prefs.players[0].color];
+    for (let i = 0; i < 3; i++) {
+      const color = nextPlayerColor(prefs, 0);
+      prefs = { ...prefs, players: withPlayerColor(prefs.players, 0, color) };
+      seen.push(color);
+    }
+    expect(seen).toEqual(["blue", "purple", "teal", "blue"]);
+  });
+
+  it("swaps colours with a seat that is not playing", () => {
+    const { players: seats } = defaultPlayerPreferences();
+    const swapped = withPlayerColor(seats, 0, "green");
+    expect(swapped.map(({ color }) => color)).toEqual([
+      "green",
+      "orange",
+      "blue",
+      "pink",
+    ]);
+    expect(swapped.map(({ name }) => name)).toEqual(
+      seats.map(({ name }) => name)
+    );
+    expect(
+      parsePlayerPreferences({ playerCount: 2, players: swapped })
+    ).toEqual({ playerCount: 2, players: swapped });
   });
 });

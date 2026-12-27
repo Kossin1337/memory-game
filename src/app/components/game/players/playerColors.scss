@@ -1,0 +1,63 @@
+@use "sass:color";
+
+/* keep the names in sync with PLAYER_COLORS in src/game/players.ts. Every
+   colour has a bright one for the dark mode and a deep one for the light mode,
+   both read as text on every surface of their mode */
+$player-colors: (
+  blue: (
+    dark: #4db5ff,
+    light: #0a56ad,
+  ),
+  orange: (
+    dark: #ff9a3d,
+    light: #9a4100,
+  ),
+  green: (
+    dark: #4ee08a,
+    light: #0c6a34,
+  ),
+  pink: (
+    dark: #ff6fc4,
+    light: #a81473,
+  ),
+  purple: (
+    dark: #b592ff,
+    light: #6236c9,
+  ),
+  teal: (
+    dark: #2fe3d3,
+    light: #00665e,
+  ),
+);
+
+@mixin player-color($value) {
+  --player-color: #{$value};
+  --player-rgb:
+    #{color.red($value)}, #{color.green($value)}, #{color.blue($value)};
+}
+
+/* anything that belongs to a player carries the name of their colour */
+@each $name, $modes in $player-colors {
+  [data-player-color="#{$name}"] {
+    @include player-color(map-get($modes, dark));
+  }
+
+  :root[data-mode="light"] [data-player-color="#{$name}"] {
+    @include player-color(map-get($modes, light));
+  }
+}
+
+/* on the board the player's colour takes the place of the theme's: the glow
+   of their cards, the lightning that strikes their pair, their combo */
+.grid-wrapper[data-player-color],
+.card[data-player-color] {
+  --main-yellow: var(--player-color);
+  --accent-rgb: var(--player-rgb);
+  --gradient-from: var(--player-color);
+  --gradient-to: var(--player-color);
+}
+
+/* in the light mode the bolts are drawn in the accent itself */
+:root[data-mode="light"] .grid-wrapper[data-player-color] {
+  --bolt-core: var(--player-rgb);
+}

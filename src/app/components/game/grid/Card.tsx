@@ -17,6 +17,8 @@ interface ICardProps {
   flipped: boolean;
   /* face up next to a card it does not match */
   wrong: boolean;
+  /* the colour of the player who found it, in a game with more players */
+  owner?: string;
   onFlip: (id: string) => void;
 }
 
@@ -31,6 +33,7 @@ const Card = ({
   wild,
   flipped,
   wrong,
+  owner,
   onFlip,
 }: ICardProps) => {
   const state = card.matched ? "matched" : flipped ? "face up" : "face down";
@@ -44,6 +47,7 @@ const Card = ({
       aria-label={`Card ${position}: ${
         flipped ? `${cardName(card.src)}, ` : ""
       }${state}`}
+      data-player-color={owner}
       onClick={() => onFlip(card.id)}
       variants={wild ? wildCardVariant : cardVariant}
       custom={deal}

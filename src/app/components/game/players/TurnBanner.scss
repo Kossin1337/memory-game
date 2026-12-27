@@ -1,0 +1,62 @@
+/* over the board like the combo, see Game.scss. It takes no clicks */
+.grid-wrapper .turn-banner {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  max-width: calc(100% - 1rem);
+  padding: 0.4rem 1.1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 2px solid var(--player-color);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--player-color);
+  font-family: var(--main-font);
+  font-size: clamp(1.1rem, 5vw, 2rem);
+  box-shadow: 0 0 18px rgba(var(--player-rgb), 0.6);
+  pointer-events: none;
+  animation: turn-banner 1.2s ease-out both;
+}
+
+@keyframes turn-banner {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  24% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -95%) scale(0.95);
+  }
+}
+
+@keyframes turn-banner-still {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  14%,
+  70% {
+    opacity: 1;
+  }
+}
+
+/* it still says whose turn it is, but it does not move */
+@media (prefers-reduced-motion: reduce) {
+  .grid-wrapper .turn-banner {
+    transform: translate(-50%, -50%);
+    animation-name: turn-banner-still;
+  }
+}

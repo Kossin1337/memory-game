@@ -16,6 +16,12 @@ interface IGrid {
   streak: number;
   effects: EffectsId;
   onFlip: (id: string) => void;
+  /* with more players: the colour of the one whose turn it is */
+  tint?: string;
+  /* and of the one who found a card, by position */
+  owners?: (string | undefined)[];
+  /* shown over the board */
+  children?: React.ReactNode;
 }
 
 const Grid = ({
@@ -25,6 +31,9 @@ const Grid = ({
   streak,
   effects,
   onFlip,
+  tint,
+  owners,
+  children,
 }: IGrid) => {
   const { ref, fit } = useBoardFit(rows, cols);
   const transposed = fit?.transposed ?? false;
@@ -42,6 +51,7 @@ const Grid = ({
     wrong,
     streak,
     finished: matched.length === cards.length,
+    tint,
   });
 
   const style = fit && {
@@ -52,7 +62,11 @@ const Grid = ({
   };
 
   return (
-    <div className={`grid-wrapper effects-${level}`} ref={ref}>
+    <div
+      className={`grid-wrapper effects-${level}`}
+      ref={ref}
+      data-player-color={tint}
+    >
       {style && (
         <div
           className={`card-grid grid-${cols} ${transposed ? "transposed" : ""}`}
@@ -72,6 +86,7 @@ const Grid = ({
               wild={level === "wild"}
               flipped={card.matched || picked.includes(card.id)}
               wrong={wrong.includes(index)}
+              owner={owners?.[index]}
               onFlip={onFlip}
             />
           ))}
@@ -84,6 +99,7 @@ const Grid = ({
           Combo x{streak}
         </span>
       )}
+      {children}
     </div>
   );
 };

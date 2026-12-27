@@ -1,6 +1,6 @@
 import { DeckId, DifficultyId } from "../config";
 import { IGameState } from "../gameReducer";
-import { SHARED_MISMATCH_DELAY_MS } from "../players";
+import { PlayerColorId, SHARED_MISMATCH_DELAY_MS } from "../players";
 
 import { CloseReason, IRoomSeat, RejectReason } from "./protocol";
 import {
@@ -18,6 +18,7 @@ import {
   hostReceive,
   isFromHost,
   seatOf,
+  seedFor,
 } from "./room";
 import { RoomTransport } from "./transport";
 
@@ -63,8 +64,9 @@ export interface IRoomSession {
   subscribe(listener: () => void): () => void;
   flip(card: string): void;
   rename(name: string): void;
-  /* host: deals a game for everybody who is there */
-  start(seed: string): void;
+  /* deals a game for everybody who is there: the host at any time, a guest
+     once a game is over */
+  deal(): void;
   /* host: the board of the next game */
   configure(difficultyId: DifficultyId, deckId: DeckId): void;
   /* guest: asks for the state again, which also shows if the host is there */
@@ -89,6 +91,8 @@ interface IPlayerOptions {
   code: string;
   id: string;
   name: string;
+  /* the colour the player has on this device, theirs if nobody else has it */
+  color?: PlayerColorId;
 }
 
 interface IHostSessionOptions extends IPlayerOptions {
@@ -157,7 +161,7 @@ export const createHostSession = (
     },
     flip: (card) => act({ type: "flip", card }),
     rename: (name) => act({ type: "rename", name }),
-    start: (seed) => act({ type: "start", seed }),
+    deal: () => act({ type: "start", seed: seedFor(state, clock.now()) }),
     configure: (difficultyId, deckId) =>
       act({ type: "configure", difficultyId, deckId }),
     sync() {},
@@ -273,7 +277,7 @@ export const createGuestSession = (
     },
     flip: (card) => send({ type: "flip", card }),
     rename: (name) => send({ type: "rename", name }),
-    start() {},
+    deal: () => send({ type: "again" }),
     configure() {},
     sync() {
       if (end || state.status !== "joined") return;

@@ -4,6 +4,7 @@ import SidebarNavigation from "./sidebar-navigation/SidebarNavigation";
 import Difficulty from "./difficulty/Difficulty";
 import CardDecks from "./decks/CardDecks";
 import Statistics from "./statistics/Statistics";
+import Players, { IPlayers } from "./players/Players";
 import SidebarSection from "./SidebarSection";
 import { MenuIcon } from "./icons/MenuIcon";
 
@@ -28,6 +29,9 @@ interface ISidebar {
   statistics: IStatisticsData;
   onSelectDifficulty: (id: DifficultyId) => void;
   onSelectDeck: (id: DeckId) => void;
+  players: IPlayers;
+  /* a new number closes the drawer */
+  closeSignal: number;
 }
 
 const Sidebar = ({
@@ -36,6 +40,8 @@ const Sidebar = ({
   statistics,
   onSelectDifficulty,
   onSelectDeck,
+  players,
+  closeSignal,
 }: ISidebar) => {
   /* only the compact layout has a button that can open the drawer */
   const [open, setOpen] = useState<boolean>(false);
@@ -85,6 +91,8 @@ const Sidebar = ({
       toggle?.focus();
     };
   }, [open]);
+
+  useEffect(() => setOpen(false), [closeSignal]);
 
   const selectDifficulty = (id: DifficultyId) => {
     setOpen(false);
@@ -139,6 +147,9 @@ const Sidebar = ({
                   selected={difficultyId}
                   onSelect={selectDifficulty}
                 />
+              </SidebarSection>
+              <SidebarSection title="PLAYERS">
+                <Players {...players} />
               </SidebarSection>
               <SidebarSection title="DECKS">
                 <CardDecks selected={deckId} onSelect={selectDeck} />

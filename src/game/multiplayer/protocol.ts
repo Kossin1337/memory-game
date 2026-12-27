@@ -4,8 +4,6 @@ import {
   DeckId,
   DifficultyId,
   deckSupports,
-  getDeck,
-  getDifficulty,
   pairsFor,
 } from "../config";
 import {
@@ -81,10 +79,13 @@ export interface IEnvelope {
 type Intent<T> = IEnvelope & { n: number } & T;
 
 export type GuestMessage =
-  | Intent<{ type: "join"; name: string }>
+  /* color: the one the player would like, they get it when it is free */
+  | Intent<{ type: "join"; name: string; color?: PlayerColorId }>
   | Intent<{ type: "leave" }>
   | Intent<{ type: "flip"; card: string }>
   | Intent<{ type: "rename"; name: string }>
+  /* once a game is over anybody may ask for the next one */
+  | Intent<{ type: "again" }>
   /* asks for the state again */
   | Intent<{ type: "sync" }>;
 
@@ -300,12 +301,20 @@ export const parseMessage = (value: unknown): RoomMessage | null => {
   const { n } = value;
   if (!isCount(n)) return null;
   switch (type) {
-    case "join":
+    case "join": {
+      const { name, color } = value;
+      if (!isRawName(name)) return null;
+      if (color === undefined) return { ...envelope, type, n, name };
+      return isPlayerColor(color)
+        ? { ...envelope, type, n, name, color }
+        : null;
+    }
     case "rename":
       return isRawName(value.name)
         ? { ...envelope, type, n, name: value.name }
         : null;
     case "leave":
+    case "again":
     case "sync":
       return { ...envelope, type, n };
     case "flip":
@@ -316,9 +325,3 @@ export const parseMessage = (value: unknown): RoomMessage | null => {
       return null;
   }
 };
-
-/* the number of cards on the board of a snapshot */
-export const cardCount = ({ difficultyId }: IRoomSnapshot): number =>
-  pairsFor(getDifficulty(difficultyId)) * 2;
-
-export const deckImages = ({ deckId }: IRoomSnapshot) => getDeck(deckId).images;

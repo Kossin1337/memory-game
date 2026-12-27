@@ -9,6 +9,8 @@ interface IGameFinished {
   isOpen: boolean;
   onClose: () => void;
   onNewGame: () => void;
+  /* the ranking of a game with more than one player, in place of the title */
+  ranking?: React.ReactNode;
 }
 
 const GameFinished = ({
@@ -17,11 +19,16 @@ const GameFinished = ({
   isOpen,
   onClose,
   onNewGame,
+  ranking,
 }: IGameFinished) => {
   return (
-    <ModalTemplate label="You won" isOpen={isOpen} onClose={onClose}>
+    <ModalTemplate
+      label={ranking ? "Game over" : "You won"}
+      isOpen={isOpen}
+      onClose={onClose}
+    >
       <div className="game-finished">
-        <h2 className="title">CONGRATULATIONS YOU WON</h2>
+        {ranking ?? <h2 className="title">CONGRATULATIONS YOU WON</h2>}
         <div className="results">
           <span className="result">Turns: {turns}</span>
           <span className="result">Time: {time}</span>

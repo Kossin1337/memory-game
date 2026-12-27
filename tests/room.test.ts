@@ -167,10 +167,12 @@ describe("parseMessage", () => {
 
     const messages: RoomMessage[] = [
       { ...head, type: "join", n: 1, name: "Gus" },
+      { ...head, type: "join", n: 1, name: "Gus", color: "teal" },
       { ...head, type: "rename", n: 2, name: "Gustav" },
       { ...head, type: "flip", n: 3, card: "11" },
       { ...head, type: "leave", n: 4 },
       { ...head, type: "sync", n: 5 },
+      { ...head, type: "again", n: 6 },
       { ...head, from: HOST, type: "reject", to: ids[1], reason: "full" },
       { ...head, from: HOST, type: "closed", reason: "host-left" },
       stateMessage(host()),
@@ -214,6 +216,7 @@ describe("parseMessage", () => {
       { ...head, type: "sync", n: Infinity },
       { ...head, type: "join", n: 1 },
       { ...head, type: "join", n: 1, name: 7 },
+      { ...head, type: "join", n: 1, name: "Gus", color: "gold" },
       { ...head, type: "join", n: 1, name: "x".repeat(500) },
       { ...head, type: "flip", n: 1 },
       { ...head, type: "flip", n: 1, card: 3 },
@@ -330,6 +333,36 @@ describe("a room", () => {
       expect(guest.status).toBe("joined");
       expect(guest.snapshot).toEqual(snapshotOf(room.host));
     });
+  });
+
+  it("gives a player the colour they have at home, unless it is taken", () => {
+    const room = table();
+    const wish = (name: string, color: "blue" | "teal") => {
+      room.guests.push(
+        createGuest({ code: CODE, id: ids[room.guests.length], name, color })
+      );
+      room.send(room.guests.length - 1, { type: "join" });
+    };
+    wish("Gus", "teal");
+    /* the host is blue, and teal has just been given away */
+    wish("Ivy", "blue");
+    wish("Jo", "teal");
+    expect(room.host.seats.map(({ color }) => color)).toEqual([
+      "blue",
+      "teal",
+      "orange",
+      "green",
+    ]);
+
+    const own = createHost({
+      code: CODE,
+      id: HOST,
+      name: "Hana",
+      color: "pink",
+      difficultyId: "easy",
+      deckId: "ghosts",
+    });
+    expect(own.seats[0].color).toBe("pink");
   });
 
   it("tells two players with the same name apart", () => {
@@ -500,6 +533,34 @@ describe("a room", () => {
     expect(room.host.game!.gameId).toBe(2);
     expect(room.host.game!.scores).toEqual([0, 0, 0]);
     expect(gameOf(room.guests[1].snapshot)).toEqual(room.host.game);
+  });
+
+  it("deals again for a guest that asks, but only once the game is over", () => {
+    const room = table(["Gus", "Ivy"]);
+    expect(room.send(0, { type: "again" })).toEqual([]);
+    room.act({ type: "start", seed: "seed" });
+    expect(room.send(0, { type: "again" })).toEqual([]);
+    expect(room.host.game!.gameId).toBe(1);
+
+    for (const [a, b] of pairsOf(room.host.game!)) {
+      room.act({ type: "flip", card: a });
+      room.act({ type: "flip", card: b });
+    }
+    expect(room.host.game!.finishedAt).not.toBeNull();
+
+    room.now = 5000;
+    room.send(1, { type: "again" });
+    expect(room.host.game).toMatchObject({
+      gameId: 2,
+      seed: "BKFX-2-3uw",
+      finishedAt: null,
+    });
+    room.guests.forEach((guest) =>
+      expect(gameOf(guest.snapshot)).toEqual(room.host.game)
+    );
+    /* the second guest pressed the button too: one new game, not two */
+    expect(room.send(0, { type: "again" })).toEqual([]);
+    expect(room.host.game!.gameId).toBe(2);
   });
 
   it("skips the seat of a player who leaves a running game", () => {
@@ -887,7 +948,7 @@ describe("rooms on a transport", () => {
       session.subscribe(count);
       return count;
     });
-    hosting.start("three-boards");
+    hosting.deal();
     changes.forEach((count) => expect(count).toHaveBeenCalledTimes(1));
 
     const game = () => hosting.getView().game!;
@@ -978,7 +1039,7 @@ describe("rooms on a transport", () => {
 
   it("ends for the guests when the host closes the room", () => {
     const { hosting, joined } = sessions(["Gus", "Ivy"]);
-    hosting.start("seed");
+    hosting.deal();
     hosting.leave();
 
     expect(hosting.getView()).toMatchObject({
@@ -994,13 +1055,13 @@ describe("rooms on a transport", () => {
     );
     /* nothing happens after the end */
     joined[0].flip("0");
-    hosting.start("again");
+    hosting.deal();
     expect(hosting.getView().status).toBe("ended");
   });
 
   it("goes on without a guest that leaves", () => {
     const { hosting, joined } = sessions(["Gus", "Ivy"]);
-    hosting.start("seed");
+    hosting.deal();
     joined[0].leave();
 
     expect(joined[0].getView()).toMatchObject({
@@ -1098,7 +1159,7 @@ describe("rooms between tabs", () => {
     });
 
     await vi.waitFor(() => expect(guest.getView().status).toBe("lobby"));
-    hosting.start("tabs");
+    hosting.deal();
     await vi.waitFor(() => expect(guest.getView().status).toBe("playing"));
     expect(guest.getView().game).toEqual(hosting.getView().game);
 

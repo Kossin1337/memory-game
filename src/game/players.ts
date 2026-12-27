@@ -117,6 +117,37 @@ export const parsePlayerPreferences = (value: unknown): IPlayerPreferences => {
   return { playerCount, players };
 };
 
+/* the next colour of the palette that nobody else at the table has */
+export const nextPlayerColor = (
+  { playerCount, players }: IPlayerPreferences,
+  seat: number
+): PlayerColorId => {
+  const taken = players
+    .slice(0, playerCount)
+    .filter((_, i) => i !== seat)
+    .map(({ color }) => color);
+  const from = PLAYER_COLORS.indexOf(players[seat].color);
+  for (let step = 1; step < PLAYER_COLORS.length; step++) {
+    const color = PLAYER_COLORS[(from + step) % PLAYER_COLORS.length];
+    if (!taken.includes(color)) return color;
+  }
+  return players[seat].color;
+};
+
+/* a seat that is not playing may hold the colour: the two swap */
+export const withPlayerColor = (
+  players: IPlayerSetup[],
+  seat: number,
+  color: PlayerColorId
+): IPlayerSetup[] =>
+  players.map((player, i) =>
+    i === seat
+      ? { ...player, color }
+      : player.color === color
+        ? { ...player, color: players[seat].color }
+        : player
+  );
+
 /* the players of a game on this device, in turn order */
 export const playersFor = ({
   playerCount,

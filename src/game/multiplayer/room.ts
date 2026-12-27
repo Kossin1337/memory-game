@@ -12,6 +12,7 @@ import {
   IPlayer,
   MAX_PLAYERS,
   PLAYER_NAME_LENGTH,
+  PlayerColorId,
   cleanPlayerName,
   freeColor,
   uniqueName,
@@ -79,6 +80,8 @@ interface IHostOptions {
   code: string;
   id: string;
   name: string;
+  /* the colour the player has on this device */
+  color?: PlayerColorId;
   difficultyId: DifficultyId;
   deckId: DeckId;
 }
@@ -87,6 +90,7 @@ export const createHost = ({
   code,
   id,
   name,
+  color,
   difficultyId,
   deckId,
 }: IHostOptions): IHostState => ({
@@ -97,7 +101,7 @@ export const createHost = ({
     {
       id,
       name: cleanPlayerName(name, 0),
-      color: freeColor([]),
+      color: color ?? freeColor([]),
       connected: true,
     },
   ],
@@ -198,6 +202,32 @@ const flip = (state: IHostState, seat: number, card: string, now: number) => {
   return game === state.game ? same(state) : changed({ ...state, game });
 };
 
+/* a new game for everybody who is connected */
+const deal = (state: IHostState, seed: string): IStep<IHostState> => {
+  /* whoever has left does not get a seat in the new game */
+  const seats = state.seats.filter(({ connected }) => connected);
+  if (seats.length < 2 || !seed) return same(state);
+
+  const cards = createCards(
+    getDeck(state.deckId).images,
+    pairsFor(getDifficulty(state.difficultyId)),
+    seededRandom(seed)
+  );
+  const game = gameReducer(state.game ?? initialGameState, {
+    type: "start",
+    difficultyId: state.difficultyId,
+    deckId: state.deckId,
+    cards,
+    seed,
+    players: playersOf(seats),
+  });
+  return changed({ ...state, phase: "playing", seats, game });
+};
+
+/* the same board for nobody twice: the room, the round and the time */
+export const seedFor = (state: IHostState, now: number): string =>
+  `${state.code}-${(state.game?.gameId ?? 0) + 1}-${now.toString(36)}`;
+
 /* what the host does itself */
 export const hostAct = (
   state: IHostState,
@@ -208,26 +238,8 @@ export const hostAct = (
   const seat = state.seats.findIndex(({ id }) => id === state.hostId);
 
   switch (action.type) {
-    case "start": {
-      /* whoever has left does not get a seat in the new game */
-      const seats = state.seats.filter(({ connected }) => connected);
-      if (seats.length < 2 || !action.seed) return same(state);
-
-      const cards = createCards(
-        getDeck(state.deckId).images,
-        pairsFor(getDifficulty(state.difficultyId)),
-        seededRandom(action.seed)
-      );
-      const game = gameReducer(state.game ?? initialGameState, {
-        type: "start",
-        difficultyId: state.difficultyId,
-        deckId: state.deckId,
-        cards,
-        seed: action.seed,
-        players: playersOf(seats),
-      });
-      return changed({ ...state, phase: "playing", seats, game });
-    }
+    case "start":
+      return deal(state, action.seed);
 
     case "flip":
       return flip(state, seat, action.card, now);
@@ -300,6 +312,8 @@ const handle = (
     if (state.seats.length >= MAX_PLAYERS) return reject("full");
 
     const taken = state.seats.map(({ name }) => name);
+    const colors = state.seats.map(({ color }) => color);
+    const wanted = message.color;
     return changed({
       ...state,
       seats: [
@@ -310,7 +324,8 @@ const handle = (
             cleanPlayerName(message.name, state.seats.length),
             taken
           ),
-          color: freeColor(state.seats.map(({ color }) => color)),
+          color:
+            wanted && !colors.includes(wanted) ? wanted : freeColor(colors),
           connected: true,
         },
       ],
@@ -341,6 +356,11 @@ const handle = (
       const next = rename(state, seat, message.name);
       return next === state ? same(state) : changed(next);
     }
+
+    case "again":
+      return state.game?.finishedAt != null && state.seats[seat].connected
+        ? deal(state, seedFor(state, now))
+        : same(state);
 
     case "sync":
       return { state, send: [stateMessage(state)] };
@@ -378,6 +398,7 @@ export interface IGuestState {
   status: GuestStatus;
   /* why the guest is not in the room (any more) */
   reason: RejectReason | CloseReason | "removed" | null;
+  color?: PlayerColorId;
   /* of the snapshot, older ones are ignored */
   seq: number;
   snapshot: IRoomSnapshot | null;
@@ -390,12 +411,15 @@ export type GuestIntent =
   | { type: "leave" }
   | { type: "flip"; card: string }
   | { type: "rename"; name: string }
+  | { type: "again" }
   | { type: "sync" };
 
 interface IGuestOptions {
   code: string;
   id: string;
   name: string;
+  /* the colour the player would like to have */
+  color?: PlayerColorId;
   /* the first intent gets the next number: start from the clock after a reload */
   n?: number;
 }
@@ -404,12 +428,14 @@ export const createGuest = ({
   code,
   id,
   name,
+  color,
   n = 0,
 }: IGuestOptions): IGuestState => ({
   code,
   id,
   /* as it was typed: the host cleans it and knows which seat it is for */
   name: name.slice(0, PLAYER_NAME_LENGTH * 4),
+  color,
   status: "joining",
   reason: null,
   seq: 0,
@@ -457,7 +483,7 @@ export const guestSend = (
   };
   const message: GuestMessage =
     intent.type === "join"
-      ? { ...head, type: "join", name: next.name }
+      ? { ...head, type: "join", name: next.name, color: state.color }
       : intent.type === "rename"
         ? { ...head, type: "rename", name: next.name }
         : intent.type === "flip"
