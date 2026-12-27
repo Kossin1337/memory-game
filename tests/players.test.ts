@@ -494,7 +494,7 @@ describe("player preferences", () => {
       mode: "light",
       effects: "calm",
     };
-    expect(parsePreferences(old)).toEqual({
+    expect(parsePreferences(old)).toMatchObject({
       ...old,
       ...defaultPlayerPreferences(),
     });

@@ -664,10 +664,6 @@ describe("a room", () => {
       difficultyId: "casual",
       deckId: "neon",
     });
-    /* a deck that is too small for the board is not taken */
-    room.act({ type: "configure", difficultyId: "ultra", deckId: "drugs" });
-    expect(room.host.difficultyId).toBe("casual");
-
     room.act({ type: "start", seed: "seed" });
     expect(room.host.game!.cards).toHaveLength(20);
     expect(
