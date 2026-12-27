@@ -39,12 +39,14 @@
         opacity: 0.8;
       }
 
-      &:hover {
-        .action-title {
-          opacity: 1;
-        }
-        svg {
-          opacity: 1;
+      @media (hover: hover) {
+        &:hover {
+          .action-title {
+            opacity: 1;
+          }
+          svg {
+            opacity: 1;
+          }
         }
       }
     }
