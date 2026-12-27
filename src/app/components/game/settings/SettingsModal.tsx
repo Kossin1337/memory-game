@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { THEMES, ThemeId } from "../../../../game/config";
+import { MODES, THEMES, ThemeId } from "../../../../game/config";
+import { IPreferences } from "../../../../game/preferences";
 import ModalTemplate from "../../modal/ModalTemplate";
 
 import "./SettingsModal.scss";
@@ -8,16 +9,23 @@ import "./SettingsModal.scss";
 interface ISettingsModal {
   isOpen: boolean;
   onClose: () => void;
-  theme: ThemeId;
-  onSelectTheme: (theme: ThemeId) => void;
+  settings: IPreferences;
+  onChangeSettings: (settings: Partial<IPreferences>) => void;
   onResetStatistics: () => void;
 }
+
+const isNeon = (id: ThemeId) => id.startsWith("neon-");
+
+const THEME_GROUPS = [
+  { title: "Classic", themes: THEMES.filter((id) => !isNeon(id)) },
+  { title: "Neon", themes: THEMES.filter(isNeon) },
+];
 
 const SettingsModal = ({
   isOpen,
   onClose,
-  theme,
-  onSelectTheme,
+  settings,
+  onChangeSettings,
   onResetStatistics,
 }: ISettingsModal) => {
   /* resetting can't be undone, so it takes a second click */
@@ -40,22 +48,63 @@ const SettingsModal = ({
     <ModalTemplate label="Settings" isOpen={isOpen} onClose={onClose}>
       <div className="settings">
         <h2 className="settings-header">Settings</h2>
-        <div className="theme-wrapper">
-          <div className="themes-header">Change Theme</div>
-          <div className="theme-selection">
-            {THEMES.map((id) => (
+
+        <div className="setting">
+          <div className="setting-title">Mode</div>
+          <div className="mode-selection">
+            {MODES.map((id) => (
               <button
                 type="button"
                 key={id}
-                className={`theme unstyled-button ${id}`}
-                aria-pressed={id === theme}
-                onClick={() => onSelectTheme(id)}
+                className={`mode unstyled-button ${id}`}
+                aria-pressed={id === settings.mode}
+                onClick={() => onChangeSettings({ mode: id })}
               >
-                <span className="theme-title">{id}</span>
+                {id}
               </button>
             ))}
           </div>
         </div>
+
+        <div className="setting theme-wrapper">
+          <div className="setting-title themes-header">Theme</div>
+          {THEME_GROUPS.map(({ title, themes }) => (
+            <div
+              className="theme-selection"
+              role="group"
+              aria-label={`${title} themes`}
+              key={title}
+            >
+              <span className="theme-group">{title}</span>
+              {themes.map((id) => (
+                <button
+                  type="button"
+                  key={id}
+                  className={`theme unstyled-button ${id}`}
+                  aria-pressed={id === settings.theme}
+                  onClick={() => onChangeSettings({ theme: id })}
+                >
+                  <span className="swatch" aria-hidden="true" />
+                  <span className="theme-title">{id.replace("neon-", "")}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <div className="setting">
+          <button
+            type="button"
+            className="effects-toggle unstyled-button"
+            role="switch"
+            aria-checked={settings.effects}
+            onClick={() => onChangeSettings({ effects: !settings.effects })}
+          >
+            <span>Lightning</span>
+            <span className="state">{settings.effects ? "On" : "Off"}</span>
+          </button>
+        </div>
+
         <button
           type="button"
           className="reset-stats unstyled-button"

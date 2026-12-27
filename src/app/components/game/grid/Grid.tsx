@@ -5,18 +5,29 @@ import { ICard } from "../../../../game/deck";
 
 import Card from "./Card";
 import { moveFocus } from "./arrowKeys";
+import { useBoardEffects } from "./useBoardEffects";
 import { useBoardFit } from "./useBoardFit";
 
 interface IGrid {
   difficulty: Difficulty;
   cards: ICard[];
   picked: string[];
+  effects: boolean;
   onFlip: (id: string) => void;
 }
 
-const Grid = ({ difficulty: { rows, cols }, cards, picked, onFlip }: IGrid) => {
+const Grid = ({
+  difficulty: { rows, cols },
+  cards,
+  picked,
+  effects,
+  onFlip,
+}: IGrid) => {
   const { ref, fit } = useBoardFit(rows, cols);
   const transposed = fit?.transposed ?? false;
+
+  const matched = cards.flatMap((card, index) => (card.matched ? index : []));
+  const canvas = useBoardEffects(ref, effects && fit !== null, matched);
 
   const style = fit && {
     "--rows": transposed ? cols : rows,
@@ -45,6 +56,8 @@ const Grid = ({ difficulty: { rows, cols }, cards, picked, onFlip }: IGrid) => {
           ))}
         </div>
       )}
+      {/* lightning, see useBoardEffects */}
+      <canvas ref={canvas} className="board-effects" aria-hidden="true" />
     </div>
   );
 };

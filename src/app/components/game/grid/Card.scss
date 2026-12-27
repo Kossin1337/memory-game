@@ -5,6 +5,32 @@
   border-radius: min(10px, 14%);
   perspective: 800px;
 
+  /* turned to the cursor by grid/useBoardEffects, apart from the flip */
+  .card-tilt {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+
+    /* the cursor's light on the card */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: min(10px, 14%);
+      background: radial-gradient(
+        circle at var(--glare-x, 50%) var(--glare-y, 50%),
+        rgba(var(--accent-rgb), 0.5),
+        rgba(var(--accent-rgb), 0.12) 45%,
+        transparent 75%
+      );
+      opacity: var(--glare, 0);
+      transform: translateZ(1px);
+      pointer-events: none;
+    }
+  }
+
   .card-inner {
     position: relative;
     display: block;
@@ -20,7 +46,7 @@
     width: 100%;
     height: 100%;
     display: block;
-    border: 2px solid #fefefe;
+    border: 2px solid var(--card-border);
     border-radius: min(10px, 14%);
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
@@ -33,7 +59,7 @@
   }
 
   .back {
-    opacity: 0.25;
+    opacity: var(--card-back-opacity);
   }
 
   .front {
@@ -42,12 +68,12 @@
 
   @media (hover: hover) {
     &:hover .back {
-      opacity: 0.4;
+      opacity: var(--card-back-hover);
     }
   }
 
   &:active .back {
-    opacity: 0.4;
+    opacity: var(--card-back-hover);
   }
 
   &.flipped {

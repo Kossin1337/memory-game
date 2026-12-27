@@ -36,6 +36,19 @@ const DIFFICULTIES = {
   ultra: [6, 7],
 };
 
+const THEMES = [
+  "green",
+  "yellow",
+  "purple",
+  "blue",
+  "magenta",
+  "red",
+  "neon-pink",
+  "neon-cyan",
+  "neon-lime",
+  "neon-orange",
+];
+
 const MIN_CARD = 32; /* below this a card can't be hit: failure */
 const TOUCH = 44;
 const MAX_CARD = 260;
@@ -107,8 +120,7 @@ const reporter = (deviceName, scenario) => {
 const isCompact = (page) =>
   page.evaluate((q) => matchMedia(q).matches, COMPACT_QUERY);
 
-const press = (ctx, locator) =>
-  ctx.touch ? locator.tap() : locator.click();
+const press = (ctx, locator) => (ctx.touch ? locator.tap() : locator.click());
 
 /* waits until an element stops moving (modals and the drawer animate) */
 const settle = async (page, selector) => {
@@ -192,6 +204,11 @@ const turns = async (page) =>
   Number(await page.locator(".turn-number").textContent());
 
 const card = (page, i) => page.locator(".card").nth(i);
+
+const centre = async (locator) => {
+  const { x, y, width, height } = await locator.boundingBox();
+  return [x + width / 2, y + height / 2];
+};
 
 /* ---------- geometry ---------- */
 
@@ -452,7 +469,9 @@ const checkModal = async (ctx, name, content) => {
       return !!hit && (el === hit || el.contains(hit));
     });
     if (!ok)
-      unreachable.push(await control.evaluate((el) => el.outerHTML.slice(0, 60)));
+      unreachable.push(
+        await control.evaluate((el) => el.outerHTML.slice(0, 60))
+      );
   }
   ctx.check(
     unreachable.length === 0,
@@ -729,7 +748,11 @@ const scenarios = {
     }
     ctx.check(reached, "Tab reaches the cards");
     if (compact)
-      ctx.check(!strayed, "closed drawer is not focusable", `focused ${strayed}`);
+      ctx.check(
+        !strayed,
+        "closed drawer is not focusable",
+        `focused ${strayed}`
+      );
     if (reached) {
       const outline = await page.evaluate(
         () => getComputedStyle(document.activeElement).outlineStyle
@@ -821,6 +844,201 @@ const scenarios = {
     await shot(ctx, "safearea");
   },
 
+  /* every theme in both modes: readable, and the choice is applied at once */
+  async themes(ctx) {
+    const { page } = ctx;
+    await load(page);
+
+    const themes = await page.evaluate((ids) => {
+      const root = document.documentElement;
+      const channels = (color) => {
+        const probe = document.createElement("i");
+        probe.style.color = color;
+        document.body.append(probe);
+        const rgb = getComputedStyle(probe)
+          .color.match(/[\d.]+/g)
+          .map(Number);
+        probe.remove();
+        return rgb;
+      };
+      const luminance = (color) => {
+        const [r, g, b] = channels(color).map((v) => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const before = { ...root.dataset };
+
+      const out = [];
+      for (const mode of ["dark", "light"]) {
+        for (const theme of ids) {
+          root.dataset.mode = mode;
+          root.dataset.theme = theme;
+          const style = getComputedStyle(root);
+          const text = luminance(style.getPropertyValue("--main-yellow"));
+          const ratios = ["--main-bg", "--panel-bg"].map((name) => {
+            const back = luminance(style.getPropertyValue(name));
+            return (
+              (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05)
+            );
+          });
+          out.push({ mode, theme, ratio: Math.min(...ratios) });
+        }
+      }
+      root.dataset.mode = before.mode || "";
+      root.dataset.theme = before.theme || "";
+      if (!before.mode) delete root.dataset.mode;
+      return out;
+    }, THEMES);
+    ctx.check(themes.length >= 18, "every theme has a dark and a light mode");
+    for (const { mode, theme, ratio } of themes) {
+      ctx.check(
+        ratio >= 4.5,
+        `${theme} is readable in ${mode} mode`,
+        `contrast ${ratio.toFixed(2)}`
+      );
+    }
+
+    await press(ctx, page.locator(".settings-button"));
+    await press(ctx, page.locator(".mode.light"));
+    await press(ctx, page.locator(".theme.neon-cyan"));
+    const applied = await page.evaluate(() => ({
+      ...document.documentElement.dataset,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      bar: document.querySelector('meta[name="theme-color"]').content,
+      background: getComputedStyle(document.body).backgroundColor,
+    }));
+    ctx.check(
+      applied.mode === "light" && applied.theme === "neon-cyan",
+      "mode and theme are applied at once",
+      JSON.stringify(applied)
+    );
+    ctx.check(applied.scheme === "light", "light mode tells the browser");
+    ctx.check(
+      applied.bar.toLowerCase() === "#f4f3fa",
+      "browser bar follows the page",
+      applied.bar
+    );
+    await checkModal(ctx, "settings-light", ".settings");
+    await shot(ctx, "settings-light");
+    await closeModal(ctx);
+    await shot(ctx, "light-neon");
+
+    /* no flash of the dark page on the way back in */
+    await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+    const early = await page.evaluate(() => ({
+      ...document.documentElement.dataset,
+    }));
+    ctx.check(
+      early.mode === "light" && early.theme === "neon-cyan",
+      "saved mode and theme are set before the first paint",
+      JSON.stringify(early)
+    );
+  },
+
+  /* lightning and tilting cards: for a mouse only, and never in the way */
+  async effects(ctx) {
+    const { page } = ctx;
+    await loadDifficulty(page, "casual");
+
+    const state = () =>
+      page.evaluate(() => {
+        const canvas = document.querySelector(".board-effects");
+        const pixels = canvas
+          .getContext("2d")
+          .getImageData(0, 0, canvas.width, canvas.height).data;
+        let drawn = 0;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 40) drawn++;
+        return {
+          drawn,
+          tilted: [...document.querySelectorAll(".card-tilt")].filter(
+            (el) => el.style.transform
+          ).length,
+          events: getComputedStyle(canvas).pointerEvents,
+        };
+      });
+
+    ctx.check((await state()).events === "none", "effects never take a click");
+    await checkNoPageOverflow(ctx, "effects canvas");
+
+    const target = card(page, 7);
+    const box = await target.boundingBox();
+    const at = [box.x + box.width * 0.7, box.y + box.height * 0.3];
+
+    if (ctx.touch) {
+      await page.touchscreen.tap(...at);
+      await page.waitForTimeout(250);
+      const after = await state();
+      ctx.check(after.tilted === 0, "a tap does not leave cards tilted");
+      ctx.check(
+        await target.evaluate((el) => el.classList.contains("flipped")),
+        "a tap still turns the card"
+      );
+      return;
+    }
+
+    await page.mouse.move(...at, { steps: 6 });
+    await page.waitForTimeout(350);
+    const near = await state();
+    ctx.check(near.tilted >= 3, "cards near the cursor tilt", `${near.tilted}`);
+    ctx.check(near.drawn > 50, "lightning is drawn", `${near.drawn} pixels`);
+    await shot(ctx, "effects");
+
+    await page.mouse.click(...at);
+    ctx.check(
+      await target.evaluate((el) => el.classList.contains("flipped")),
+      "a tilted card still turns on click"
+    );
+
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(900);
+    const away = await state();
+    ctx.check(
+      away.tilted === 0 && away.drawn === 0,
+      "board is flat and clear once the cursor has left",
+      JSON.stringify(away)
+    );
+
+    /* a pair is struck when it is matched, wherever the cursor is */
+    /* card 7 is already face up, its twin completes the pair */
+    const twin = (await pairs(page))
+      .find((pair) => pair.includes(7))
+      .find((i) => i !== 7);
+    await page.mouse.click(...(await centre(card(page, twin))));
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(330);
+    ctx.check((await state()).drawn > 50, "a matched pair is struck");
+
+    /* and all of it can be turned off */
+    await press(ctx, page.locator(".settings-button"));
+    await press(ctx, page.locator(".effects-toggle"));
+    await closeModal(ctx);
+    await page.waitForTimeout(700);
+    await page.mouse.move(...at, { steps: 6 });
+    await page.waitForTimeout(300);
+    const off = await state();
+    ctx.check(
+      off.tilted === 0 && off.drawn === 0,
+      "nothing moves with the effects off",
+      JSON.stringify(off)
+    );
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await press(ctx, page.locator(".settings-button"));
+    await press(ctx, page.locator(".effects-toggle"));
+    await closeModal(ctx);
+    await page.mouse.move(2, 2);
+    await page.mouse.move(...at, { steps: 6 });
+    await page.waitForTimeout(300);
+    const reduced = await state();
+    ctx.check(
+      reduced.tilted === 0 && reduced.drawn === 0,
+      "nothing moves when the device asks for less motion",
+      JSON.stringify(reduced)
+    );
+  },
+
   async persistence(ctx) {
     const { page } = ctx;
     await load(page);
@@ -885,9 +1103,7 @@ const pwa = async (browser) => {
       );
     const icons = [
       ...manifest.icons.map((icon) => icon.src),
-      await page
-        .locator('link[rel="apple-touch-icon"]')
-        .getAttribute("href"),
+      await page.locator('link[rel="apple-touch-icon"]').getAttribute("href"),
     ];
     for (const src of icons) {
       const icon = await page.request.get(new URL(src, BASE_URL).href);

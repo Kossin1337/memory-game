@@ -4,6 +4,7 @@ import {
   DECKS,
   DIFFICULTIES,
   deckSupports,
+  getDeck,
   getDifficulty,
   pairsFor,
 } from "../src/game/config";
@@ -51,9 +52,10 @@ describe("deck", () => {
   });
 
   it("refuses a deck that is too small", () => {
-    expect(() => createCards(DECKS[1].images, 10)).toThrow();
-    expect(deckSupports(DECKS[1], getDifficulty("easy"))).toBe(true);
-    expect(deckSupports(DECKS[1], getDifficulty("casual"))).toBe(false);
+    const small = getDeck("drugs");
+    expect(() => createCards(small.images, 10)).toThrow();
+    expect(deckSupports(small, getDifficulty("easy"))).toBe(true);
+    expect(deckSupports(small, getDifficulty("casual"))).toBe(false);
   });
 
   it("shuffles without touching the input", () => {

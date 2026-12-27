@@ -44,6 +44,17 @@ $compact: "(max-width: 899px), (max-height: 499px)";
     gap: var(--gap);
   }
 
+  /* lightning is drawn here, over the cards and a little around them */
+  .board-effects {
+    position: absolute;
+    z-index: 2;
+    top: -12px;
+    left: -12px;
+    width: calc(100% + 24px);
+    height: calc(100% + 24px);
+    pointer-events: none;
+  }
+
   .card-grid.transposed {
     grid-auto-flow: column;
   }

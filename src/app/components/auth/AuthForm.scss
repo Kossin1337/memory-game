@@ -37,9 +37,8 @@
       /* below 16px iOS zooms into the focused field */
       font-family: "Kanit", sans-serif;
       font-size: max(16px, 1rem);
-      color: #fff;
-      color-scheme: dark;
-      background-color: rgba(10, 10, 10, 0.5);
+      color: var(--text-strong);
+      background-color: var(--inset-bg);
       border: 2px solid rgba(var(--accent-rgb), 0.35);
       border-radius: 10px;
       scroll-margin: 0.75rem;

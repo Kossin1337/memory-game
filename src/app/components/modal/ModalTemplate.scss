@@ -15,7 +15,7 @@
     max(var(--gutter), env(safe-area-inset-right, 0px))
     max(var(--gutter), env(safe-area-inset-bottom, 0px))
     max(var(--gutter), env(safe-area-inset-left, 0px));
-  background-color: rgba(20, 20, 20, 0.6);
+  background-color: var(--overlay);
   overscroll-behavior: contain;
   touch-action: none;
 
@@ -28,7 +28,7 @@
     max-height: 100%;
     overflow: hidden;
 
-    background-color: #181818;
+    background-color: var(--panel-bg);
     border-radius: 20px;
     outline: none;
     box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.5);
@@ -53,7 +53,7 @@
       justify-content: center;
       align-items: center;
       border-radius: 50%;
-      background-color: #181818;
+      background-color: var(--panel-bg);
       color: var(--main-yellow);
       font-size: 1.5rem;
       opacity: 0.85;

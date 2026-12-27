@@ -16,7 +16,7 @@ interface ICardProps {
   onFlip: (id: string) => void;
 }
 
-/* "/images/zippo-1.png" -> "zippo 1" */
+/* "/images/zippo-1.webp" -> "zippo 1" */
 const cardName = (src: string) =>
   src.slice(src.lastIndexOf("/") + 1, src.lastIndexOf(".")).replace("-", " ");
 
@@ -38,25 +38,27 @@ const Card = ({ card, position, delay, flipped, onFlip }: ICardProps) => {
       initial="hidden"
       animate="display"
     >
-      <span className="card-inner">
-        <Image
-          className="back"
-          width={200}
-          height={200}
-          src={CARD_BACK}
-          alt=""
-          priority
-          draggable={false}
-        />
-        <Image
-          className="front"
-          width={200}
-          height={200}
-          src={card.src}
-          alt=""
-          priority
-          draggable={false}
-        />
+      <span className="card-tilt">
+        <span className="card-inner">
+          <Image
+            className="back"
+            width={200}
+            height={200}
+            src={CARD_BACK}
+            alt=""
+            priority
+            draggable={false}
+          />
+          <Image
+            className="front"
+            width={200}
+            height={200}
+            src={card.src}
+            alt=""
+            priority
+            draggable={false}
+          />
+        </span>
       </span>
     </motion.button>
   );

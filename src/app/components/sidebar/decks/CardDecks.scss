@@ -51,6 +51,6 @@
 }
 
 .decks-wrapper .decks button.deck .image {
-  background: #101010;
+  background: var(--panel-bg-deep);
   object-fit: cover;
 }

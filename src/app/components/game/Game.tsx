@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
-import { ThemeId, getDifficulty } from "../../../game/config";
+import { getDifficulty } from "../../../game/config";
+import { IPreferences } from "../../../game/preferences";
 import { formatTime } from "../../../game/statistics";
 import { useMemoryGame } from "../../../hooks/useMemoryGame";
 
@@ -13,16 +14,16 @@ import "./Game.scss";
 
 interface IGame {
   game: ReturnType<typeof useMemoryGame>;
-  theme: ThemeId;
-  onSelectTheme: (theme: ThemeId) => void;
+  settings: IPreferences;
+  onChangeSettings: (settings: Partial<IPreferences>) => void;
   onResetStatistics: () => void;
   onNewGame: () => void;
 }
 
 const Game = ({
   game,
-  theme,
-  onSelectTheme,
+  settings,
+  onChangeSettings,
   onResetStatistics,
   onNewGame,
 }: IGame) => {
@@ -41,8 +42,8 @@ const Game = ({
         />
       )}
       <GameNavigation
-        theme={theme}
-        onSelectTheme={onSelectTheme}
+        settings={settings}
+        onChangeSettings={onChangeSettings}
         onResetStatistics={onResetStatistics}
       />
       <Grid
@@ -50,6 +51,7 @@ const Game = ({
         difficulty={getDifficulty(game.difficultyId)}
         cards={cards}
         picked={picked}
+        effects={settings.effects}
         onFlip={flip}
       />
       <div className="game-information">

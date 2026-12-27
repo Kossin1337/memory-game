@@ -1,22 +1,5 @@
 @use "sass:map";
-
-$themes: (
-  yellow: (main: #ffc40a, sub: #f8de7e, rgb: "255, 196, 10", from: #fffb00, to: #ffa600),
-  green: (main: #4ade80, sub: #bbf7d0, rgb: "74, 222, 128", from: #bef264, to: #22c55e),
-  purple: (main: #b794f6, sub: #e0d0ff, rgb: "183, 148, 246", from: #d8b4fe, to: #8b5cf6),
-  blue: (main: #8ab9f1, sub: #cfe2fb, rgb: "138, 185, 241", from: #a5e8ff, to: #689bf1),
-  magenta: (main: #f472d0, sub: #fbcfe8, rgb: "244, 114, 208", from: #ff9ee5, to: #e11dba),
-);
-
-@mixin theme($name) {
-  $theme: map.get($themes, $name);
-
-  --main-yellow: #{map.get($theme, main)};
-  --sub-yellow: #{map.get($theme, sub)};
-  --accent-rgb: #{map.get($theme, rgb)};
-  --gradient-from: #{map.get($theme, from)};
-  --gradient-to: #{map.get($theme, to)};
-}
+@use "themes" as *;
 
 /* served by the app itself: nothing third party blocks the first paint and the
    font is there offline */
@@ -35,14 +18,113 @@ $themes: (
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+
+  /* surfaces of the dark mode, the default */
   --main-bg: #050505;
   --sub-bg: #2f2e2c;
-  @include theme(yellow);
+  --panel-bg: #181818;
+  --panel-bg-deep: #101010;
+  --inset-bg: rgba(10, 10, 10, 0.5);
+  --hover-bg: #252525;
+  --overlay: rgba(20, 20, 20, 0.6);
+  --overlay-strong: rgba(0, 0, 0, 0.65);
+  --text-strong: #ffffff;
+  --card-border: #fefefe;
+  --card-back-opacity: 0.25;
+  --card-back-hover: 0.4;
+  /* what the lightning is drawn with, see grid/useBoardEffects */
+  --bolt-core: 255, 255, 255;
+
+  color-scheme: dark;
+  @include theme(yellow, dark);
+}
+
+:root[data-mode="light"] {
+  --main-bg: #f3efe6;
+  --sub-bg: #e2dccf;
+  --panel-bg: #fffdf8;
+  --panel-bg-deep: #ebe6da;
+  --inset-bg: rgba(60, 50, 30, 0.08);
+  --hover-bg: #e9e3d6;
+  --overlay: rgba(70, 62, 48, 0.5);
+  --overlay-strong: rgba(60, 52, 40, 0.55);
+  --text-strong: #17130b;
+  --card-border: #2a2620;
+  --card-back-opacity: 0.92;
+  --card-back-hover: 1;
+  --bolt-core: var(--accent-rgb);
+
+  color-scheme: light;
+  @include theme(yellow, light);
 }
 
 @each $name in map.keys($themes) {
   :root[data-theme="#{$name}"] {
-    @include theme($name);
+    @include theme($name, dark);
+  }
+
+  :root[data-mode="light"][data-theme="#{$name}"] {
+    @include theme($name, light);
+  }
+}
+
+/* neon themes: a night sky behind the tubes, and everything glows */
+:root[data-theme^="neon"] {
+  --main-bg: #06050d;
+  --sub-bg: #1f1c36;
+  --panel-bg: #100f1d;
+  --panel-bg-deep: #0b0a16;
+  --hover-bg: #1b1930;
+  --text-glow: 0 0 5px rgba(var(--accent-rgb), 0.55),
+    0 0 16px rgba(var(--accent-rgb), 0.45);
+  --box-glow: 0 0 12px rgba(var(--accent-rgb), 0.55),
+    inset 0 0 12px rgba(var(--accent-rgb), 0.16);
+  --icon-glow: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.85));
+}
+
+:root[data-mode="light"][data-theme^="neon"] {
+  --main-bg: #f4f3fa;
+  --sub-bg: #e1dff0;
+  --panel-bg: #ffffff;
+  --panel-bg-deep: #eae8f5;
+  --hover-bg: #e6e4f2;
+  --text-glow: 0 0 10px rgba(var(--accent-rgb), 0.35);
+  --box-glow: 0 0 14px rgba(var(--accent-rgb), 0.3);
+  --icon-glow: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.4));
+}
+
+:root[data-theme^="neon"] {
+  .option-text,
+  .turn-number,
+  .settings-header,
+  .modal-header,
+  .game-finished .title,
+  .deck-name,
+  .action-title,
+  .dif-box .value,
+  .total-games-value {
+    text-shadow: var(--text-glow);
+  }
+
+  /* the title and New Game are gradients clipped to the text: a text shadow
+     would be drawn over them */
+  .navigation-header,
+  .play-again-button span,
+  .settings-button svg,
+  .menu-button svg {
+    filter: var(--icon-glow);
+  }
+
+  .sidebar .toggle-options .option,
+  .play-again-button,
+  .menu-button,
+  .profile-menu,
+  .modal-backdrop .modal-content {
+    box-shadow: var(--box-glow);
+  }
+
+  .play-again-button {
+    border-color: rgba(var(--accent-rgb), 0.7);
   }
 }
 

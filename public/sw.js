@@ -19,6 +19,16 @@ const ASSETS = [
     (name) => `/images/${name}-1.webp`
   ),
   ...Array.from({ length: 21 }, (_, i) => `/ghosts/ghost${i + 1}.webp`),
+  ...[
+    "cyclops", "grump", "triclops", "drip", "spike", "fluff", "wedge",
+    "stalks", "yeti", "slime", "bat", "octo", "golem", "flame", "cactus",
+    "egg", "spider", "puffer", "snowball", "imp", "mop",
+  ].map((name) => `/monsters/${name}.webp`),
+  ...[
+    "heart", "bolt", "star", "cocktail", "cactus", "moon", "diamond", "crown",
+    "skull", "cherries", "anchor", "eye", "key", "note", "cat", "cloud",
+    "rocket", "planet", "flame", "pizza", "icecream",
+  ].map((name) => `/neon/${name}.webp`),
 ];
 
 const save = async (request, response) => {

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 
 import { THEMES } from "../game/config";
+import { PREFERENCES_KEY } from "../game/preferences";
 import { ServiceWorker } from "./ServiceWorker";
 
 import "./index.scss";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
      No maximum-scale: pinch zoom has to keep working */
   viewport: "width=device-width, initial-scale=1, viewport-fit=cover",
   themeColor: "#050505",
-  colorScheme: "dark",
+  colorScheme: "dark light",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -34,10 +35,11 @@ const mainFont = localFont({
   variable: "--main-font",
 });
 
-/* applies the saved theme before the first paint, so it does not flash yellow */
-const themeScript = `try{var t=JSON.parse(localStorage.getItem("memory-game:preferences")).theme;if(${JSON.stringify(
+/* applies the saved theme and mode before the first paint, so the page does
+   not flash in the default colours */
+const themeScript = `try{var p=JSON.parse(localStorage.getItem("${PREFERENCES_KEY}"))||{},d=document.documentElement,m=p.mode;if(${JSON.stringify(
   THEMES
-)}.indexOf(t)>-1)document.documentElement.dataset.theme=t}catch(e){}`;
+)}.indexOf(p.theme)>-1)d.dataset.theme=p.theme;if(m==="auto")m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(m==="light")d.dataset.mode=m}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -48,7 +50,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${mainFont.className} ${mainFont.variable}`}
-      /* the theme script sets data-theme before React takes over */
+      /* the theme script sets data-theme and data-mode before React takes over */
       suppressHydrationWarning
     >
       <body>

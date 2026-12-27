@@ -1,0 +1,60 @@
+@use "sass:map";
+@use "sass:color";
+
+/* every theme has colours for the dark and for the light mode */
+$themes: (
+  yellow: (
+    dark: (main: #ffc40a, sub: #f8de7e, from: #fffb00, to: #ffa600),
+    light: (main: #8a5c00, sub: #b8860b, from: #a86f00, to: #7a4a00),
+  ),
+  green: (
+    dark: (main: #4ade80, sub: #bbf7d0, from: #bef264, to: #22c55e),
+    light: (main: #136c35, sub: #2f9e57, from: #1f8a47, to: #0f5a2b),
+  ),
+  purple: (
+    dark: (main: #b794f6, sub: #e0d0ff, from: #d8b4fe, to: #8b5cf6),
+    light: (main: #6433c9, sub: #8e68e0, from: #7c4ddb, to: #5325b0),
+  ),
+  blue: (
+    dark: (main: #8ab9f1, sub: #cfe2fb, from: #a5e8ff, to: #689bf1),
+    light: (main: #1a5aba, sub: #4b86dc, from: #2d6fd0, to: #134a9c),
+  ),
+  magenta: (
+    dark: (main: #f472d0, sub: #fbcfe8, from: #ff9ee5, to: #e11dba),
+    light: (main: #a8128f, sub: #d24cbb, from: #c02aa8, to: #8c0c77),
+  ),
+  red: (
+    dark: (main: #ff6b6b, sub: #ffc9c9, from: #ff9a8b, to: #ff4757),
+    light: (main: #b3261e, sub: #dc5a50, from: #c9352b, to: #8f1c15),
+  ),
+  neon-pink: (
+    dark: (main: #ff2bd6, sub: #ff9bea, from: #ff7ae6, to: #ff2bd6),
+    light: (main: #c4008f, sub: #f03cc4, from: #e010aa, to: #a80079),
+  ),
+  neon-cyan: (
+    dark: (main: #00f0ff, sub: #a5f8ff, from: #8dfbff, to: #00c8ff),
+    light: (main: #00707e, sub: #00a5b8, from: #008c9c, to: #005e6a),
+  ),
+  neon-lime: (
+    dark: (main: #b6ff00, sub: #e1ff8a, from: #dcff5c, to: #7dff00),
+    light: (main: #446f00, sub: #6aa500, from: #568c00, to: #385c00),
+  ),
+  neon-orange: (
+    dark: (main: #ff7a00, sub: #ffc08a, from: #ffb14d, to: #ff5a00),
+    light: (main: #b34300, sub: #e86a10, from: #d45200, to: #983800),
+  ),
+);
+
+@function theme-color($name, $mode, $key: main) {
+  @return map.get(map.get(map.get($themes, $name), $mode), $key);
+}
+
+@mixin theme($name, $mode) {
+  $main: theme-color($name, $mode);
+
+  --main-yellow: #{$main};
+  --sub-yellow: #{theme-color($name, $mode, sub)};
+  --accent-rgb: #{color.red($main)}, #{color.green($main)}, #{color.blue($main)};
+  --gradient-from: #{theme-color($name, $mode, from)};
+  --gradient-to: #{theme-color($name, $mode, to)};
+}

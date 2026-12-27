@@ -8,27 +8,92 @@ export const DIFFICULTIES = [
 export type Difficulty = (typeof DIFFICULTIES)[number];
 export type DifficultyId = Difficulty["id"];
 
-const ghosts = Array.from({ length: 21 }, (_, i) => `/ghosts/ghost${i + 1}.webp`);
+const ghosts = Array.from(
+  { length: 21 },
+  (_, i) => `/ghosts/ghost${i + 1}.webp`
+);
 
-const drugs = [
-  "shroom",
-  "weed",
-  "ciggaretes",
-  "zippo",
-  "cygar",
-  "white",
-].map((name) => `/images/${name}-1.webp`);
+const drugs = ["shroom", "weed", "ciggaretes", "zippo", "cygar", "white"].map(
+  (name) => `/images/${name}-1.webp`
+);
+
+/* drawn by scripts/generate-cards.js */
+const monsters = [
+  "cyclops",
+  "grump",
+  "triclops",
+  "drip",
+  "spike",
+  "fluff",
+  "wedge",
+  "stalks",
+  "yeti",
+  "slime",
+  "bat",
+  "octo",
+  "golem",
+  "flame",
+  "cactus",
+  "egg",
+  "spider",
+  "puffer",
+  "snowball",
+  "imp",
+  "mop",
+].map((name) => `/monsters/${name}.webp`);
+
+const neon = [
+  "heart",
+  "bolt",
+  "star",
+  "cocktail",
+  "cactus",
+  "moon",
+  "diamond",
+  "crown",
+  "skull",
+  "cherries",
+  "anchor",
+  "eye",
+  "key",
+  "note",
+  "cat",
+  "cloud",
+  "rocket",
+  "planet",
+  "flame",
+  "pizza",
+  "icecream",
+].map((name) => `/neon/${name}.webp`);
 
 export const DECKS = [
   { id: "ghosts", label: "GHOSTS", images: ghosts },
+  { id: "monsters", label: "MONSTERS", images: monsters },
+  { id: "neon", label: "NEON", images: neon },
   { id: "drugs", label: "DRUGS", images: drugs },
 ] as const;
 
 export type Deck = (typeof DECKS)[number];
 export type DeckId = Deck["id"];
 
-export const THEMES = ["green", "yellow", "purple", "blue", "magenta"] as const;
+/* colours live in src/app/_themes.scss, a neon theme also glows */
+export const THEMES = [
+  "green",
+  "yellow",
+  "purple",
+  "blue",
+  "magenta",
+  "red",
+  "neon-pink",
+  "neon-cyan",
+  "neon-lime",
+  "neon-orange",
+] as const;
 export type ThemeId = (typeof THEMES)[number];
+
+/* auto follows the device */
+export const MODES = ["dark", "light", "auto"] as const;
+export type ModeId = (typeof MODES)[number];
 
 export const CARD_BACK = "/images/cover.webp";
 

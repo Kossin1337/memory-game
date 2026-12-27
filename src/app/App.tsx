@@ -9,23 +9,22 @@ import Game from "./components/game/Game";
 import {
   DeckId,
   DifficultyId,
-  ThemeId,
   deckSupports,
   getDeck,
   getDifficulty,
 } from "../game/config";
 import {
   IPreferences,
+  PREFERENCES_KEY,
   defaultPreferences,
   parsePreferences,
+  resolveMode,
 } from "../game/preferences";
 import { readStorage, writeStorage } from "../game/storage";
 import { useMemoryGame } from "../hooks/useMemoryGame";
 import { useStatistics } from "../hooks/useStatistics";
 
 import "./App.scss";
-
-const PREFERENCES_KEY = "memory-game:preferences";
 
 export const App = () => {
   const [preferences, setPreferences] =
@@ -44,11 +43,30 @@ export const App = () => {
     start(stored.difficultyId, stored.deckId);
   }, [start]);
 
-  /* not on the first render, that would undo the theme set by layout.tsx */
+  /* not on the first render, that would undo what layout.tsx has set */
+  const loaded = gameId !== 0;
   useEffect(() => {
-    if (gameId === 0) return;
-    document.documentElement.dataset.theme = preferences.theme;
-  }, [gameId, preferences.theme]);
+    if (!loaded) return;
+
+    const root = document.documentElement;
+    const device = window.matchMedia("(prefers-color-scheme: light)");
+    const apply = () => {
+      root.dataset.theme = preferences.theme;
+      root.dataset.mode = resolveMode(preferences.mode, device.matches);
+
+      /* the browser's own bars follow the page */
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute(
+          "content",
+          getComputedStyle(root).getPropertyValue("--main-bg").trim()
+        );
+    };
+    apply();
+
+    device.addEventListener("change", apply);
+    return () => device.removeEventListener("change", apply);
+  }, [loaded, preferences.theme, preferences.mode]);
 
   useEffect(() => {
     if (finishedAt === null || startedAt === null) return;
@@ -90,8 +108,8 @@ export const App = () => {
     });
   };
 
-  const selectTheme = (theme: ThemeId) =>
-    savePreferences({ ...preferences, theme });
+  const changeSettings = (settings: Partial<IPreferences>) =>
+    savePreferences({ ...preferences, ...settings });
 
   return (
     <MotionConfig reducedMotion="user">
@@ -105,8 +123,8 @@ export const App = () => {
         />
         <Game
           game={game}
-          theme={preferences.theme}
-          onSelectTheme={selectTheme}
+          settings={preferences}
+          onChangeSettings={changeSettings}
           onResetStatistics={reset}
           onNewGame={() => start(preferences.difficultyId, preferences.deckId)}
         />

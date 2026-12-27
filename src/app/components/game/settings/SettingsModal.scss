@@ -1,3 +1,6 @@
+@use "sass:map";
+@use "../../../themes" as *;
+
 .settings {
   font-family: var(--main-font);
 
@@ -9,39 +12,41 @@
     line-height: 2.5rem;
   }
 
-  .theme-wrapper {
-    margin-top: 1rem;
+  .setting {
+    margin-top: 0.75rem;
+  }
 
-    .themes-header {
-      font-family: var(--main-font);
-      font-size: 1.4rem;
-    }
+  .setting-title {
+    font-size: 1.2rem;
+    opacity: 0.85;
+  }
 
-    .theme-selection {
-      margin-top: 0.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
+  .mode-selection,
+  .theme-selection {
+    margin-top: 0.4rem;
+    display: grid;
+    gap: 0.4rem;
+  }
 
-      .theme {
-        width: 100%;
-        min-height: 44px;
-        border-radius: 8px;
-        touch-action: manipulation;
+  .mode-selection {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 
-        .theme-title {
-          font-family: var(--main-font);
-          font-size: 1.2rem;
-          text-transform: capitalize;
-        }
+  .theme-selection {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
-        &[aria-pressed="true"] .theme-title {
-          border-bottom: 2px solid var(--main-yellow);
-        }
-      }
+    .theme-group {
+      grid-column: 1 / -1;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      opacity: 0.6;
+      text-align: left;
     }
   }
 
+  .mode,
+  .theme,
+  .effects-toggle,
   .reset-stats,
   .log-out,
   .delete-account {
@@ -49,6 +54,69 @@
     padding: 0.25rem 0.5rem;
     border-radius: 8px;
     touch-action: manipulation;
+  }
+
+  .mode,
+  .theme,
+  .effects-toggle {
+    border: 2px solid rgba(var(--accent-rgb), 0.25);
+    background: var(--inset-bg);
+    text-transform: capitalize;
+
+    &[aria-pressed="true"],
+    &[aria-checked="true"] {
+      border-color: var(--main-yellow);
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+  }
+
+  .theme {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    text-align: left;
+
+    .swatch {
+      flex: none;
+      width: 1.1rem;
+      height: 1.1rem;
+      border-radius: 50%;
+    }
+
+    /* the longest name, magenta, has to fit half of a 320px screen */
+    .theme-title {
+      font-family: var(--main-font);
+      font-size: min(1rem, 3.6vw);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  /* each swatch shows its own theme, whichever one is active */
+  @each $name in map.keys($themes) {
+    $color: theme-color($name, dark);
+
+    .theme.#{$name} .swatch {
+      background: $color;
+
+      @if str-index("#{$name}", "neon") {
+        box-shadow: 0 0 6px 1px $color;
+      }
+    }
+  }
+
+  .effects-toggle {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+
+    .state {
+      opacity: 0.85;
+    }
   }
 
   .reset-stats {
@@ -59,47 +127,48 @@
 
   .account-action {
     display: flex;
-    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
     margin-top: 0.25rem;
     opacity: 0.4;
   }
 
   @media (hover: hover) {
+    .mode:hover,
     .theme:hover,
+    .effects-toggle:hover,
     .reset-stats:hover {
       background: rgba(var(--accent-rgb), 0.2);
     }
   }
 }
 
-/* short landscape: themes and account actions in rows */
+/* short landscape: a wider dialog with more themes in a row */
 @media (max-height: 499px) and (min-width: 560px) {
   .modal-backdrop .modal-content:has(.settings) {
-    max-width: 36rem;
+    max-width: 38rem;
   }
 
   .settings {
+    /* the close button stays in the corner while the dialog scrolls */
     .theme-wrapper {
-      margin-top: 0.5rem;
-
-      .theme-selection {
-        flex-direction: row;
-
-        .theme {
-          flex: 1;
-          min-width: 0;
-
-          .theme-title {
-            font-size: 1rem;
-          }
-        }
-      }
+      padding-right: 2.75rem;
     }
 
-    .account-action {
-      flex-direction: row;
-      justify-content: center;
-      gap: 1rem;
+    .setting {
+      margin-top: 0.5rem;
+    }
+
+    .theme-selection {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .theme .theme-title {
+      font-size: 0.8rem;
+    }
+
+    .reset-stats {
+      margin-top: 0.5rem;
     }
   }
 }

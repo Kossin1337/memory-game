@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 
-import { ThemeId } from "../../../game/config";
+import { IPreferences } from "../../../game/preferences";
 import { SettingsIcon } from "./icons/SettingsIcon";
 import SettingsModal from "./settings/SettingsModal";
 
 import "./GameNavigation.scss";
 
 interface IGameNavigation {
-  theme: ThemeId;
-  onSelectTheme: (theme: ThemeId) => void;
+  settings: IPreferences;
+  onChangeSettings: (settings: Partial<IPreferences>) => void;
   onResetStatistics: () => void;
 }
 
