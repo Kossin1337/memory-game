@@ -627,6 +627,16 @@ module.exports = (helpers) => {
               box.right > panel.right + 1
             );
           }).length,
+          sizes: heads
+            .map((el) => {
+              const name = el.querySelector(".board-name");
+              return `${name.textContent} ${name.scrollWidth}/${
+                el.clientWidth
+              } ${Math.round(el.getBoundingClientRect().right)}/${Math.round(
+                panel.right
+              )}`;
+            })
+            .join(", "),
         };
       });
       ctx.check(

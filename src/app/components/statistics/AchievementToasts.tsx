@@ -17,6 +17,8 @@ import "./AchievementToasts.scss";
 /* after the fanfare of the win, not into it */
 const JINGLE_MS = 1900;
 const MOST = 2;
+/* in the middle of a game there is a board to see: one, and a short one */
+const MOST_IN_PLAY = 1;
 
 interface IAchievementToasts {
   celebration: ICelebration;
@@ -49,14 +51,20 @@ const AchievementToasts = ({ celebration }: IAchievementToasts) => {
       (a, b) =>
         Number(b.rarity === "legendary") - Number(a.rarity === "legendary")
     );
-  const more = achievements.length - MOST;
+  const brief = shown !== null && !shown.afterGame;
+  const most = brief ? MOST_IN_PLAY : MOST;
+  const more = achievements.length - most;
   const backPay = shown?.backPay ?? 0;
 
   /* the region is always there: a screen reader only reads what is added */
   return (
-    <div className="achievement-toasts" role="status" aria-live="polite">
+    <div
+      className={`achievement-toasts ${brief ? "brief" : ""}`.trim()}
+      role="status"
+      aria-live="polite"
+    >
       {achievements
-        .slice(0, MOST)
+        .slice(0, most)
         .map(({ id, title, icon, rarity, reward }) => (
           <div className={`achievement-toast ${rarity}`} key={id}>
             <span className="toast-badge">

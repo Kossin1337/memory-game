@@ -277,6 +277,56 @@
   }
 }
 
+/*
+ * Small screens, in the middle of a game: one line over the title, so that
+ * the mana, the spells and the board stay in sight.
+ */
+@media (max-width: 899px), (max-height: 499px) {
+  .achievement-toasts.brief {
+    gap: 0.15rem;
+
+    .achievement-toast:not(.legendary) {
+      width: auto;
+      max-width: min(17rem, 100%);
+      min-height: 2.4rem;
+      padding: 0.15rem 0.75rem;
+
+      .toast-text {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.6rem;
+      }
+
+      .toast-label,
+      .toast-rarity {
+        display: none;
+      }
+
+      .toast-title {
+        min-width: 0;
+        overflow: hidden;
+        font-size: 0.85rem;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      &.back-pay .toast-label {
+        display: block;
+      }
+    }
+
+    .achievement-toast.more {
+      min-height: 0;
+      padding: 0.05rem 0.7rem;
+
+      .toast-label {
+        display: block;
+        font-size: 0.65rem;
+      }
+    }
+  }
+}
+
 @keyframes toast {
   0% {
     opacity: 0;
