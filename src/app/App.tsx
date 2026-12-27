@@ -5,6 +5,7 @@ import { MotionConfig } from "framer-motion";
 
 import Sidebar from "./components/sidebar/Sidebar";
 import Game from "./components/game/Game";
+import PlayTogether from "./components/multiplayer/PlayTogether";
 
 import {
   DeckId,
@@ -20,9 +21,11 @@ import {
   parsePreferences,
   resolveMode,
 } from "../game/preferences";
+import { playersFor } from "../game/players";
 import { readStorage, writeStorage } from "../game/storage";
 import { useGameSound } from "../hooks/useGameSound";
 import { useMemoryGame } from "../hooks/useMemoryGame";
+import { useTable } from "../hooks/useTable";
 import { useStatistics } from "../hooks/useStatistics";
 
 import "./App.scss";
@@ -31,7 +34,10 @@ export const App = () => {
   const [preferences, setPreferences] =
     useState<IPreferences>(defaultPreferences);
   const { statistics, record, reset } = useStatistics();
-  const game = useMemoryGame();
+  const local = useMemoryGame();
+  /* the game on the board: this device's own, or the one of a room */
+  const table = useTable(local, preferences, (next) => savePreferences(next));
+  const { game } = table;
   useGameSound(game, preferences);
   const recordedGame = useRef(0);
 
@@ -42,7 +48,7 @@ export const App = () => {
   useEffect(() => {
     const stored = parsePreferences(readStorage(PREFERENCES_KEY));
     setPreferences(stored);
-    start(stored.difficultyId, stored.deckId);
+    start(stored.difficultyId, stored.deckId, undefined, playersFor(stored));
   }, [start]);
 
   /* not on the first render, that would undo what layout.tsx has set */
@@ -84,7 +90,7 @@ export const App = () => {
       bestStreak: game.bestStreak,
       timeMs: finishedAt - startedAt,
       finishedAt,
-      players: 1,
+      players: game.players.length,
       seed: game.seed,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,10 +101,7 @@ export const App = () => {
     writeStorage(PREFERENCES_KEY, next);
   };
 
-  const play = (next: IPreferences) => {
-    savePreferences(next);
-    start(next.difficultyId, next.deckId);
-  };
+  const play = (next: IPreferences) => table.choose(next);
 
   /* a small deck can't fill a big board, so one choice may adjust the other */
   const selectDifficulty = (id: DifficultyId) => {
@@ -134,14 +137,18 @@ export const App = () => {
           statistics={statistics}
           onSelectDifficulty={selectDifficulty}
           onSelectDeck={selectDeck}
+          players={table.players}
+          closeSignal={table.started}
         />
         <Game
           game={game}
+          room={table.room}
           settings={preferences}
           onChangeSettings={changeSettings}
           onResetStatistics={reset}
-          onNewGame={() => start(preferences.difficultyId, preferences.deckId)}
+          onNewGame={() => table.deal(preferences)}
         />
+        <PlayTogether {...table.dialog} />
       </div>
     </MotionConfig>
   );

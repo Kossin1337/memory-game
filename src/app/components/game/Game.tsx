@@ -4,12 +4,16 @@ import { getDifficulty } from "../../../game/config";
 import { IPreferences } from "../../../game/preferences";
 import { formatTime } from "../../../game/statistics";
 import { useMemoryGame } from "../../../hooks/useMemoryGame";
+import { IGameRoom } from "../../../hooks/useTable";
 import { useReducedMotion } from "../../../hooks/useReducedMotion";
 
 import GameNavigation from "./GameNavigation";
 import Grid from "./grid/Grid";
 import PlayAgainButton from "./PlayAgainButton";
 import GameFinished from "./game-win-modal/GameFinished";
+import PlayerRanking from "./game-win-modal/PlayerRanking";
+import Scoreboard from "./players/Scoreboard";
+import TurnBanner from "./players/TurnBanner";
 
 import "./Game.scss";
 
@@ -17,6 +21,8 @@ const WIN_STORM_MS = 1700;
 
 interface IGame {
   game: ReturnType<typeof useMemoryGame>;
+  /* set while the game is played in a room */
+  room?: IGameRoom | null;
   settings: IPreferences;
   onChangeSettings: (settings: Partial<IPreferences>) => void;
   onResetStatistics: () => void;
@@ -25,6 +31,7 @@ interface IGame {
 
 const Game = ({
   game,
+  room,
   settings,
   onChangeSettings,
   onResetStatistics,
@@ -32,6 +39,9 @@ const Game = ({
 }: IGame) => {
   const { gameId, cards, picked, turns, startedAt, finishedAt, flip } = game;
   const [closedSummary, setClosedSummary] = useState<number>(0);
+  /* more than one player: there are scores, turns and a colour per player */
+  const shared = game.players.length > 1;
+  const seat = room?.seat;
 
   /* the storm over a finished board is watched before the summary opens */
   const reducedMotion = useReducedMotion();
@@ -45,7 +55,7 @@ const Game = ({
   }, [finished, storm, gameId]);
 
   return (
-    <main className="app-content">
+    <main className={shared ? "app-content shared" : "app-content"}>
       {finishedAt !== null && startedAt !== null && (
         <GameFinished
           turns={turns}
@@ -53,6 +63,9 @@ const Game = ({
           isOpen={closedSummary !== gameId && (!storm || watched === gameId)}
           onClose={() => setClosedSummary(gameId)}
           onNewGame={onNewGame}
+          ranking={
+            shared ? <PlayerRanking game={game} seat={seat} /> : undefined
+          }
         />
       )}
       <GameNavigation
@@ -60,6 +73,7 @@ const Game = ({
         onChangeSettings={onChangeSettings}
         onResetStatistics={onResetStatistics}
       />
+      {shared && <Scoreboard game={game} seat={seat} note={room?.note} />}
       <Grid
         key={gameId}
         difficulty={getDifficulty(game.difficultyId)}
@@ -68,7 +82,15 @@ const Game = ({
         streak={game.streak}
         effects={settings.effects}
         onFlip={flip}
-      />
+        tint={shared ? game.players[game.current].color : undefined}
+        owners={
+          shared
+            ? cards.map(({ id }) => game.players[game.owners[id]]?.color)
+            : undefined
+        }
+      >
+        {shared && <TurnBanner game={game} seat={seat} />}
+      </Grid>
       <div className="game-information">
         <div className="turns-counter">
           <span className="turn-text" aria-hidden="true">
@@ -78,7 +100,11 @@ const Game = ({
             {turns}
           </span>
         </div>
-        <PlayAgainButton onClick={onNewGame} />
+        {!room || room.canDeal ? (
+          <PlayAgainButton onClick={onNewGame} />
+        ) : (
+          <p className="room-wait">Room {room.code}</p>
+        )}
       </div>
     </main>
   );

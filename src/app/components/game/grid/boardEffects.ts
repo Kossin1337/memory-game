@@ -731,6 +731,11 @@ export const createBoardEffects = (
       });
     },
 
+    /* the colours of the board have changed: read them again */
+    refresh() {
+      stale = true;
+    },
+
     destroy() {
       cancelAnimationFrame(frameId);
       window.clearTimeout(ambientId);

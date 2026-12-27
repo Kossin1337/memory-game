@@ -1,0 +1,253 @@
+.play-together {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-family: var(--main-font);
+
+  .together-header {
+    min-height: 2.5rem;
+    padding: 0 2.75rem;
+    font-family: var(--main-font);
+    font-size: clamp(1rem, 5vw, 1.6rem);
+    line-height: 1.25;
+    display: grid;
+    place-content: center;
+  }
+
+  .way {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    border-radius: 12px;
+    background: var(--inset-bg);
+  }
+
+  .way-title {
+    font-family: var(--main-font);
+    font-size: 1.2rem;
+    font-weight: inherit;
+    opacity: 0.9;
+  }
+
+  .hint,
+  .limits,
+  .problem,
+  .field span {
+    font-family: "Kanit", sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+
+  .limits {
+    font-size: 0.8rem;
+    opacity: 0.75;
+  }
+
+  .problem {
+    color: var(--wrong);
+    font-weight: 500;
+  }
+
+  .pass-and-play {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+
+    button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 1.5rem;
+      line-height: 1.1;
+    }
+
+    .unit {
+      font-family: "Kanit", sans-serif;
+      font-size: 0.75rem;
+    }
+  }
+
+  .field {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    text-align: left;
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.25rem 0.75rem;
+      font-family: "Kanit", sans-serif;
+      /* below 16px iOS zooms into the focused field */
+      font-size: max(16px, 1rem);
+      color: var(--text-strong);
+      background-color: var(--panel-bg);
+      border: 2px solid rgba(var(--accent-rgb), 0.35);
+      border-radius: 10px;
+      scroll-margin: 0.75rem;
+
+      &:focus {
+        outline: none;
+        border-color: var(--main-yellow);
+      }
+    }
+
+    .room-code-input {
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+
+      &::placeholder {
+        letter-spacing: normal;
+        text-transform: none;
+      }
+    }
+  }
+
+  .join {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.4rem;
+  }
+
+  .primary,
+  .secondary,
+  .copy-code {
+    min-height: 44px;
+    padding: 0.25rem 0.9rem;
+    border-radius: 10px;
+    font-family: var(--main-font);
+    font-size: 1.1rem;
+    touch-action: manipulation;
+  }
+
+  .primary {
+    border: 2px solid rgba(var(--accent-rgb), 0.6);
+    background: rgba(var(--accent-rgb), 0.15);
+  }
+
+  .secondary,
+  .copy-code {
+    border: 2px solid rgba(var(--accent-rgb), 0.3);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+  }
+
+  .room-code {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+
+    .code {
+      font-size: clamp(2rem, 12vw, 2.75rem);
+      line-height: 1.1;
+      letter-spacing: 0.18em;
+      /* the spacing after the last letter would push the code off centre */
+      margin-right: -0.18em;
+      -webkit-user-select: all;
+      user-select: all;
+    }
+  }
+
+  .room-seats {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+
+    li {
+      min-height: 2.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border: 2px solid rgba(var(--player-rgb), 0.35);
+      border-radius: 10px;
+      background-color: var(--inset-bg);
+      color: var(--player-color);
+      font-family: "Kanit", sans-serif;
+      text-align: left;
+    }
+
+    .swatch {
+      flex: none;
+      width: 0.9rem;
+      height: 0.9rem;
+      border-radius: 50%;
+      background: var(--player-color);
+      box-shadow: 0 0 8px rgba(var(--player-rgb), 0.7);
+    }
+
+    .seat-name {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .seat-tag {
+      flex: none;
+      font-size: 0.75rem;
+      opacity: 0.8;
+    }
+
+    .away {
+      opacity: 0.45;
+
+      .seat-name {
+        text-decoration: line-through;
+      }
+    }
+  }
+
+  @media (hover: hover) {
+    .primary:not(:disabled):hover,
+    .secondary:hover,
+    .copy-code:hover {
+      background: rgba(var(--accent-rgb), 0.3);
+    }
+  }
+}
+
+:root[data-theme^="neon"] .play-together {
+  .together-header,
+  .room-code .code {
+    text-shadow: var(--text-glow);
+  }
+}
+
+/* short landscape: a wider dialog, the two ways to play side by side */
+@media (max-height: 499px) and (min-width: 560px) {
+  .modal-backdrop .modal-content:has(.play-together) {
+    max-width: 38rem;
+  }
+
+  .play-together {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.5rem;
+
+    .together-header,
+    .room-code,
+    .limits {
+      grid-column: 1 / -1;
+    }
+
+    .together-header {
+      min-height: 2rem;
+    }
+
+    /* the players on the left, what can be done on the right */
+    .room-seats {
+      grid-row: span 3;
+    }
+  }
+}

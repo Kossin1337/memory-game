@@ -1,5 +1,6 @@
 import { DeckId, DifficultyId } from "./config";
 import { ICard } from "./deck";
+import { IPlayer, MAX_PLAYERS, SOLO_PLAYERS } from "./players";
 
 export interface IGameState {
   /* changes on every new game, 0 means nothing has been dealt yet */
@@ -22,6 +23,18 @@ export interface IGameState {
   finishedAt: number | null;
   /* set while the clock is stopped because the game is not on screen */
   pausedAt: number | null;
+  /* who plays, in turn order: a game played alone has one player */
+  players: IPlayer[];
+  /* the seat (index into players) whose turn it is */
+  current: number;
+  /* per seat: pairs found, turns taken and the most matches in a row */
+  scores: number[];
+  playerTurns: number[];
+  playerStreaks: number[];
+  /* the seat that found a matched card, by card id */
+  owners: Record<string, number>;
+  /* seats that have left a room, the turn passes over them */
+  away: number[];
 }
 
 export type GameAction =
@@ -31,8 +44,14 @@ export type GameAction =
       deckId: DeckId;
       cards: ICard[];
       seed?: string;
+      /* left out for a game played alone */
+      players?: IPlayer[];
     }
-  | { type: "flip"; id: string; now: number }
+  /* with a player the card is only turned when it is that seat's turn */
+  | { type: "flip"; id: string; now: number; player?: number }
+  /* new names or colours for the same seats */
+  | { type: "players"; players: IPlayer[] }
+  | { type: "away"; player: number; away: boolean }
   | { type: "pause"; now: number }
   | { type: "resume"; now: number }
   | { type: "hideMismatch" };
@@ -51,7 +70,26 @@ export const initialGameState: IGameState = {
   startedAt: null,
   finishedAt: null,
   pausedAt: null,
+  players: SOLO_PLAYERS,
+  current: 0,
+  scores: [0],
+  playerTurns: [0],
+  playerStreaks: [0],
+  owners: {},
+  away: [],
 };
+
+/* the seat after the current one that is still there */
+const nextSeat = ({ players, current, away }: IGameState): number => {
+  for (let step = 1; step <= players.length; step++) {
+    const seat = (current + step) % players.length;
+    if (!away.includes(seat)) return seat;
+  }
+  return current;
+};
+
+const add = (values: number[], seat: number, amount: number): number[] =>
+  values.map((value, i) => (i === seat ? value + amount : value));
 
 /* shifts the start by the length of the pause */
 const resume = (state: IGameState, now: number): IGameState => {
@@ -68,7 +106,11 @@ export const gameReducer = (
   action: GameAction
 ): IGameState => {
   switch (action.type) {
-    case "start":
+    case "start": {
+      const players = action.players?.length
+        ? action.players.slice(0, MAX_PLAYERS)
+        : SOLO_PLAYERS;
+      const zeros = players.map(() => 0);
       return {
         ...initialGameState,
         gameId: state.gameId + 1,
@@ -76,7 +118,35 @@ export const gameReducer = (
         deckId: action.deckId,
         cards: action.cards,
         seed: action.seed ?? null,
+        players,
+        scores: zeros,
+        playerTurns: zeros,
+        playerStreaks: zeros,
       };
+    }
+
+    case "players":
+      return action.players.length === state.players.length
+        ? { ...state, players: action.players }
+        : state;
+
+    case "away": {
+      const { player } = action;
+      if (!Number.isInteger(player) || !state.players[player]) return state;
+      if (state.away.includes(player) === action.away) return state;
+      if (!action.away) {
+        return { ...state, away: state.away.filter((seat) => seat !== player) };
+      }
+
+      /* somebody always stays to play */
+      const away = [...state.away, player];
+      if (away.length >= state.players.length) return state;
+      if (player !== state.current) return { ...state, away };
+
+      /* their open cards turn back and the next seat plays */
+      const left = { ...state, away };
+      return { ...left, picked: [], streak: 0, current: nextSeat(left) };
+    }
 
     case "pause": {
       const running = state.startedAt !== null && state.finishedAt === null;
@@ -91,6 +161,11 @@ export const gameReducer = (
     case "flip": {
       const card = state.cards.find(({ id }) => id === action.id);
       if (!card || card.matched || state.picked.includes(card.id)) return state;
+      if (action.player !== undefined && action.player !== state.current) {
+        return state;
+      }
+      /* with more players a miss stays up until it is hidden: all must see it */
+      if (state.picked.length === 2 && state.players.length > 1) return state;
 
       /* a card can only be picked on a visible board */
       const current = resume(state, action.now);
@@ -103,6 +178,8 @@ export const gameReducer = (
       if (!first) return { ...current, picked: [card.id], startedAt };
 
       const turns = current.turns + 1;
+      const seat = current.current;
+      const playerTurns = add(current.playerTurns, seat, 1);
       if (first.src !== card.src) {
         return {
           ...current,
@@ -111,6 +188,7 @@ export const gameReducer = (
           streak: 0,
           misses: current.misses + 1,
           startedAt,
+          playerTurns,
         };
       }
 
@@ -126,10 +204,20 @@ export const gameReducer = (
         bestStreak: Math.max(current.bestStreak, current.streak + 1),
         startedAt,
         finishedAt: cards.every((c) => c.matched) ? action.now : null,
+        /* a match scores for the seat, which goes again */
+        scores: add(current.scores, seat, 1),
+        playerTurns,
+        playerStreaks: current.playerStreaks.map((best, i) =>
+          i === seat ? Math.max(best, current.streak + 1) : best
+        ),
+        owners: { ...current.owners, [first.id]: seat, [card.id]: seat },
       };
     }
 
+    /* the turn passes once the miss has turned back */
     case "hideMismatch":
-      return state.picked.length === 2 ? { ...state, picked: [] } : state;
+      return state.picked.length === 2
+        ? { ...state, picked: [], current: nextSeat(state) }
+        : state;
   }
 };

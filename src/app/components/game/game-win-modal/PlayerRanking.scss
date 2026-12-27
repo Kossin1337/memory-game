@@ -1,0 +1,67 @@
+.player-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  .ranking {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .rank {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.6rem;
+    border: 2px solid rgba(var(--player-rgb), 0.3);
+    border-radius: 10px;
+    background-color: var(--inset-bg);
+    color: var(--player-color);
+    text-align: left;
+  }
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: "Kanit", sans-serif;
+    font-weight: 500;
+  }
+
+  .turns {
+    font-family: "Kanit", sans-serif;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    opacity: 0.8;
+  }
+
+  .pairs {
+    font-size: 1rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* everybody on the first place, a tie has more than one */
+  .winner {
+    border-color: var(--player-color);
+    background-color: rgba(var(--player-rgb), 0.16);
+    box-shadow: 0 0 12px rgba(var(--player-rgb), 0.4);
+  }
+}
+
+@media (max-height: 499px) {
+  .player-ranking {
+    gap: 0.5rem;
+
+    .ranking {
+      gap: 0.25rem;
+    }
+
+    .rank {
+      padding: 0.15rem 0.6rem;
+    }
+  }
+}

@@ -90,6 +90,14 @@ starts with right away, every other deck once it has been played.
 
 `yarn test:e2e` runs the device tests, see `e2e/README.md`.
 
+## Playing together
+
+Two to four players can share one device: PLAYERS in the sidebar. A match
+scores and the player goes again, a miss passes the turn. "Play together"
+also opens a room for tabs and windows of the same browser. Playing across
+devices needs a server, which this project does not have:
+`docs/MULTIPLAYER.md` describes the protocol and what such a server must do.
+
 ## Ideas, not built yet
 
 - accounts: saved progress, reset and delete account

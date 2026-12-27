@@ -13,6 +13,8 @@ interface IBoardEvents {
   streak: number;
   /* true once every card is matched */
   finished: boolean;
+  /* changes when the board is drawn in another colour */
+  tint?: string;
 }
 
 /*
@@ -24,7 +26,7 @@ export const useBoardEffects = (
   wrapper: RefObject<HTMLElement>,
   level: EffectsId,
   ready: boolean,
-  { matched, wrong, streak, finished }: IBoardEvents
+  { matched, wrong, streak, finished, tint }: IBoardEvents
 ) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const effects = useRef<BoardEffects | null>(null);
@@ -62,6 +64,10 @@ export const useBoardEffects = (
     if (wrong.length === 2) effects.current?.mismatch(wrong);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wrongKey]);
+
+  useEffect(() => {
+    effects.current?.refresh();
+  }, [tint]);
 
   return canvas;
 };
