@@ -1,0 +1,120 @@
+.settings .sound-controls {
+  margin-top: 0.4rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+
+  .switch,
+  .volume {
+    min-height: 44px;
+    border-radius: 8px;
+    background: var(--inset-bg);
+  }
+
+  .switch {
+    padding: 0.25rem 0.5rem;
+    border: 2px solid rgba(var(--accent-rgb), 0.25);
+    touch-action: manipulation;
+
+    &[aria-pressed="true"] {
+      border-color: var(--main-yellow);
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+  }
+
+  /* a row with its name on one side and its state on the other */
+  .vibration {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.25rem 0.9rem;
+  }
+
+  /* the slider fills the row: its frame is drawn inside, not around it */
+  .volume {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    padding: 0 0.7rem;
+    box-shadow: inset 0 0 0 2px rgba(var(--accent-rgb), 0.25);
+
+    &.muted {
+      opacity: 0.45;
+    }
+  }
+
+  /* drawn here: every browser has a look of its own for a slider */
+  input[type="range"] {
+    --level: 60%;
+    --track: rgba(var(--accent-rgb), 0.22);
+
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    /* a finger that moves sideways moves the slider, not the dialog */
+    touch-action: pan-y;
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--main-yellow);
+      outline-offset: -4px;
+      border-radius: 6px;
+    }
+
+    &::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(
+        to right,
+        var(--main-yellow) var(--level),
+        var(--track) var(--level)
+      );
+    }
+
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      margin-top: -7px;
+      border: 2px solid var(--panel-bg);
+      border-radius: 50%;
+      background: var(--main-yellow);
+      box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.6);
+    }
+
+    &::-moz-range-track {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--track);
+    }
+
+    &::-moz-range-progress {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--main-yellow);
+    }
+
+    &::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--panel-bg);
+      border-radius: 50%;
+      background: var(--main-yellow);
+      box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.6);
+    }
+  }
+
+  @media (hover: hover) {
+    .switch:hover {
+      background: rgba(var(--accent-rgb), 0.2);
+    }
+  }
+}

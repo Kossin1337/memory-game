@@ -21,6 +21,7 @@ import {
   resolveMode,
 } from "../game/preferences";
 import { readStorage, writeStorage } from "../game/storage";
+import { useGameSound } from "../hooks/useGameSound";
 import { useMemoryGame } from "../hooks/useMemoryGame";
 import { useStatistics } from "../hooks/useStatistics";
 
@@ -31,6 +32,7 @@ export const App = () => {
     useState<IPreferences>(defaultPreferences);
   const { statistics, record, reset } = useStatistics();
   const game = useMemoryGame();
+  useGameSound(game, preferences);
   const recordedGame = useRef(0);
 
   const { gameId, difficultyId, deckId, turns, startedAt, finishedAt, start } =

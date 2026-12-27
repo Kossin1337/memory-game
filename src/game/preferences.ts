@@ -13,8 +13,13 @@ import {
   getDeck,
   getDifficulty,
 } from "./config";
+import {
+  ISoundPreferences,
+  defaultSoundPreferences,
+  parseSoundPreferences,
+} from "./soundPreferences";
 
-export interface IPreferences {
+export interface IPreferences extends ISoundPreferences {
   difficultyId: DifficultyId;
   deckId: DeckId;
   theme: ThemeId;
@@ -31,6 +36,7 @@ export const defaultPreferences: IPreferences = {
   theme: "yellow",
   mode: "dark",
   effects: "wild",
+  ...defaultSoundPreferences,
 };
 
 export const parsePreferences = (value: unknown): IPreferences => {
@@ -58,7 +64,8 @@ export const parsePreferences = (value: unknown): IPreferences => {
   if (!deckSupports(getDeck(deckId), getDifficulty(difficultyId))) {
     deckId = defaultPreferences.deckId;
   }
-  return { difficultyId, deckId, theme, mode, effects };
+  const sound = parseSoundPreferences(value);
+  return { difficultyId, deckId, theme, mode, effects, ...sound };
 };
 
 /* what "auto" means on this device right now */
