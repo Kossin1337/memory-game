@@ -27,7 +27,10 @@ const nextConfig = {
            (CARD_BACK in src/game/config.ts) is only asked for after it ran */
         source: "/",
         headers: [
-          { key: "Link", value: "</images/cover.png>; rel=preload; as=image" },
+          {
+            key: "Link",
+            value: "</images/cover.png>; rel=preload; as=image",
+          },
         ],
       },
     ];

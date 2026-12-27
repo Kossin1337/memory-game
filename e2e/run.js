@@ -1345,7 +1345,9 @@ const pwa = async (browser) => {
     await context.setOffline(true);
     await deal("monsters", "ultra", 42);
     report.check(true, "a deck played once is available offline on any board");
-    await page.screenshot({ path: path.join(SHOT_DIR, "pwa-offline-deck.png") });
+    await page.screenshot({
+      path: path.join(SHOT_DIR, "pwa-offline-deck.png"),
+    });
   } catch (error) {
     report.check(false, "offline support works", error.message.split("\n")[0]);
   }

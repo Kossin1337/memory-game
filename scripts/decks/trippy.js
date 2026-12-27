@@ -584,7 +584,16 @@ module.exports = (kit) => {
       ) +
       fill(gap, "#2a0a4a") +
       stroke(gap, INK, 9) +
-      almondEye("lids", 200, 208, 96, 30, 44, ["#7a2cff", "#ff8a00", "#ffe600"], 7) +
+      almondEye(
+        "lids",
+        200,
+        208,
+        96,
+        30,
+        44,
+        ["#7a2cff", "#ff8a00", "#ffe600"],
+        7
+      ) +
       stroke("M118 276Q160 302 205 302", "#ffffff", 13, `opacity="0.85"`) +
       stroke("M120 160Q140 138 160 132", "#ffffff", 11, `opacity="0.7"`)
     );
