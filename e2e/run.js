@@ -1593,7 +1593,7 @@ const runScenario = async (browser, entry, name) => {
   try {
     await scenarios[name](ctx);
   } catch (error) {
-    report.check(false, "scenario completes", error.message.split("\n")[0] + (process.env.TRACE ? " @ " + (error.stack.match(/spells\.js:\d+/g) || []).join(" < ") : ""));
+    report.check(false, "scenario completes", error.message.split("\n")[0]);
     await shot(ctx, `error-${name}`).catch(() => {});
   }
   report.check(
