@@ -2,6 +2,8 @@
   width: 100%;
   display: flex;
   justify-content: center;
+  min-height: 44px;
+  align-items: center;
   margin-top: 2rem;
   background: none;
   color: var(--main-yellow);
@@ -18,16 +20,23 @@
 
   transition: 0.1s ease;
 
-  &:hover {
-    transition: all ease-in 0.075s;
-    background: rgba(var(--accent-rgb), 0.2);
-    opacity: 1 !important;
+  @media (hover: hover) {
+    &:hover {
+      transition: all ease-in 0.075s;
+      background: rgba(var(--accent-rgb), 0.2);
+      opacity: 1 !important;
 
-    box-shadow: 5px 5px 5px 5px rgba(var(--accent-rgb), 0.25);
+      box-shadow: 5px 5px 5px 5px rgba(var(--accent-rgb), 0.25);
 
-    span {
-      transform: scale(1.2);
+      span {
+        transform: scale(1.2);
+      }
     }
+  }
+
+  &:active {
+    background: rgba(var(--accent-rgb), 0.2);
+    opacity: 1;
   }
 
   span {
@@ -42,5 +51,15 @@
   .play-again-button {
     margin-top: 0.5rem;
     padding: 10px 12px;
+  }
+}
+
+@media (max-width: 899px), (max-height: 499px) {
+  .play-again-button {
+    padding: 6px 12px;
+
+    span {
+      font-size: 1.2rem;
+    }
   }
 }

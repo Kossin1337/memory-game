@@ -4,6 +4,8 @@ import { Difficulty } from "../../../../game/config";
 import { ICard } from "../../../../game/deck";
 
 import Card from "./Card";
+import { moveFocus } from "./arrowKeys";
+import { useBoardFit } from "./useBoardFit";
 
 interface IGrid {
   difficulty: Difficulty;
@@ -13,21 +15,36 @@ interface IGrid {
 }
 
 const Grid = ({ difficulty: { rows, cols }, cards, picked, onFlip }: IGrid) => {
+  const { ref, fit } = useBoardFit(rows, cols);
+  const transposed = fit?.transposed ?? false;
+
+  const style = fit && {
+    "--rows": transposed ? cols : rows,
+    "--cols": transposed ? rows : cols,
+    "--card-size": `${fit.size}px`,
+    "--gap": `${fit.gap}px`,
+  };
+
   return (
-    <div
-      className={`card-grid grid-${cols}`}
-      style={{ "--rows": rows, "--cols": cols } as CSSProperties}
-    >
-      {cards.map((card, index) => (
-        <Card
-          key={card.id}
-          card={card}
-          position={index + 1}
-          delay={(Math.floor(index / cols) + (index % cols)) * 0.05}
-          flipped={card.matched || picked.includes(card.id)}
-          onFlip={onFlip}
-        />
-      ))}
+    <div className="grid-wrapper" ref={ref}>
+      {style && (
+        <div
+          className={`card-grid grid-${cols} ${transposed ? "transposed" : ""}`}
+          style={style as CSSProperties}
+          onKeyDown={(event) => moveFocus(event, cols, transposed)}
+        >
+          {cards.map((card, index) => (
+            <Card
+              key={card.id}
+              card={card}
+              position={index + 1}
+              delay={(Math.floor(index / cols) + (index % cols)) * 0.05}
+              flipped={card.matched || picked.includes(card.id)}
+              onFlip={onFlip}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

@@ -45,17 +45,13 @@ const Game = ({
         onSelectTheme={onSelectTheme}
         onResetStatistics={onResetStatistics}
       />
-      <div className="grid-wrapper">
-        {cards.length > 0 && (
-          <Grid
-            key={gameId}
-            difficulty={getDifficulty(game.difficultyId)}
-            cards={cards}
-            picked={picked}
-            onFlip={flip}
-          />
-        )}
-      </div>
+      <Grid
+        key={gameId}
+        difficulty={getDifficulty(game.difficultyId)}
+        cards={cards}
+        picked={picked}
+        onFlip={flip}
+      />
       <div className="game-information">
         <div className="turns-counter">
           <span className="turn-text" aria-hidden="true">
