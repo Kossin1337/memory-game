@@ -1,8 +1,15 @@
+/*
+ * The boards from MEGA up are too big for one deck (they borrow cards from the
+ * other decks) and too big to play on memory alone: they come with spells.
+ */
 export const DIFFICULTIES = [
-  { id: "easy", label: "EASY", rows: 3, cols: 4 },
-  { id: "casual", label: "CASUAL", rows: 4, cols: 5 },
-  { id: "hard", label: "HARD", rows: 5, cols: 6 },
-  { id: "ultra", label: "ULTRA", rows: 6, cols: 7 },
+  { id: "easy", label: "EASY", rows: 3, cols: 4, spells: false },
+  { id: "casual", label: "CASUAL", rows: 4, cols: 5, spells: false },
+  { id: "hard", label: "HARD", rows: 5, cols: 6, spells: false },
+  { id: "ultra", label: "ULTRA", rows: 6, cols: 7, spells: false },
+  { id: "mega", label: "MEGA", rows: 7, cols: 8, spells: true },
+  { id: "giga", label: "GIGA", rows: 8, cols: 9, spells: true },
+  { id: "titan", label: "TITAN", rows: 9, cols: 10, spells: true },
 ] as const;
 
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -205,5 +212,40 @@ export const getDeck = (id: DeckId): Deck =>
 export const pairsFor = ({ rows, cols }: Difficulty): number =>
   (rows * cols) / 2;
 
+/*
+ * The pictures a board is dealt from: as many of the deck as it takes, and
+ * for a board with more pairs than the deck has cards, the rest from the other
+ * decks. The same seed gives the same pictures on every device.
+ */
+export const dealImages = (
+  deckId: DeckId,
+  pairs: number,
+  random: () => number = Math.random
+): string[] => {
+  const pick = (images: readonly string[], count: number): string[] => {
+    const pool = [...images];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, Math.max(0, count));
+  };
+
+  const start = Math.max(
+    0,
+    DECKS.findIndex(({ id }) => id === deckId)
+  );
+  const own = pick(DECKS[start].images, pairs);
+  if (own.length >= pairs) return own;
+
+  const others = DECKS.flatMap(
+    (_, i) => DECKS[(start + 1 + i) % DECKS.length].images
+  ).slice(0, -DECKS[start].images.length);
+  return [...own, ...pick(others, pairs - own.length)];
+};
+
+/* every deck can fill every board as long as the decks together can */
 export const deckSupports = (deck: Deck, difficulty: Difficulty): boolean =>
-  deck.images.length >= pairsFor(difficulty);
+  DECKS.some(({ id }) => id === deck.id) &&
+  DECKS.reduce((sum, { images }) => sum + images.length, 0) >=
+    pairsFor(difficulty);

@@ -3,13 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   DECKS,
   DIFFICULTIES,
-  Deck,
+  dealImages,
   deckSupports,
   getDeck,
   getDifficulty,
   pairsFor,
 } from "../src/game/config";
-import { createCards, shuffle } from "../src/game/deck";
+import {
+  createCards,
+  dealBoard,
+  seededRandom,
+  shuffle,
+} from "../src/game/deck";
 import {
   IGameState,
   gameReducer,
@@ -44,7 +49,7 @@ describe("deck", () => {
   it("deals every chosen image exactly twice, on every board", () => {
     DIFFICULTIES.forEach((difficulty) => {
       const pairs = pairsFor(difficulty);
-      const cards = createCards(DECKS[0].images, pairs);
+      const cards = dealBoard(difficulty.id, "ghosts");
       const counts = new Map<string, number>();
       cards.forEach(({ src }) => counts.set(src, (counts.get(src) ?? 0) + 1));
 
@@ -54,20 +59,42 @@ describe("deck", () => {
     });
   });
 
-  it("refuses a deck that is too small", () => {
-    const full = getDeck("ghosts");
-    const small = { ...full, images: full.images.slice(0, 6) } as Deck;
-    expect(() => createCards(small.images, 10)).toThrow();
-    expect(deckSupports(small, getDifficulty("easy"))).toBe(true);
-    expect(deckSupports(small, getDifficulty("casual"))).toBe(false);
+  it("refuses to deal more pairs than there are pictures", () => {
+    expect(() =>
+      createCards(getDeck("ghosts").images.slice(0, 6), 10)
+    ).toThrow();
   });
 
-  it("has enough cards in every deck for the largest board", () => {
-    const largest = DIFFICULTIES[DIFFICULTIES.length - 1];
-    DECKS.forEach((deck) => {
-      expect(deckSupports(deck, largest)).toBe(true);
-      expect(new Set(deck.images).size).toBe(deck.images.length);
+  it("fills a board that is bigger than the deck from the decks after it", () => {
+    const own = getDeck("vices").images;
+
+    /* a small board stays within the deck */
+    expect(dealImages("vices", 21).slice().sort()).toEqual([...own].sort());
+    expect(dealImages("vices", 6).every((src) => own.includes(src))).toBe(true);
+
+    /* a big one takes all of the deck and the rest from the others */
+    const images = dealImages("vices", 28);
+    expect(new Set(images).size).toBe(28);
+    expect(own.every((src) => images.includes(src))).toBe(true);
+    expect(images.filter((src) => !own.includes(src))).toHaveLength(7);
+
+    /* the same seed, the same board */
+    expect(dealBoard("titan", "neon", seededRandom("s"))).toEqual(
+      dealBoard("titan", "neon", seededRandom("s"))
+    );
+    expect(dealBoard("titan", "neon", seededRandom("s"))).toHaveLength(90);
+  });
+
+  it("can fill every board from every deck", () => {
+    DIFFICULTIES.forEach((difficulty) => {
+      DECKS.forEach((deck) => {
+        expect(deckSupports(deck, difficulty)).toBe(true);
+        expect(new Set(deck.images).size).toBe(deck.images.length);
+      });
     });
+    expect(
+      DIFFICULTIES.filter(({ spells }) => spells).map(({ id }) => id)
+    ).toEqual(["mega", "giga", "titan"]);
   });
 
   it("shuffles without touching the input", () => {

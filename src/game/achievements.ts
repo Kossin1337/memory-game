@@ -37,7 +37,13 @@ export const SPEED_RUN_MS: Record<DifficultyId, number> = {
   casual: 45000,
   hard: 90000,
   ultra: 150000,
+  mega: 240000,
+  giga: 360000,
+  titan: 540000,
 };
+
+/* the boards without spells */
+const CLASSIC = DIFFICULTIES.filter(({ spells }) => !spells);
 
 const COMEBACK = { misses: 10, streak: 5 };
 
@@ -116,13 +122,13 @@ export const ACHIEVEMENTS: readonly IAchievement[] = [
   {
     id: "all-boards",
     title: "Four Boards",
-    description: "Finish a game on every board size.",
+    description: "Finish a game on each of the four classic boards.",
     icon: "boards",
     tier: 2,
     progress: (statistics) =>
       upTo(
-        DIFFICULTIES.filter(({ id }) => statistics[id].games > 0).length,
-        DIFFICULTIES.length
+        CLASSIC.filter(({ id }) => statistics[id].games > 0).length,
+        CLASSIC.length
       ),
   },
   {

@@ -223,7 +223,7 @@ describe("parseMessage", () => {
       { ...head, type: "flip", n: 1, card: 3 },
       { ...head, type: "flip", n: 1, card: "03" },
       { ...head, type: "flip", n: 1, card: "-1" },
-      { ...head, type: "flip", n: 1, card: "42" },
+      { ...head, type: "flip", n: 1, card: "90" },
       { ...head, type: "flip", n: 1, card: "__proto__" },
       { ...head, type: "reject", to: ids[1], reason: "because" },
       { ...head, type: "reject", reason: "full" },

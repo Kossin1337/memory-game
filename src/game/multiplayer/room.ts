@@ -6,7 +6,7 @@ import {
   getDifficulty,
   pairsFor,
 } from "../config";
-import { ICard, createCards, seededRandom } from "../deck";
+import { ICard, dealBoard, seededRandom } from "../deck";
 import { IGameState, gameReducer, initialGameState } from "../gameReducer";
 import {
   IPlayer,
@@ -208,11 +208,7 @@ const deal = (state: IHostState, seed: string): IStep<IHostState> => {
   const seats = state.seats.filter(({ connected }) => connected);
   if (seats.length < 2 || !seed) return same(state);
 
-  const cards = createCards(
-    getDeck(state.deckId).images,
-    pairsFor(getDifficulty(state.difficultyId)),
-    seededRandom(seed)
-  );
+  const cards = dealBoard(state.difficultyId, state.deckId, seededRandom(seed));
   const game = gameReducer(state.game ?? initialGameState, {
     type: "start",
     difficultyId: state.difficultyId,
@@ -573,12 +569,7 @@ export const gameOf = (
       : null;
 
   const dealt: ICard[] =
-    kept?.cards ??
-    createCards(
-      getDeck(deckId).images,
-      pairsFor(getDifficulty(difficultyId)),
-      seededRandom(game.seed)
-    );
+    kept?.cards ?? dealBoard(difficultyId, deckId, seededRandom(game.seed));
   const matched = (id: string) => id in game.owners;
   const cards = dealt.every((card) => card.matched === matched(card.id))
     ? dealt

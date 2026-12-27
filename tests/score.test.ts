@@ -79,6 +79,9 @@ describe("stars", () => {
       { three: 7, two: 13 },
       { three: 10, two: 20 },
       { three: 14, two: 28 },
+      { three: 19, two: 37 },
+      { three: 24, two: 48 },
+      { three: 30, two: 60 },
     ]);
   });
 

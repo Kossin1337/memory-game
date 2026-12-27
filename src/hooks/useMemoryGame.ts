@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useReducer } from "react";
 
-import {
-  DeckId,
-  DifficultyId,
-  MISMATCH_DELAY_MS,
-  getDeck,
-  getDifficulty,
-  pairsFor,
-} from "../game/config";
-import { createCards, seededRandom } from "../game/deck";
+import { DeckId, DifficultyId, MISMATCH_DELAY_MS } from "../game/config";
+import { dealBoard, seededRandom } from "../game/deck";
 import { gameReducer, initialGameState } from "../game/gameReducer";
 import { IPlayer, SHARED_MISMATCH_DELAY_MS } from "../game/players";
 
@@ -26,9 +19,9 @@ export const useMemoryGame = () => {
       /* more than one for a game that is passed around */
       players?: IPlayer[]
     ) => {
-      const cards = createCards(
-        getDeck(deckId).images,
-        pairsFor(getDifficulty(difficultyId)),
+      const cards = dealBoard(
+        difficultyId,
+        deckId,
         seed === undefined ? Math.random : seededRandom(seed)
       );
       dispatch({ type: "start", difficultyId, deckId, cards, seed, players });

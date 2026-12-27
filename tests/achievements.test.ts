@@ -190,8 +190,8 @@ describe("achievements", () => {
     ).not.toContain("comeback");
   });
 
-  it("give a speed run for each board at its own time", () => {
-    DIFFICULTIES.forEach((difficulty) => {
+  it("give a speed run for each classic board at its own time", () => {
+    DIFFICULTIES.filter(({ spells }) => !spells).forEach((difficulty) => {
       const game = {
         difficultyId: difficulty.id,
         pairs: pairsFor(difficulty),

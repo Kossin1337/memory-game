@@ -109,6 +109,8 @@ export interface IGameResult {
   seed: string | null;
   /* misses before each pair, see share.ts */
   pattern?: string;
+  /* spells cast in the game, by spell id (boards with spells only) */
+  casts?: Record<string, number>;
 }
 
 const emptyStats = (): IDifficultyStats => ({
@@ -129,6 +131,9 @@ export const emptyStatistics = (): Statistics => ({
   casual: emptyStats(),
   hard: emptyStats(),
   ultra: emptyStats(),
+  mega: emptyStats(),
+  giga: emptyStats(),
+  titan: emptyStats(),
   pairs: 0,
   decks: {},
   days: emptyRun(),

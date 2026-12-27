@@ -1,3 +1,11 @@
+import {
+  DeckId,
+  DifficultyId,
+  dealImages,
+  getDifficulty,
+  pairsFor,
+} from "./config";
+
 export interface ICard {
   id: string;
   src: string;
@@ -51,4 +59,14 @@ export const createCards = (
     src,
     matched: false,
   }));
+};
+
+/* the cards of a new game on a board, drawn from a deck */
+export const dealBoard = (
+  difficultyId: DifficultyId,
+  deckId: DeckId,
+  random: () => number = Math.random
+): ICard[] => {
+  const pairs = pairsFor(getDifficulty(difficultyId));
+  return createCards(dealImages(deckId, pairs, random), pairs, random);
 };
