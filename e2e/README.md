@@ -42,6 +42,11 @@ densest boards of small phones) do not fail the run.
 - `keyboard`: Tab, arrows, Enter and Space, a full game
 - `safearea`: emulated notch and home indicator on iPhones and iPad Pro
 - `persistence`: theme and difficulty survive a reload
+- `multiplayer`: 2 and 4 players on one device to the end: turns, scores, a
+  tie, the summary, names after a reload, back to one player
+- `multiplayerFit`: a full table with the longest names on every board
+- `multiplayerRoom`: a room between two pages: join, same board, turns,
+  a flip out of turn, the host leaving
 - `pwa`: manifest, icons, offline reload and play
 
 The service worker is blocked everywhere except in `pwa`.

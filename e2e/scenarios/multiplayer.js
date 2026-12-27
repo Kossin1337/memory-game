@@ -840,6 +840,61 @@ module.exports = (helpers) => {
       await checkNoPageOverflow(ctx, "room");
       await shot(ctx, "room-turn");
 
+      /* the guest takes the rest: one result on both pages */
+      for (const pair of found.slice(2)) await take(ctx, guest, pair);
+      const result = (page) =>
+        page.evaluate(() => ({
+          title: document.querySelector(".player-ranking .title").textContent,
+          rows: [...document.querySelectorAll(".rank")].map((el) =>
+            [".name", ".pairs"]
+              .map((part) => el.querySelector(part).textContent.trim())
+              .join(" ")
+          ),
+        }));
+      for (const page of [guest, host]) {
+        await page.locator(".player-ranking").waitFor();
+      }
+      const mine = await result(guest);
+      const theirs = await result(host);
+      ctx.check(
+        mine.title === "Gustav wins" && theirs.title === mine.title,
+        "both pages name the same winner",
+        `${mine.title} / ${theirs.title}`
+      );
+      ctx.check(
+        /you/i.test(mine.rows[0]) && !/you/i.test(theirs.rows[0]),
+        "the ranking marks the player of this page",
+        `${mine.rows.join(", ")} / ${theirs.rows.join(", ")}`
+      );
+      await checkModal(ctx, "room-summary", ".player-ranking");
+
+      /* once a game is over anybody may deal the next one */
+      const old = await faces(host);
+      await press(
+        ctx,
+        guest.locator(".game-finished button", { hasText: /play again/i })
+      );
+      for (const page of [guest, host]) {
+        await page.locator(".modal-content").waitFor({ state: "detached" });
+        await page.waitForFunction(
+          () =>
+            document.querySelectorAll(".card").length === 12 &&
+            !document.querySelector(".card.flipped, .card.matched")
+        );
+      }
+      ctx.check(
+        (await faces(host)) === (await faces(guest)) &&
+          (await faces(host)) !== old,
+        "the next game is a new board, the same on both pages"
+      );
+      ctx.check(
+        (await scores(guest)).pairs.join() === "0,0" &&
+          (await scores(guest)).status === "Waiting for Hana" &&
+          (await scores(host)).status === "Your turn",
+        "the next game starts at nil",
+        JSON.stringify(await scores(guest))
+      );
+
       /* the section of the sidebar shows the room */
       await players(ctx);
       const section = await guest.locator(".players-box").textContent();
