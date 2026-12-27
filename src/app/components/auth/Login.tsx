@@ -1,20 +1,22 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import ModalTemplate from "../modal/ModalTemplate";
 
-import "./Login.scss";
+import "./AuthForm.scss";
 
 interface ILogin {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const Login: React.FC<ILogin> = ({ isOpen, onClose }: ILogin) => {
-  const [email, setEmail] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
+const Login = ({ isOpen, onClose }: ILogin) => {
   const [notice, setNotice] = useState<boolean>(false);
 
-  /* accounts are not implemented yet */
+  useEffect(() => {
+    if (!isOpen) setNotice(false);
+  }, [isOpen]);
+
+  /* accounts are not implemented yet: the typed values are never read */
   const handleSignIn = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice(true);
@@ -24,30 +26,34 @@ const Login: React.FC<ILogin> = ({ isOpen, onClose }: ILogin) => {
     <ModalTemplate label="Login" isOpen={isOpen} onClose={onClose}>
       <div className="login-modal">
         <h2 className="modal-header">LOGIN</h2>
-        <form onSubmit={handleSignIn}>
-          <div>
-            <label htmlFor="email">Email</label>
+        <form method="post" onSubmit={handleSignIn}>
+          <div className="field">
+            <label htmlFor="login-email">Email</label>
             <input
               type="email"
-              id="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              id="login-email"
+              name="email"
+              autoComplete="username"
               required
             />
           </div>
-          <div>
-            <label htmlFor="password">Password</label>
+          <div className="field">
+            <label htmlFor="login-password">Password</label>
             <input
               type="password"
-              id="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              id="login-password"
+              name="password"
+              autoComplete="current-password"
               required
             />
           </div>
           <button type="submit">Sign in</button>
         </form>
-        {notice && <p role="status">Accounts are coming soon.</p>}
+        {notice && (
+          <p className="notice" role="status">
+            Accounts are coming soon.
+          </p>
+        )}
         <button type="button" className="close-btn" onClick={onClose}>
           EXIT
         </button>

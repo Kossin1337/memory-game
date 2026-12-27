@@ -21,9 +21,11 @@ const GameFinished = ({
   return (
     <ModalTemplate label="You won" isOpen={isOpen} onClose={onClose}>
       <div className="game-finished">
-        <span className="title">CONGRATULATIONS YOU WON</span>
-        <span>Turns: {turns}</span>
-        <span>Time: {time}</span>
+        <h2 className="title">CONGRATULATIONS YOU WON</h2>
+        <div className="results">
+          <span className="result">Turns: {turns}</span>
+          <span className="result">Time: {time}</span>
+        </div>
         <button type="button" className="unstyled-button" onClick={onNewGame}>
           PLAY AGAIN
         </button>
