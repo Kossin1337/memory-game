@@ -87,6 +87,9 @@ buttons and the turn counter afterwards, the letters will have other widths.
 | `src/app/components/game/icons/CloseIcon.tsx`, `SettingsIcon.tsx` | close button, settings gear | drawn here | made here | ok |
 | `src/app/components/sidebar/icons/DownArrow.tsx`, `UpArrow.tsx`, `MenuIcon.tsx` | section arrows, menu button | drawn here | made here | ok |
 | `src/app/components/sidebar/bottom-menu/icons/JoinIcon.tsx`, `RegisterIcon.tsx` | login and register buttons | drawn here | made here | ok |
+| `src/app/components/statistics/AchievementIcon.tsx`, `AwardBadge.tsx` | the icons and badge frames of the awards | drawn here as SVG | made here | ok |
+| `src/app/components/wallet/Sparks.tsx`, `SpellIcon.tsx` | the spark of the currency, one sign per spell | drawn here as SVG | made here | ok |
+| `src/app/components/game/spells/SpellIcon.tsx`, `src/app/components/shop/icons.tsx` | mana drop, locks, check mark | drawn here as SVG | made here | ok |
 | the shapes those six components (all but `MenuIcon`) held before | | path data pasted in on 2023-05-01; it matched well-known open icon sets, but no name or licence came with it | none | replaced |
 
 ## Other

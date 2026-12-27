@@ -2,12 +2,17 @@
 
 A card matching game built with Next.js, React, TypeScript and SCSS.
 
-- four board sizes: 3x4, 4x5, 5x6 and 6x7
+- seven board sizes: 3x4, 4x5, 5x6 and 6x7, and three big boards with
+  spells: 7x8, 8x9 and 9x10
 - six card decks of 21 cards each, all drawn for this game: ghosts, monsters,
   neon signs, trippy patterns, freaks and vices
 - a score and one to three stars for every game, records per board, a history
-  of the last 50 games, 24 achievements and a statistics screen with charts,
-  all saved in the browser
+  of the last 50 games and a statistics screen with charts, all saved in the
+  browser
+- 72 awards in ten categories, common to legendary, eight of them secret
+- sparks: a currency paid for awards and finished games, and a shop that
+  sells decks, boards and spells for it
+- five spells for the big boards, paid with mana, that evolve as they are cast
 - a daily challenge: one board a day, the same for everybody, with a result
   to share
 - two to four players on one device, and rooms between tabs of one browser
@@ -85,7 +90,8 @@ yarn build
 ## Layout
 
 - `src/game` - rules, settings, statistics, score, achievements, the daily
-  challenge and the room protocol (`src/game/multiplayer`), no React
+  challenge, sparks and the shop, spells and the room protocol
+  (`src/game/multiplayer`), no React
 - `src/hooks` - `useMemoryGame`, `useStatistics`, `useTable` (who plays) and
   `useGameEvents` (what just happened in a game, for sound and the like)
 - `src/app/sound` - the synthesiser
@@ -130,6 +136,54 @@ blips, a turn chime and an achievement jingle.
   `soundlab` device test: it renders every sound offline and checks loudness,
   clipping, length and silence before and after.
 
+## Awards and sparks
+
+There are 72 awards (`src/game/achievements.ts`) in ten categories: Journey,
+Mastery, Speed, Streaks, Boards, Collector, Daily, Spells, Together and
+Secret. Every award is common, rare, epic or legendary; seven are legendary.
+The eight secret ones show "???" and a hint until they are unlocked.
+
+Sparks are the currency (`src/game/wallet.ts`, `src/game/rewards.ts`):
+
+- an award pays 20, 40, 100 or 250 sparks by its rarity, once: 5,050 in all
+- a finished solo game pays stars x pairs / 3, from 2 on the smallest board
+  up to 45 for three stars on the biggest
+- the first daily challenge of a day pays 25 more
+
+The shop (`src/game/shop.ts`, the gem in the sidebar or the balance in the
+header) sells four of the six decks, the two biggest boards and three of the
+five spells, about 4,050 sparks together. Sparks and purchases are kept apart
+from the statistics: "Reset All Statistics" leaves them alone, and an award
+unlocked a second time is not paid again. A player from before the shop
+keeps every deck already played.
+
+## Spells and big boards
+
+Three boards are bigger than the rest: MEGA (7x8), GIGA (8x9) and TITAN
+(9x10). They need more cards than a deck has, so they borrow from the other
+decks. GIGA and TITAN are bought in the shop. On these boards you have spells.
+
+Pairs fill your mana (up to 100, you start with 30). A pair gives 10, and
+more for every match in a row. Spells cost mana:
+
+- Glimpse (30): shows a card and its neighbours for a moment.
+- Ward (35): your next miss does not count.
+- Echo (20): tells where the twin of a card hides.
+- Chain Lightning (50): strikes a card and its twin, the pair is found.
+- Supernova (80): every hidden card flashes up at once.
+
+Glimpse and Ward are yours from the start, the others are sold in the shop.
+A spell you cast often evolves: after 5 casts it is tier II, after 15 tier
+III, and each tier does more (`src/game/spells.ts` says what, and
+`src/game/casting.ts` does it).
+
+Press a spell, then a card, for the spells that need one. Keys 1 to 5 do the
+same, Escape puts a spell down. On a phone a big board keeps its cards large
+enough for a finger and scrolls one way instead of shrinking.
+
+Spells also work in rooms: every player has mana of their own, and the host
+checks every cast.
+
 ## Playing together
 
 Two to four players can share one device: PLAYERS in the sidebar. A match
@@ -142,5 +196,4 @@ devices needs a server, which this project does not have:
 
 - accounts: saved progress, reset and delete account
 - a server for rooms, so friends can play from their own devices
-- unlocking cards: two sets free, more through quests or watching ads
 - a background and mode per deck
