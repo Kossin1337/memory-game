@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { MODES, THEMES, ThemeId } from "../../../../game/config";
+import { EFFECTS, MODES, THEMES, ThemeId } from "../../../../game/config";
 import { IPreferences } from "../../../../game/preferences";
 import ModalTemplate from "../../modal/ModalTemplate";
 
@@ -93,16 +93,20 @@ const SettingsModal = ({
         </div>
 
         <div className="setting">
-          <button
-            type="button"
-            className="effects-toggle unstyled-button"
-            role="switch"
-            aria-checked={settings.effects}
-            onClick={() => onChangeSettings({ effects: !settings.effects })}
-          >
-            <span>Lightning</span>
-            <span className="state">{settings.effects ? "On" : "Off"}</span>
-          </button>
+          <div className="setting-title">Effects</div>
+          <div className="effect-selection">
+            {EFFECTS.map((id) => (
+              <button
+                type="button"
+                key={id}
+                className={`effect unstyled-button ${id}`}
+                aria-pressed={id === settings.effects}
+                onClick={() => onChangeSettings({ effects: id })}
+              >
+                {id}
+              </button>
+            ))}
+          </div>
         </div>
 
         <button

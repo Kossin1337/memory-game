@@ -22,13 +22,15 @@
   }
 
   .mode-selection,
+  .effect-selection,
   .theme-selection {
     margin-top: 0.4rem;
     display: grid;
     gap: 0.4rem;
   }
 
-  .mode-selection {
+  .mode-selection,
+  .effect-selection {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
@@ -45,8 +47,8 @@
   }
 
   .mode,
+  .effect,
   .theme,
-  .effects-toggle,
   .reset-stats,
   .log-out,
   .delete-account {
@@ -57,14 +59,13 @@
   }
 
   .mode,
-  .theme,
-  .effects-toggle {
+  .effect,
+  .theme {
     border: 2px solid rgba(var(--accent-rgb), 0.25);
     background: var(--inset-bg);
     text-transform: capitalize;
 
-    &[aria-pressed="true"],
-    &[aria-checked="true"] {
+    &[aria-pressed="true"] {
       border-color: var(--main-yellow);
       background: rgba(var(--accent-rgb), 0.16);
     }
@@ -107,18 +108,6 @@
     }
   }
 
-  .effects-toggle {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.25rem 0.75rem;
-
-    .state {
-      opacity: 0.85;
-    }
-  }
-
   .reset-stats {
     width: 100%;
     margin-top: 0.75rem;
@@ -135,8 +124,8 @@
 
   @media (hover: hover) {
     .mode:hover,
+    .effect:hover,
     .theme:hover,
-    .effects-toggle:hover,
     .reset-stats:hover {
       background: rgba(var(--accent-rgb), 0.2);
     }

@@ -10,6 +10,8 @@ export interface IGameState {
   /* ids of the face up cards that are not matched (yet) */
   picked: string[];
   turns: number;
+  /* matches in a row, a miss starts it again */
+  streak: number;
   /* moved forward after a pause, so finishedAt - startedAt is time played */
   startedAt: number | null;
   finishedAt: number | null;
@@ -36,6 +38,7 @@ export const initialGameState: IGameState = {
   cards: [],
   picked: [],
   turns: 0,
+  streak: 0,
   startedAt: null,
   finishedAt: null,
   pausedAt: null,
@@ -91,7 +94,13 @@ export const gameReducer = (
 
       const turns = current.turns + 1;
       if (first.src !== card.src) {
-        return { ...current, picked: [first.id, card.id], turns, startedAt };
+        return {
+          ...current,
+          picked: [first.id, card.id],
+          turns,
+          streak: 0,
+          startedAt,
+        };
       }
 
       const cards = current.cards.map((c) =>
@@ -102,6 +111,7 @@ export const gameReducer = (
         cards,
         picked: [],
         turns,
+        streak: current.streak + 1,
         startedAt,
         finishedAt: cards.every((c) => c.matched) ? action.now : null,
       };

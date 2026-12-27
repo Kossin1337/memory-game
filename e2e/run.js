@@ -164,14 +164,19 @@ const load = async (page, cards = 12) => {
   await page.waitForTimeout(300);
 };
 
-const loadDifficulty = async (page, difficultyId) => {
+const loadDifficulty = async (page, difficultyId, settings = {}) => {
   const [rows, cols] = DIFFICULTIES[difficultyId];
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
   await page.evaluate(
     ([key, value]) => localStorage.setItem(key, value),
     [
       PREFERENCES_KEY,
-      JSON.stringify({ difficultyId, deckId: "ghosts", theme: "yellow" }),
+      JSON.stringify({
+        difficultyId,
+        deckId: "ghosts",
+        theme: "yellow",
+        ...settings,
+      }),
     ]
   );
   await load(page, rows * cols);
@@ -937,10 +942,10 @@ const scenarios = {
     );
   },
 
-  /* lightning and tilting cards: for a mouse only, and never in the way */
+  /* the board's animations: never in the way, and every level does its part */
   async effects(ctx) {
     const { page } = ctx;
-    await loadDifficulty(page, "casual");
+    await loadDifficulty(page, "casual", { effects: "calm" });
 
     const state = () =>
       page.evaluate(() => {
@@ -958,6 +963,57 @@ const scenarios = {
           events: getComputedStyle(canvas).pointerEvents,
         };
       });
+    /* sampled every frame for a while: effects come and go in a blink */
+    const peak = (ms = 700) =>
+      page.evaluate(
+        (ms) =>
+          new Promise((resolve) => {
+            const canvas = document.querySelector(".board-effects");
+            const context = canvas.getContext("2d");
+            const most = { drawn: 0, tilted: 0 };
+            const until = performance.now() + ms;
+            const look = (now) => {
+              const pixels = context.getImageData(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+              ).data;
+              let drawn = 0;
+              for (let i = 3; i < pixels.length; i += 4)
+                if (pixels[i] > 40) drawn++;
+              most.drawn = Math.max(most.drawn, drawn);
+              most.tilted = Math.max(
+                most.tilted,
+                [...document.querySelectorAll(".card-tilt")].filter(
+                  (el) => el.style.transform
+                ).length
+              );
+              if (now < until) requestAnimationFrame(look);
+              else resolve(most);
+            };
+            requestAnimationFrame(look);
+          }),
+        ms
+      );
+    /* a second is plenty, a busy machine may need longer */
+    const flat = async () => {
+      await page
+        .waitForFunction(() =>
+          [...document.querySelectorAll(".card-tilt")].every(
+            (el) => !el.style.transform
+          )
+        )
+        .catch(() => {});
+      await page.waitForTimeout(250);
+      return state();
+    };
+    const choose = async (level) => {
+      await press(ctx, page.locator(".settings-button"));
+      await press(ctx, page.locator(`.effect.${level}`));
+      await closeModal(ctx);
+      await page.waitForTimeout(400);
+    };
 
     ctx.check((await state()).events === "none", "effects never take a click");
     await checkNoPageOverflow(ctx, "effects canvas");
@@ -965,16 +1021,39 @@ const scenarios = {
     const target = card(page, 7);
     const box = await target.boundingBox();
     const at = [box.x + box.width * 0.7, box.y + box.height * 0.3];
+    const gap = [box.x + box.width + 3, box.y + box.height + 3];
 
     if (ctx.touch) {
       await page.touchscreen.tap(...at);
       await page.waitForTimeout(250);
-      const after = await state();
-      ctx.check(after.tilted === 0, "a tap does not leave cards tilted");
+      ctx.check(
+        (await state()).tilted === 0,
+        "calm: a tap does not move the cards"
+      );
       ctx.check(
         await target.evaluate((el) => el.classList.contains("flipped")),
         "a tap still turns the card"
       );
+
+      /* wild: a tap sends a ring over the board, and the board settles */
+      await choose("wild");
+      const [ring] = await Promise.all([peak(), page.touchscreen.tap(...gap)]);
+      ctx.check(
+        ring.drawn > 50,
+        "wild: a tap draws a shockwave",
+        `${ring.drawn}`
+      );
+      ctx.check(
+        ring.tilted >= 2,
+        "wild: a tap pushes the cards",
+        `${ring.tilted}`
+      );
+      ctx.check(
+        (await flat()).tilted === 0,
+        "wild: the cards settle after a tap"
+      );
+      await checkNoPageOverflow(ctx, "after a shockwave");
+      await shot(ctx, "effects-wild");
       return;
     }
 
@@ -992,54 +1071,86 @@ const scenarios = {
     );
 
     await page.mouse.move(2, 2);
-    /* a second is plenty, a busy machine may need longer */
-    await page
-      .waitForFunction(() =>
-        [...document.querySelectorAll(".card-tilt")].every(
-          (el) => !el.style.transform
-        )
-      )
-      .catch(() => {});
-    await page.waitForTimeout(250);
-    const away = await state();
+    const away = await flat();
     ctx.check(
       away.tilted === 0 && away.drawn === 0,
       "board is flat and clear once the cursor has left",
       JSON.stringify(away)
     );
 
-    /* a pair is struck when it is matched, wherever the cursor is */
     /* card 7 is already face up, its twin completes the pair */
     const twin = (await pairs(page))
       .find((pair) => pair.includes(7))
       .find((i) => i !== 7);
-    await page.mouse.click(...(await centre(card(page, twin))));
-    await page.mouse.move(2, 2);
-    await page.waitForTimeout(330);
-    ctx.check((await state()).drawn > 50, "a matched pair is struck");
+    const [struck] = await Promise.all([
+      peak(),
+      page.mouse
+        .click(...(await centre(card(page, twin))))
+        .then(() => page.mouse.move(2, 2)),
+    ]);
+    ctx.check(struck.drawn > 50, "a matched pair is struck", `${struck.drawn}`);
 
     /* and all of it can be turned off */
-    await press(ctx, page.locator(".settings-button"));
-    await press(ctx, page.locator(".effects-toggle"));
-    await closeModal(ctx);
-    await page.waitForTimeout(700);
+    await choose("off");
     await page.mouse.move(...at, { steps: 6 });
-    await page.waitForTimeout(300);
-    const off = await state();
+    const off = await peak(400);
     ctx.check(
       off.tilted === 0 && off.drawn === 0,
       "nothing moves with the effects off",
       JSON.stringify(off)
     );
+    await page.mouse.move(2, 2);
+
+    /* wild: a click sends a ring over the board */
+    await choose("wild");
+    const [ring] = await Promise.all([peak(), page.mouse.click(...gap)]);
+    ctx.check(
+      ring.drawn > 50,
+      "wild: a click draws a shockwave",
+      `${ring.drawn}`
+    );
+    ctx.check(
+      ring.tilted >= 2,
+      "wild: a click pushes the cards",
+      `${ring.tilted}`
+    );
+    await page.mouse.move(2, 2);
+    ctx.check(
+      (await flat()).tilted === 0,
+      "wild: the cards settle after a shockwave"
+    );
+
+    /* two cards that do not match are marked, two matches in a row count */
+    const rest = (await pairs(page)).filter((pair) => !pair.includes(7));
+    await page.mouse.click(...(await centre(card(page, rest[0][0]))));
+    await page.mouse.click(...(await centre(card(page, rest[1][0]))));
+    ctx.check(
+      (await page.locator(".card.wrong").count()) === 2,
+      "cards that do not match are marked"
+    );
+    await page.locator(".card.wrong").first().waitFor({ state: "detached" });
+    for (const pair of rest.slice(2, 4)) {
+      for (const i of pair)
+        await page.mouse.click(...(await centre(card(page, i))));
+    }
+    ctx.check(
+      (await page.locator(".combo").textContent()) === "Combo x2",
+      "two matches in a row are a combo"
+    );
+    await shot(ctx, "effects-wild");
+
+    /* left alone, a card crackles now and then */
+    await page.mouse.move(2, 2);
+    await flat();
+    const idle = await peak(7000);
+    ctx.check(idle.drawn > 0, "wild: the idle board crackles", `${idle.drawn}`);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await press(ctx, page.locator(".settings-button"));
-    await press(ctx, page.locator(".effects-toggle"));
-    await closeModal(ctx);
-    await page.mouse.move(2, 2);
-    await page.mouse.move(...at, { steps: 6 });
-    await page.waitForTimeout(300);
-    const reduced = await state();
+    await page.waitForTimeout(400);
+    const [reduced] = await Promise.all([
+      peak(500),
+      page.mouse.move(...at, { steps: 6 }).then(() => page.mouse.click(...gap)),
+    ]);
     ctx.check(
       reduced.tilted === 0 && reduced.drawn === 0,
       "nothing moves when the device asks for less motion",

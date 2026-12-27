@@ -32,7 +32,8 @@
   --card-border: #fefefe;
   --card-back-opacity: 0.25;
   --card-back-hover: 0.4;
-  /* what the lightning is drawn with, see grid/useBoardEffects */
+  --wrong: #ff4d4d;
+  /* what the lightning is drawn with, see grid/boardEffects */
   --bolt-core: 255, 255, 255;
 
   color-scheme: dark;
@@ -53,6 +54,7 @@
   --card-back-opacity: 0.92;
   --card-back-hover: 1;
   --bolt-core: var(--accent-rgb);
+  --wrong: #d42a2a;
 
   color-scheme: light;
   @include theme(yellow, light);

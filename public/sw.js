@@ -29,6 +29,16 @@ const ASSETS = [
     "skull", "cherries", "anchor", "eye", "key", "note", "cat", "cloud",
     "rocket", "planet", "flame", "pizza", "icecream",
   ].map((name) => `/neon/${name}.webp`),
+  ...[
+    "ufocow", "brainjar", "eyewalker", "toaster", "banana", "donut", "tv",
+    "angler", "hotdog", "cupcake", "avocado", "lavalamp", "dice", "snail",
+    "chili", "tooth", "clock", "burger", "bomb", "cheeseghost", "sushi",
+  ].map((name) => `/freaks/${name}.webp`),
+  ...[
+    "spiral", "rings", "tunnel", "sunburst", "checker", "chevrons", "waves",
+    "halftone", "honeycomb", "diamonds", "pinwheel", "lava", "drips", "eye",
+    "mushroom", "smiley", "daisy", "lips", "pyramid", "sunset", "lightning",
+  ].map((name) => `/trippy/${name}.webp`),
 ];
 
 const save = async (request, response) => {

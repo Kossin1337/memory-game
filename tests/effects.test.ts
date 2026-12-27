@@ -6,17 +6,25 @@ import {
   contains,
   createArc,
   createBolt,
+  createFork,
   nearestOnRect,
   pointOnOutline,
+  stepSprings,
   tiltFor,
+  unrest,
 } from "../src/app/components/game/grid/lightning";
+import { createCards } from "../src/game/deck";
+import { gameReducer, initialGameState } from "../src/game/gameReducer";
+import { getDeck } from "../src/game/config";
 import { parsePreferences, resolveMode } from "../src/game/preferences";
 
 /* the same numbers on every run */
-const seeded = (seed = 1) => () => {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
-};
+const seeded =
+  (seed = 1) =>
+  () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
 
 const card = { x: 100, y: 100, w: 80, h: 80 };
 
@@ -99,23 +107,134 @@ describe("lightning", () => {
   });
 });
 
+describe("wild effects", () => {
+  it("lets the tilt lean further when asked", () => {
+    const calm = tiltFor(44, 0, 80);
+    const wild = tiltFor(44, 0, 80, 28);
+    expect(wild.y).toBeCloseTo((calm.y / MAX_TILT) * 28);
+    expect(wild.glow).toBe(calm.glow);
+  });
+
+  it("forks a bolt from somewhere in its middle", () => {
+    const bolt = createBolt({ x: 0, y: 0 }, { x: 200, y: 0 }, seeded());
+    const fork = createFork(bolt, seeded(3));
+
+    expect(bolt.slice(1, -1)).toContainEqual(fork[0]);
+    /* shorter than the bolt, and it ends away from it */
+    const end = fork[fork.length - 1];
+    expect(Math.hypot(end.x - fork[0].x, end.y - fork[0].y)).toBeLessThan(160);
+    expect(Math.abs(end.y - fork[0].y)).toBeGreaterThan(5);
+    expect(createFork([bolt[0], bolt[1]])).toEqual([]);
+  });
+
+  /* 60 frames a second */
+  const play = (stiffness: number, damping: number, kick: number) => {
+    const value = [0];
+    const velocity = [kick];
+    const target = [0];
+    let furthest = 0;
+    let crossings = 0;
+
+    for (let frame = 0; frame < 600; frame++) {
+      const before = value[0];
+      stepSprings(value, velocity, target, stiffness, damping, 1 / 60);
+      furthest = Math.max(furthest, Math.abs(value[0]));
+      if (before * value[0] < 0) crossings++;
+    }
+    return { furthest, crossings, rest: unrest(value, velocity, target) };
+  };
+
+  it("lets a wild card wobble and a calm one settle, and both come to rest", () => {
+    const wild = play(170, 12, 300);
+    const calm = play(260, 32, 300);
+
+    expect(wild.crossings).toBeGreaterThan(2);
+    expect(calm.crossings).toBeLessThan(2);
+    expect(wild.furthest).toBeGreaterThan(calm.furthest);
+    /* a hard kick never throws a card across the board */
+    expect(wild.furthest).toBeLessThan(40);
+    expect(wild.rest).toBeLessThan(0.05);
+    expect(calm.rest).toBeLessThan(0.05);
+  });
+
+  it("moves springs towards their targets", () => {
+    const value = [0, 10];
+    const velocity = [0, 0];
+    const target = [5, 10];
+    expect(unrest(value, velocity, target)).toBe(5);
+
+    stepSprings(value, velocity, target, 170, 12, 1 / 60);
+    expect(value[0]).toBeGreaterThan(0);
+    expect(value[1]).toBe(10);
+  });
+});
+
+describe("streak", () => {
+  const play = (order: (pairs: string[][]) => string[]) => {
+    const cards = createCards(getDeck("ghosts").images, 6);
+    const bySrc = new Map<string, string[]>();
+    cards.forEach(({ id, src }) =>
+      bySrc.set(src, [...(bySrc.get(src) ?? []), id])
+    );
+
+    let state = gameReducer(initialGameState, {
+      type: "start",
+      difficultyId: "easy",
+      deckId: "ghosts",
+      cards,
+    });
+    const streaks: number[] = [];
+    order(Array.from(bySrc.values())).forEach((id, i) => {
+      state = gameReducer(state, { type: "flip", id, now: i });
+      if (i % 2) {
+        streaks.push(state.streak);
+        /* cards that did not match turn back before the next pick */
+        state = gameReducer(state, { type: "hideMismatch" });
+      }
+    });
+    return streaks;
+  };
+
+  it("counts matches in a row and starts again after a miss", () => {
+    expect(
+      play(([a, b, c, d, e]) => [
+        ...a,
+        ...b,
+        /* a miss */
+        c[0],
+        d[0],
+        ...c,
+        ...d,
+        ...e,
+      ])
+    ).toEqual([1, 2, 0, 1, 2, 3]);
+  });
+
+  it("starts at nothing in a new game", () => {
+    expect(initialGameState.streak).toBe(0);
+  });
+});
+
 describe("mode and effects preferences", () => {
   it("keeps old saved preferences working", () => {
     const old = { difficultyId: "hard", deckId: "ghosts", theme: "purple" };
     expect(parsePreferences(old)).toEqual({
       ...old,
       mode: "dark",
-      effects: true,
+      effects: "wild",
     });
+    /* effects used to be a switch */
+    expect(parsePreferences({ effects: true }).effects).toBe("wild");
+    expect(parsePreferences({ effects: false }).effects).toBe("off");
   });
 
   it("reads the new ones and ignores nonsense", () => {
     expect(
-      parsePreferences({ theme: "neon-cyan", mode: "light", effects: false })
-    ).toMatchObject({ theme: "neon-cyan", mode: "light", effects: false });
+      parsePreferences({ theme: "neon-cyan", mode: "light", effects: "calm" })
+    ).toMatchObject({ theme: "neon-cyan", mode: "light", effects: "calm" });
     expect(parsePreferences({ mode: "sepia", effects: "yes" })).toMatchObject({
       mode: "dark",
-      effects: true,
+      effects: "wild",
     });
     expect(parsePreferences("broken").deckId).toBe("ghosts");
   });

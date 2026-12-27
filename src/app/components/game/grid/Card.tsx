@@ -4,15 +4,19 @@ import { motion } from "framer-motion";
 
 import { CARD_BACK } from "../../../../game/config";
 import { ICard } from "../../../../game/deck";
-import { cardVariant } from "../../../motion";
+import { IDeal, cardVariant, wildCardVariant } from "../../../motion";
 
 import "./Card.scss";
 
 interface ICardProps {
   card: ICard;
   position: number;
-  delay: number;
+  deal: IDeal;
+  /* thrown onto the board instead of fading in */
+  wild: boolean;
   flipped: boolean;
+  /* face up next to a card it does not match */
+  wrong: boolean;
   onFlip: (id: string) => void;
 }
 
@@ -20,7 +24,15 @@ interface ICardProps {
 const cardName = (src: string) =>
   src.slice(src.lastIndexOf("/") + 1, src.lastIndexOf(".")).replace("-", " ");
 
-const Card = ({ card, position, delay, flipped, onFlip }: ICardProps) => {
+const Card = ({
+  card,
+  position,
+  deal,
+  wild,
+  flipped,
+  wrong,
+  onFlip,
+}: ICardProps) => {
   const state = card.matched ? "matched" : flipped ? "face up" : "face down";
 
   return (
@@ -28,13 +40,13 @@ const Card = ({ card, position, delay, flipped, onFlip }: ICardProps) => {
       type="button"
       className={`card unstyled-button ${flipped ? "flipped" : ""} ${
         card.matched ? "matched" : ""
-      }`}
+      } ${wrong ? "wrong" : ""}`}
       aria-label={`Card ${position}: ${
         flipped ? `${cardName(card.src)}, ` : ""
       }${state}`}
       onClick={() => onFlip(card.id)}
-      variants={cardVariant}
-      custom={delay}
+      variants={wild ? wildCardVariant : cardVariant}
+      custom={deal}
       initial="hidden"
       animate="display"
     >

@@ -1,11 +1,17 @@
 /*
- * Draws the "monsters" and "neon" card decks.
+ * Draws the card decks that are made here: "monsters" and "neon" in this
+ * file, and one deck per file in scripts/decks.
  *
- *   node scripts/generate-cards.js
+ *   node scripts/generate-cards.js            every deck
+ *   node scripts/generate-cards.js freaks     only this one
  *
  * writes the vector sources to art/cards/<deck>/<name>.svg and, when
  * Playwright is available (it is not a dependency of this project), the
  * 400px WebP files the game uses to public/<deck>/<name>.webp.
+ *
+ * A file in scripts/decks exports (kit) => ({ name, cards }), where kit holds
+ * the drawing helpers of this file and cards maps a card's name to the inside
+ * of its 400x400 SVG, background included.
  *
  * After adding a card: list it in src/game/config.ts and public/sw.js.
  */
@@ -725,6 +731,48 @@ const decks = {
     Object.entries(neon).map(([name, tubes]) => [name, document(neonCard(tubes))])
   ),
 };
+
+const kit = {
+  INK,
+  ROUND,
+  circle,
+  shade,
+  mirror,
+  both,
+  E,
+  R,
+  P,
+  part,
+  limb,
+  twin,
+  body,
+  line,
+  shape,
+  dot,
+  blob,
+  eye,
+  smile,
+  mouth,
+  fang,
+  ring,
+  star,
+  tube,
+};
+
+const extra = path.join(__dirname, "decks");
+for (const file of fs.existsSync(extra) ? fs.readdirSync(extra).sort() : []) {
+  if (!file.endsWith(".js")) continue;
+  const { name, cards } = require(path.join(extra, file))(kit);
+  decks[name] = Object.fromEntries(
+    Object.entries(cards).map(([card, inner]) => [card, document(inner)])
+  );
+}
+
+/* node scripts/generate-cards.js <deck> draws that deck only */
+const only = process.argv.slice(2);
+for (const deck of Object.keys(decks)) {
+  if (only.length && !only.includes(deck)) delete decks[deck];
+}
 
 const main = async () => {
   for (const [deck, cards] of Object.entries(decks)) {

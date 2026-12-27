@@ -9,12 +9,35 @@ export const sidebarVariant: Variants = {
   },
 };
 
+export interface IDeal {
+  delay: number;
+  /* degrees a card is turned by while it is thrown onto the board */
+  spin: number;
+}
+
 export const cardVariant: Variants = {
   hidden: { scale: 0.25, opacity: 0 },
-  display: (delay: number) => ({
+  display: ({ delay }: IDeal) => ({
     scale: 1,
     opacity: 1,
     transition: { type: "spring", stiffness: 100, damping: 15, delay },
+  }),
+};
+
+/* thrown in from above, spinning, and it bounces when it lands */
+export const wildCardVariant: Variants = {
+  hidden: ({ spin }: IDeal) => ({
+    scale: 0.1,
+    opacity: 0,
+    rotate: spin,
+    y: -90,
+  }),
+  display: ({ delay }: IDeal) => ({
+    scale: 1,
+    opacity: 1,
+    rotate: 0,
+    y: 0,
+    transition: { type: "spring", stiffness: 210, damping: 13, delay },
   }),
 };
 

@@ -66,10 +66,60 @@ const neon = [
   "icecream",
 ].map((name) => `/neon/${name}.webp`);
 
+const trippy = [
+  "spiral",
+  "rings",
+  "tunnel",
+  "sunburst",
+  "checker",
+  "chevrons",
+  "waves",
+  "halftone",
+  "honeycomb",
+  "diamonds",
+  "pinwheel",
+  "lava",
+  "drips",
+  "eye",
+  "mushroom",
+  "smiley",
+  "daisy",
+  "lips",
+  "pyramid",
+  "sunset",
+  "lightning",
+].map((name) => `/trippy/${name}.webp`);
+
+const freaks = [
+  "ufocow",
+  "brainjar",
+  "eyewalker",
+  "toaster",
+  "banana",
+  "donut",
+  "tv",
+  "angler",
+  "hotdog",
+  "cupcake",
+  "avocado",
+  "lavalamp",
+  "dice",
+  "snail",
+  "chili",
+  "tooth",
+  "clock",
+  "burger",
+  "bomb",
+  "cheeseghost",
+  "sushi",
+].map((name) => `/freaks/${name}.webp`);
+
 export const DECKS = [
   { id: "ghosts", label: "GHOSTS", images: ghosts },
   { id: "monsters", label: "MONSTERS", images: monsters },
   { id: "neon", label: "NEON", images: neon },
+  { id: "trippy", label: "TRIPPY", images: trippy },
+  { id: "freaks", label: "FREAKS", images: freaks },
   { id: "drugs", label: "DRUGS", images: drugs },
 ] as const;
 
@@ -90,6 +140,13 @@ export const THEMES = [
   "neon-orange",
 ] as const;
 export type ThemeId = (typeof THEMES)[number];
+
+/*
+ * Board animations. Calm: cards lean to the cursor and lightning plays around
+ * it. Wild adds springy cards, shockwaves, sparks, combos and a storm on a win.
+ */
+export const EFFECTS = ["off", "calm", "wild"] as const;
+export type EffectsId = (typeof EFFECTS)[number];
 
 /* auto follows the device */
 export const MODES = ["dark", "light", "auto"] as const;

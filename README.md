@@ -3,14 +3,20 @@
 A card matching game built with Next.js, React, TypeScript and SCSS.
 
 - four board sizes: 3x4, 4x5, 5x6 and 6x7
-- four card decks: ghosts, monsters, neon signs and a small one that covers
-  the 3x4 board only
+- six card decks: ghosts, monsters, neon signs, freaks, trippy patterns and a
+  small one that covers the 3x4 board only
 - games, average turns and best time per board, saved in the browser
 - ten color themes, four of them neon, each in a dark and a light mode
   (or follow the device)
-- lightning on the board: cards near the cursor turn to face it and sparks jump
-  between them, a matched pair is struck. Mouse and pen only, off when the
-  device asks for less motion, and there is a switch in the settings
+- board effects in three levels, chosen in the settings:
+  - calm: cards near the cursor turn to face it, lightning plays around it and
+    strikes a matched pair
+  - wild (the default): cards hang on loose springs and are thrown onto the
+    board, a click or tap sends a shockwave over it, bolts fork and spit
+    sparks, a foil sheen follows the cursor, matches in a row are a combo
+    that rattles the board, a miss is shaken off, an idle board crackles and
+    a win ends in a storm with fireworks
+  - off, which is also what a device that asks for less motion gets
 - playable with mouse, touch or keyboard
 
 ![themes and board effects](docs/preview.png)
@@ -19,10 +25,21 @@ A card matching game built with Next.js, React, TypeScript and SCSS.
 
 ## Cards
 
-The monsters and neon decks are drawn by `scripts/generate-cards.js`: each card
-is an SVG (kept in `art/cards`) turned into a 400px WebP in `public`. To change
-or add a card, edit the script and run `node scripts/generate-cards.js`, then
-add the new file to `src/game/config.ts` and to the list in `public/sw.js`.
+Four decks are drawn by `scripts/generate-cards.js`: monsters and neon in the
+script itself, freaks and trippy in `scripts/decks`. Each card is an SVG (kept
+in `art/cards`) turned into a 400px WebP in `public`. To change or add a card,
+edit its drawing and run `node scripts/generate-cards.js` (or
+`node scripts/generate-cards.js trippy` for one deck), then add a new file to
+`src/game/config.ts` and to the list in `public/sw.js`. A new deck is one more
+file in `scripts/decks`.
+
+## Effects
+
+`src/app/components/game/grid/boardEffects.ts` runs everything that moves on
+the board apart from the flip: one pointer listener, one canvas and a spring
+per card, written straight to the DOM. The loop stops when the board is still.
+The geometry and the springs are plain functions in `lightning.ts`, with unit
+tests.
 
 ## Themes
 

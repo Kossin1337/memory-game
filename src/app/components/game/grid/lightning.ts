@@ -1,4 +1,4 @@
-/* The geometry of the board effects. No DOM in here, see useBoardEffects. */
+/* The geometry and physics of the board effects. No DOM in here, see boardEffects. */
 
 export interface IPoint {
   x: number;
@@ -30,7 +30,12 @@ export interface ITilt {
  * A card turns its face to the cursor: flat right under it, leaning the most
  * when the cursor is at its edge, flat again once out of reach.
  */
-export const tiltFor = (dx: number, dy: number, size: number): ITilt => {
+export const tiltFor = (
+  dx: number,
+  dy: number,
+  size: number,
+  max = MAX_TILT
+): ITilt => {
   const distance = Math.hypot(dx, dy);
   const d = distance / size;
   if (d >= REACH || size <= 0) return { x: 0, y: 0, glow: 0 };
@@ -39,7 +44,7 @@ export const tiltFor = (dx: number, dy: number, size: number): ITilt => {
   if (distance === 0) return { x: 0, y: 0, glow };
 
   const strength = d < PEAK ? d / PEAK : ((REACH - d) / (REACH - PEAK)) ** 1.5;
-  const angle = MAX_TILT * strength;
+  const angle = max * strength;
 
   /* a positive rotateY faces right, a positive rotateX faces up */
   return { x: (-dy / distance) * angle, y: (dx / distance) * angle, glow };
@@ -132,4 +137,59 @@ export const createArc = (
       y: middle.y + (point.y - middle.y) * push,
     };
   });
+};
+
+/* a side branch: it leaves the bolt somewhere in the middle, at an angle */
+export const createFork = (
+  bolt: IPoint[],
+  random: Random = Math.random
+): IPoint[] => {
+  if (bolt.length < 3) return [];
+
+  const from = bolt[Math.floor(bolt.length * (0.25 + random() * 0.45))];
+  const end = bolt[bolt.length - 1];
+  const turn = (random() < 0.5 ? -1 : 1) * (0.35 + random() * 0.45);
+  const scale = 0.35 + random() * 0.35;
+  const dx = (end.x - from.x) * scale;
+  const dy = (end.y - from.y) * scale;
+
+  return createBolt(
+    from,
+    {
+      x: from.x + dx * Math.cos(turn) - dy * Math.sin(turn),
+      y: from.y + dx * Math.sin(turn) + dy * Math.cos(turn),
+    },
+    random,
+    0.25
+  );
+};
+
+type Numbers = { [index: number]: number; length: number };
+
+/*
+ * One step of a damped spring for each value, in place. A low damping lets
+ * the value swing past its target a few times: that is the wobble of a card.
+ */
+export const stepSprings = (
+  value: Numbers,
+  velocity: Numbers,
+  target: Numbers,
+  stiffness: number,
+  damping: number,
+  seconds: number
+) => {
+  for (let i = 0; i < value.length; i++) {
+    velocity[i] +=
+      ((target[i] - value[i]) * stiffness - velocity[i] * damping) * seconds;
+    value[i] += velocity[i] * seconds;
+  }
+};
+
+/* how far the springs are from standing still on their targets */
+export const unrest = (value: Numbers, velocity: Numbers, target: Numbers) => {
+  let sum = 0;
+  for (let i = 0; i < value.length; i++) {
+    sum += Math.abs(target[i] - value[i]) + Math.abs(velocity[i]) * 0.02;
+  }
+  return sum;
 };

@@ -3,6 +3,8 @@ import {
   DeckId,
   DIFFICULTIES,
   DifficultyId,
+  EFFECTS,
+  EffectsId,
   MODES,
   ModeId,
   THEMES,
@@ -17,8 +19,8 @@ export interface IPreferences {
   deckId: DeckId;
   theme: ThemeId;
   mode: ModeId;
-  /* lightning and tilting cards on the board */
-  effects: boolean;
+  /* animations on the board */
+  effects: EffectsId;
 }
 
 export const PREFERENCES_KEY = "memory-game:preferences";
@@ -28,7 +30,7 @@ export const defaultPreferences: IPreferences = {
   deckId: "ghosts",
   theme: "yellow",
   mode: "dark",
-  effects: true,
+  effects: "wild",
 };
 
 export const parsePreferences = (value: unknown): IPreferences => {
@@ -46,10 +48,12 @@ export const parsePreferences = (value: unknown): IPreferences => {
     THEMES.find((id) => id === stored.theme) ?? defaultPreferences.theme;
   const mode =
     MODES.find((id) => id === stored.mode) ?? defaultPreferences.mode;
+  /* it used to be a switch: true and false are still read */
+  const saved: unknown = stored.effects;
   const effects =
-    typeof stored.effects === "boolean"
-      ? stored.effects
-      : defaultPreferences.effects;
+    saved === false
+      ? "off"
+      : (EFFECTS.find((id) => id === saved) ?? defaultPreferences.effects);
 
   if (!deckSupports(getDeck(deckId), getDifficulty(difficultyId))) {
     deckId = defaultPreferences.deckId;
