@@ -1,0 +1,119 @@
+/* left of the mute button; where it sits in the compact header is set in
+   MuteButton.scss, next to the rules for the other buttons and the title */
+.game-navigation .balance-chip {
+  position: absolute;
+  top: 0;
+  right: calc(1rem + 92px);
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  .balance {
+    min-width: 0;
+    padding: 0.1rem 0.65rem 0.1rem 0.5rem;
+    border: 2px solid rgba(var(--accent-rgb), 0.45);
+    border-radius: 999px;
+    background: var(--panel-bg);
+    box-shadow: var(--box-glow, none);
+    font-size: 1.05rem;
+    font-weight: 500;
+    line-height: 1.5;
+
+    /* nothing is known about the balance until the wallet has been read */
+    &[data-ready="false"] {
+      visibility: hidden;
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover .balance {
+      border-color: var(--main-yellow);
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    .balance {
+      outline: 2px solid var(--main-yellow);
+      outline-offset: 2px;
+    }
+  }
+
+  /* sparks have arrived */
+  &.gained {
+    .balance {
+      animation: balance-gain 0.9s ease-out;
+    }
+
+    .spark-icon {
+      animation: balance-spark 0.9s ease-out;
+    }
+  }
+}
+
+@media (max-width: 899px), (max-height: 499px) {
+  .game-navigation .balance-chip {
+    right: 88px;
+    height: 44px;
+    min-width: 44px;
+
+    .balance {
+      padding: 0 0.45rem 0 0.35rem;
+      font-size: 0.85rem;
+      gap: 0.2em;
+    }
+  }
+}
+
+@media (max-width: 359px) {
+  .game-navigation .balance-chip .balance {
+    padding: 0 0.35rem 0 0.25rem;
+    border-width: 1px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .game-navigation .balance-chip {
+    height: 44px;
+    min-width: 44px;
+  }
+}
+
+@keyframes balance-gain {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.14);
+    border-color: var(--main-yellow);
+    background: rgba(var(--accent-rgb), 0.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes balance-spark {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  40% {
+    transform: rotate(90deg) scale(1.35);
+  }
+  100% {
+    transform: rotate(180deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-navigation .balance-chip.gained {
+    .balance,
+    .spark-icon {
+      animation: none;
+    }
+  }
+}

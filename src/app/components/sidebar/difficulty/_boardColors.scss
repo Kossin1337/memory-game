@@ -1,0 +1,18 @@
+/* the colour of each board, from the green of EASY up to the violet and
+   indigo of the big ones. TITAN is black and gold, see the mixin */
+$board-colors: (
+  easy: rgb(105, 179, 76),
+  casual: rgb(250, 183, 51),
+  hard: rgb(255, 142, 21),
+  ultra: rgb(255, 13, 13),
+  mega: rgb(168, 85, 247),
+  giga: rgb(88, 80, 236),
+);
+
+$titan-gold: #ffd34d;
+
+/* the same in the dark and in the light mode: a board of its own */
+@mixin titan-surface {
+  background: linear-gradient(135deg, #0c0a05 0%, #241c07 55%, #4b3a0d 100%);
+  color: $titan-gold;
+}

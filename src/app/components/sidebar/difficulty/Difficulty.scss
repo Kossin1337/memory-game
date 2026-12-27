@@ -1,14 +1,17 @@
+@use "boardColors" as *;
+
 .diffuculty-box {
   .dif-levels {
     margin-top: 1rem;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
 
     .dif-box {
+      position: relative;
       width: 100%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       border-radius: 15px;
@@ -36,44 +39,108 @@
       }
     }
 
-    .easy {
-      background: rgba(105, 179, 76, 0.35);
+    @each $name, $rgb in $board-colors {
+      .#{$name} {
+        background: rgba($rgb, 0.35);
 
-      @media (hover: hover) {
-        &:hover {
-          background: rgba(105, 179, 76, 0.75);
+        @media (hover: hover) {
+          &:hover {
+            background: rgba($rgb, 0.75);
+          }
         }
       }
     }
 
-    .casual {
-      background: rgba(250, 183, 51, 0.35);
+    /* the biggest board of all gets a row and a look of its own */
+    .titan {
+      grid-column: 1 / -1;
+      @include titan-surface;
+      box-shadow: inset 0 0 0 1px rgba($titan-gold, 0.55);
+
+      .value {
+        color: inherit;
+        opacity: 0.85;
+      }
 
       @media (hover: hover) {
         &:hover {
-          background: rgba(250, 183, 51, 0.75);
+          box-shadow: inset 0 0 0 2px rgba($titan-gold, 0.8);
         }
       }
     }
 
-    .hard {
-      background: rgba(255, 142, 21, 0.35);
+    /* the boards that come with spells */
+    .dif-group {
+      grid-column: 1 / -1;
+      margin-top: 0.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0 0.15rem;
+      font-family: var(--main-font);
+      font-size: 0.75rem;
+      line-height: 1.5rem;
+      cursor: default;
+
+      .dif-group-name {
+        opacity: 0.75;
+      }
+    }
+
+    .dif-spells {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0 0.5rem 0 0.35rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.5);
+      border-radius: 999px;
+      font-size: 0.7rem;
+
+      svg {
+        width: 0.95rem;
+        height: 0.95rem;
+        filter: var(--icon-glow, none);
+      }
+    }
+
+    /* not owned yet: the price, and the way to the shop */
+    .locked {
+      .type,
+      .value {
+        opacity: 0.5;
+      }
+
+      .dif-price {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        font-family: "Kanit", sans-serif;
+        font-size: 0.95rem;
+        font-weight: 500;
+        line-height: 1.2;
+
+        .lock-icon {
+          width: 1rem;
+          height: 1rem;
+          flex: none;
+        }
+      }
 
       @media (hover: hover) {
         &:hover {
-          background: rgba(255, 142, 21, 0.75);
+          .type,
+          .value {
+            opacity: 0.8;
+          }
         }
       }
     }
 
-    .ultra {
-      background: rgba(255, 13, 13, 0.35);
-
-      @media (hover: hover) {
-        &:hover {
-          background: rgba(255, 13, 13, 0.75);
-        }
-      }
+    .titan.locked .dif-price,
+    .titan.locked .dif-price .sparks {
+      color: inherit;
     }
   }
 }
@@ -84,4 +151,10 @@
   .value {
     opacity: 1;
   }
+}
+
+.diffuculty-box .dif-levels .titan[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 2px $titan-gold,
+    0 0 0 2px var(--main-yellow);
 }

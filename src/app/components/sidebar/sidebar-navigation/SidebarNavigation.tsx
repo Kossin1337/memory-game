@@ -1,20 +1,42 @@
-import React from "react";
+import React, { useState } from "react";
+
+import { openShop } from "../../shop/openShop";
+import StatisticsDialog from "../../statistics/StatisticsDialog";
 
 import { ChartIcon } from "./icons/ChartIcon";
 import { GemIcon } from "./icons/GemIcon";
 
 import "./SidebarNavigation.scss";
 
+/* the two ways out of the sidebar: how it went so far, and what sparks buy */
 const SidebarNavigation = () => {
+  const [openStatistics, setOpenStatistics] = useState<boolean>(false);
+
   return (
-    <div className="sidebar-navigation" aria-hidden="true">
-      <div className="sidebar-item">
+    <nav className="sidebar-navigation" aria-label="Statistics and shop">
+      <button
+        type="button"
+        className="sidebar-item unstyled-button"
+        aria-label="Statistics"
+        aria-haspopup="dialog"
+        onClick={() => setOpenStatistics(true)}
+      >
         <ChartIcon />
-      </div>
-      <div className="sidebar-item">
+      </button>
+      <button
+        type="button"
+        className="sidebar-item unstyled-button"
+        aria-label="Shop"
+        aria-haspopup="dialog"
+        onClick={() => openShop()}
+      >
         <GemIcon />
-      </div>
-    </div>
+      </button>
+      <StatisticsDialog
+        isOpen={openStatistics}
+        onClose={() => setOpenStatistics(false)}
+      />
+    </nav>
   );
 };
 

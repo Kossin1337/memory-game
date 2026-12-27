@@ -5,9 +5,22 @@
   color: var(--main-yellow);
 
   .sidebar-item {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-content: center;
+    border-radius: 12px;
     overflow: hidden;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--hover-bg);
+      }
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
 
   svg {

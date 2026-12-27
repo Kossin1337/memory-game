@@ -35,6 +35,13 @@ export const BOARD_PRICES: Record<DifficultyId, number> = {
   titan: 900,
 };
 
+/*
+ * How many cards of a deck are shown before it is played, as its picture in
+ * the shop. The service worker keeps exactly these for every deck: PREVIEW in
+ * public/sw.js.
+ */
+export const DECK_PREVIEW = 3;
+
 export const itemId = (kind: ShopKind, ref: string): string => `${kind}:${ref}`;
 
 export const SHOP_ITEMS: readonly IShopItem[] = [

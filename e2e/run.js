@@ -28,6 +28,9 @@ const CONCURRENCY = Number(process.env.CONCURRENCY) || 3;
 const COMPACT_QUERY = "(max-width: 899px), (max-height: 499px)";
 const PREFERENCES_KEY = "memory-game:preferences";
 const STATISTICS_KEY = "memory-game:statistics";
+const WALLET_KEY = "memory-game:wallet";
+/* set by setWallet: this scenario brings its own wallet */
+const OWN_WALLET = "e2e:own-wallet";
 
 const DIFFICULTIES = {
   easy: [3, 4],
@@ -162,6 +165,61 @@ const load = async (page, cards = 12) => {
   await settleBoard(page);
   await settle(page, ".sidebar");
   await page.waitForTimeout(300);
+};
+
+/* a wallet that owns everything the shop sells, see src/game/shop.ts */
+const fullWallet = (wallet = {}) => ({
+  version: 1,
+  sparks: 0,
+  earned: 0,
+  paid: [],
+  owned: [
+    ...["ghosts", "monsters", "neon", "trippy", "freaks", "vices"].map(
+      (id) => `deck:${id}`
+    ),
+    ...["easy", "casual", "hard", "ultra", "mega", "giga", "titan"].map(
+      (id) => `board:${id}`
+    ),
+    ...["glimpse", "ward", "echo", "chain", "nova"].map((id) => `spell:${id}`),
+  ],
+  casts: {},
+  ...wallet,
+});
+
+/*
+ * Scenarios pick decks and boards as they like: every page starts as a player
+ * who owns all of them, before the app runs. A scenario about the shop sets
+ * its own wallet with setWallet.
+ */
+const ownEverything = (context) =>
+  context.addInitScript(
+    ([key, marker, wallet]) => {
+      try {
+        if (localStorage.getItem(marker) !== null) return;
+        if (localStorage.getItem(key) === null)
+          localStorage.setItem(key, wallet);
+      } catch {
+        /* a page without storage, e.g. about:blank */
+      }
+    },
+    [WALLET_KEY, OWN_WALLET, JSON.stringify(fullWallet())]
+  );
+
+/*
+ * The wallet of this scenario from the next load on: an object as it is
+ * stored, or null for a player who does not have one yet.
+ */
+const setWallet = async (page, wallet) => {
+  if (!page.url().startsWith(BASE_URL))
+    await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await page.evaluate(
+    ([key, marker, value]) => {
+      localStorage.setItem(marker, "1");
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    },
+    [WALLET_KEY, OWN_WALLET, wallet === null ? null : JSON.stringify(wallet)]
+  );
 };
 
 const loadDifficulty = async (page, difficultyId, settings = {}) => {
@@ -1186,6 +1244,9 @@ const helpers = {
   BASE_URL,
   PREFERENCES_KEY,
   STATISTICS_KEY,
+  WALLET_KEY,
+  fullWallet,
+  setWallet,
   DIFFICULTIES,
   TOUCH,
   isCompact,
@@ -1225,6 +1286,7 @@ for (const file of fs.existsSync(more) ? fs.readdirSync(more).sort() : []) {
 const pwa = async (browser) => {
   const report = reporter("pwa", "pwa");
   const context = await browser.newContext(devices["Pixel 7"]);
+  await ownEverything(context);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   /* everything is self hosted, so the game never depends on another site */
@@ -1373,6 +1435,7 @@ const runScenario = async (browser, entry, name) => {
     /* the worker would serve stale files between runs, pwa covers it */
     serviceWorkers: "block",
   });
+  await ownEverything(context);
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   page.setDefaultNavigationTimeout(30000);

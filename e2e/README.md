@@ -55,8 +55,24 @@ densest boards of small phones) do not fail the run.
 - `soundlab`: every sound rendered with an `OfflineAudioContext` and measured:
   peak, loudness, length, silence before and after. Desktop sizes only, the
   samples are the same everywhere. Needs `esbuild`, which comes with vitest
+- `shopLocked`: a new player: locked boards and decks in the sidebar lead to
+  the shop, nothing is sold without the sparks, the `memory-game:open-shop`
+  event
+- `shopBuy`: Buy and Confirm, taking a purchase back, the balance, playing what
+  was bought right away and after a reload
+- `shopRules`: decks played before there were sparks stay owned, a saved deck
+  or board that is not owned falls back, the daily board deals any deck
+- `shopFit`: the header with a five-digit balance, every section of the shop
+  for a rich and a poor player, the buttons on top of the sidebar
+- `shopKeys`: the shop by keyboard: focus, Tab, arrows, a purchase, Escape
 
 The service worker is blocked everywhere except in `pwa`.
+
+Every page starts with a wallet that owns everything in the shop
+(`memory-game:wallet`), so a scenario can save any deck or board as the
+preference. A scenario about the shop sets its own with
+`helpers.setWallet(page, wallet)` before it loads the game; `null` makes a
+player who has no wallet yet.
 
 ## Limits
 

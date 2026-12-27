@@ -388,10 +388,11 @@ module.exports = (helpers) => {
         "title, mute and settings buttons do not overlap",
         JSON.stringify(header)
       );
+      /* two lines on a narrow phone, since the sparks are in the header */
       ctx.check(
-        title.lines === 1,
-        "the title still fits on one line",
-        `${title.lines} lines`
+        title.lines <= 2 && title.h <= mute.h + 2,
+        "the title is no taller than the buttons next to it",
+        `${title.lines} lines, ${title.h}px`
       );
       ctx.check(
         Math.abs(mute.t - cog.t) < 1 && Math.abs(mute.h - cog.h) < 1,
