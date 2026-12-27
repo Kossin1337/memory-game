@@ -494,12 +494,11 @@ module.exports = (helpers) => {
         "a game on a big board is recorded",
         JSON.stringify(statistics?.mega)
       );
-      /* the casts go to record(); whether they are kept is up to statistics */
-      const saved = JSON.stringify(statistics);
-      ctx.warn(
-        /"casts":\{[^}]*"glimpse":1/.test(saved),
-        "the recorded result keeps which spells were cast",
-        (saved.match(/"casts":\{[^}]*\}/) || ["no casts in statistics"])[0]
+      /* the awards read the casts of the game: one for the first spell */
+      ctx.check(
+        "spell-1" in (statistics?.achievements ?? {}),
+        "casting a spell unlocks its award",
+        Object.keys(statistics?.achievements ?? {}).join(" ")
       );
       await shot(ctx, "spell-won");
 

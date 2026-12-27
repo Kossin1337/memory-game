@@ -238,7 +238,9 @@ export const addResult = (
       bestTimeMs: least(previous.bestTimeMs, timeMs),
       bestTurns: least(previous.bestTurns, turns),
       totalTimeMs: previous.totalTimeMs + timeMs,
-      perfectGames: previous.perfectGames + (misses === 0 ? 1 : 0),
+      /* a miss that a Ward forgave was still a miss: not a perfect game */
+      perfectGames:
+        previous.perfectGames + (misses === 0 && !result.casts?.ward ? 1 : 0),
       threeStarGames: previous.threeStarGames + (stars === 3 ? 1 : 0),
       bestStreak: Math.max(previous.bestStreak, bestStreak),
       bestScore: Math.max(previous.bestScore, score),

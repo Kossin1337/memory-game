@@ -383,3 +383,29 @@ describe("paying the awards", () => {
     expect(statistics.achievements).toHaveProperty("sparks-500");
   });
 });
+
+describe("a perfect game", () => {
+  it("is not one a Ward helped with", async () => {
+    const { addResult, emptyStatistics } =
+      await import("../src/game/statistics");
+    const { gameResult } = await import("./helpers");
+    const clean = {
+      difficultyId: "mega",
+      pairs: 28,
+      turns: 28,
+      misses: 0,
+    } as const;
+
+    const warded = addResult(
+      emptyStatistics(),
+      gameResult({ ...clean, casts: { ward: 1 } })
+    );
+    expect(warded.mega.perfectGames).toBe(0);
+
+    const other = addResult(
+      emptyStatistics(),
+      gameResult({ ...clean, casts: { glimpse: 2 } })
+    );
+    expect(other.mega.perfectGames).toBe(1);
+  });
+});
