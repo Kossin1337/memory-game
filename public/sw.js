@@ -46,12 +46,16 @@ const DECKS = {
 };
 /* the deck of a first game: defaultPreferences in src/game/preferences.ts */
 const FIRST_DECK = "ghosts";
+/* the first cards of a deck are its pictures in the deck list and the shop:
+   DECK_PREVIEW in src/game/shop.ts */
+const PREVIEW = 3;
 const CARD_BACK = "/images/cover.png";
 
 /*
  * Fetched when the worker installs: the app, the card back, the first deck
- * and the picture of every deck in the deck list. The other decks are kept
- * the first time they are played, a few megabytes nobody has to wait for.
+ * and the pictures of every deck in the deck list and the shop. The other
+ * decks are kept the first time they are played, a few megabytes nobody has
+ * to wait for.
  */
 const SHELL = [
   "/manifest.webmanifest",
@@ -60,17 +64,17 @@ const SHELL = [
   ...[300, 400, 500, 600, 700].map((weight) => `/fonts/kanit-${weight}.woff2`),
   CARD_BACK,
   ...DECKS[FIRST_DECK],
-  ...Object.values(DECKS).map(([picture]) => picture),
+  ...Object.values(DECKS).flatMap((deck) => deck.slice(0, PREVIEW)),
 ];
 
 const deckOf = (pathname) =>
   Object.keys(DECKS).find((id) => DECKS[id].includes(pathname));
 
-/* a deck's first card is also its picture in the deck list: only another
-   card means that somebody plays with the deck */
+/* a deck's first cards are also its pictures in the deck list and the shop:
+   only another card means that somebody plays with the deck */
 const played = (pathname) => {
   const deck = deckOf(pathname);
-  return deck && DECKS[deck][0] !== pathname ? deck : undefined;
+  return deck && DECKS[deck].indexOf(pathname) >= PREVIEW ? deck : undefined;
 };
 
 const save = async (request, response) => {

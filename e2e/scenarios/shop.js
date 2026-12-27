@@ -102,6 +102,17 @@ module.exports = (helpers) => {
   const CHIP = ".balance-chip .balance-amount";
   const BALANCE = ".shop-balance .sparks > span[aria-hidden]";
 
+  /* every number an amount shows from now on, to see whether it counts */
+  const watch = (page, selector) =>
+    page.evaluate((s) => {
+      const el = document.querySelector(s);
+      window.shopSeen = [];
+      new MutationObserver(() =>
+        window.shopSeen.push(Number(el.textContent.replace(/\D/g, "")))
+      ).observe(el, { childList: true, characterData: true, subtree: true });
+    }, selector);
+  const watched = (page) => page.evaluate(() => window.shopSeen);
+
   /* the item is where it can be seen and used, and the focus is in it */
   const checkAt = async (ctx, id, where) => {
     const { page } = ctx;
@@ -375,6 +386,7 @@ module.exports = (helpers) => {
         "a purchase that was taken back buys nothing"
       );
 
+      await watch(page, BALANCE);
       await buy(ctx, "deck:neon");
       await page.waitForFunction(
         () =>
@@ -403,6 +415,12 @@ module.exports = (helpers) => {
       ctx.check(
         await shows(page, BALANCE, String(1000 - PRICE.neon)),
         "the balance in the shop goes down by the price"
+      );
+      const counted = await watched(page);
+      ctx.check(
+        counted.some((n) => n < 1000 && n > 1000 - PRICE.neon),
+        "the balance counts down to its new amount",
+        counted.slice(0, 8).join(" ")
       );
       await shot(ctx, "shop-bought");
 
@@ -804,6 +822,8 @@ module.exports = (helpers) => {
     /* everything with keys: in, around, a purchase, and out again */
     async shopKeys(ctx) {
       const { page } = ctx;
+      /* and all of it for somebody who asked for less motion */
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await setWallet(page, wallet(500));
       await load(page);
 
@@ -879,6 +899,7 @@ module.exports = (helpers) => {
         "moving on with Tab takes the purchase back"
       );
       await neon.focus();
+      await watch(page, BALANCE);
       await page.keyboard.press("Enter");
       await page.waitForTimeout(SECOND_PRESS_MS);
       await page.keyboard.press("Enter");
@@ -886,6 +907,21 @@ module.exports = (helpers) => {
         () =>
           document.querySelector("#shop-item-deck-neon .item-action")
             ?.textContent === "Play"
+      );
+      await page.waitForTimeout(300);
+      const jumped = await watched(page);
+      ctx.check(
+        jumped.length > 0 && jumped.every((n) => n === 500 - PRICE.neon),
+        "with less motion the balance is simply the new amount",
+        jumped.slice(0, 8).join(" ")
+      );
+      ctx.check(
+        await page.evaluate(
+          () =>
+            getComputedStyle(document.querySelector("#shop-item-deck-neon"))
+              .animationName === "none"
+        ),
+        "with less motion a purchase does not flash"
       );
       const now = await stored(page, WALLET_KEY);
       ctx.check(
