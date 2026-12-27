@@ -6,6 +6,8 @@
 }
 
 .sparks {
+  /* keeps the hidden label inside whatever scrolls the amount */
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.3em;

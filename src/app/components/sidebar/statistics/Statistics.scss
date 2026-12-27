@@ -124,6 +124,33 @@
         background: rgba(255, 13, 13, 0.25);
       }
     }
+
+    /* the big boards, in the colours they have in the records */
+    $big: (
+      mega: #e83e9c,
+      giga: #9b5cf6,
+      titan: #3d8bfd,
+    );
+
+    @each $name, $color in $big {
+      .#{$name} {
+        .difficulty-header {
+          background: rgba($color, 0.6);
+        }
+
+        .info {
+          background: rgba($color, 0.25);
+        }
+      }
+    }
+
+    /* a board that is played with spells says so next to its name */
+    .difficulty-title .achievement-icon {
+      width: 0.9rem;
+      height: 0.9rem;
+      margin-left: 0.4rem;
+      vertical-align: -0.05em;
+    }
   }
 }
 

@@ -2,12 +2,14 @@ import React from "react";
 
 import { dailyChallenge } from "../../../../game/daily";
 import { formatDay, liveRun } from "../../../../game/days";
+import { DAILY_BONUS } from "../../../../game/rewards";
 import { boardLabel, deckLabel, formatTime } from "../../../../game/statistics";
 
 import { AchievementIcon } from "../../statistics/AchievementIcon";
 import ShareButton from "../../statistics/ShareButton";
 import { Stars } from "../../statistics/Stars";
 import { useStatisticsContext } from "../../statistics/StatisticsContext";
+import { Sparks } from "../../wallet/Sparks";
 
 import "./Daily.scss";
 
@@ -55,7 +57,10 @@ const Daily = ({ onPlay }: IDaily) => {
           </span>
         </p>
       ) : (
-        <p className="daily-result open">Not played yet</p>
+        <p className="daily-result open">
+          <span>Not played yet</span>
+          <Sparks amount={DAILY_BONUS} gain />
+        </p>
       )}
       <p className="daily-run">
         {run > 0

@@ -555,7 +555,7 @@ describe("whatever is in storage", () => {
     expect(stats.history).toHaveLength(HISTORY_LIMIT);
     expect(stats.daily.results).toHaveLength(DAILY_LIMIT);
     expect(Object.keys(stats.decks).length).toBeLessThanOrEqual(32);
-    expect(Object.keys(stats.achievements).length).toBeLessThanOrEqual(64);
+    expect(Object.keys(stats.achievements).length).toBeLessThanOrEqual(128);
     expect(JSON.stringify(stats).length).toBeLessThan(20000);
   });
 

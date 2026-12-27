@@ -51,6 +51,7 @@ module.exports = (helpers) => {
     for (const [tab, content] of Object.entries(panels)) {
       await press(ctx, ctx.page.locator(`#statistics-tab-${tab}`));
       await checkModal(ctx, `${name}-${tab}`, content);
+      /* the categories of the awards scroll sideways on their own: fine */
       const wide = await ctx.page.evaluate(() =>
         [...document.querySelectorAll(".statistics-panel *")]
           .filter((el) => {
@@ -58,7 +59,12 @@ module.exports = (helpers) => {
             const panel = document
               .querySelector(".statistics-panel")
               .getBoundingClientRect();
-            return box.width > 0 && box.right > panel.right + 1;
+            const scroller = el.closest(".award-categories");
+            return (
+              box.width > 0 &&
+              box.right > panel.right + 1 &&
+              (scroller === null || scroller === el)
+            );
           })
           .map((el) => el.className || el.tagName)
           .slice(0, 3)

@@ -124,6 +124,7 @@ const SettingsModal = ({
           {reset === "confirm" && "Click again to reset"}
           {reset === "done" && "Statistics reset"}
         </button>
+        <p className="reset-note">Sparks and what they bought stay.</p>
         {/* enabled once there are accounts */}
         <div className="account-action">
           <button type="button" className="log-out unstyled-button" disabled>
