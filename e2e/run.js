@@ -29,12 +29,36 @@ const COMPACT_QUERY = "(max-width: 899px), (max-height: 499px)";
 const PREFERENCES_KEY = "memory-game:preferences";
 const STATISTICS_KEY = "memory-game:statistics";
 
+const WALLET_KEY = "memory-game:wallet";
+
 const DIFFICULTIES = {
   easy: [3, 4],
   casual: [4, 5],
   hard: [5, 6],
   ultra: [6, 7],
+  mega: [7, 8],
+  giga: [8, 9],
+  titan: [9, 10],
 };
+/* the boards with spells: two of them are bought in the shop */
+const BIG_BOARDS = ["mega", "giga", "titan"];
+/* a wallet that owns the big boards and every spell */
+const FULL_WALLET = {
+  version: 1,
+  sparks: 0,
+  earned: 0,
+  paid: [],
+  owned: [
+    "board:giga",
+    "board:titan",
+    "spell:echo",
+    "spell:chain",
+    "spell:nova",
+  ],
+  casts: {},
+};
+/* a big board never shrinks below this under a finger, it scrolls instead */
+const SCROLL_CARD = 35;
 
 const THEMES = [
   "green",
@@ -164,19 +188,26 @@ const load = async (page, cards = 12) => {
   await page.waitForTimeout(300);
 };
 
-const loadDifficulty = async (page, difficultyId, settings = {}) => {
+const loadDifficulty = async (page, difficultyId, settings = {}, wallet) => {
   const [rows, cols] = DIFFICULTIES[difficultyId];
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
   await page.evaluate(
-    ([key, value]) => localStorage.setItem(key, value),
+    (entries) =>
+      entries.forEach(([key, value]) => localStorage.setItem(key, value)),
     [
-      PREFERENCES_KEY,
-      JSON.stringify({
-        difficultyId,
-        deckId: "ghosts",
-        theme: "yellow",
-        ...settings,
-      }),
+      [
+        PREFERENCES_KEY,
+        JSON.stringify({
+          difficultyId,
+          deckId: "ghosts",
+          theme: "yellow",
+          ...settings,
+        }),
+      ],
+      /* the big boards are bought: the wallet of these tests has them */
+      ...(wallet || BIG_BOARDS.includes(difficultyId)
+        ? [[WALLET_KEY, JSON.stringify({ ...FULL_WALLET, ...wallet })]]
+        : []),
     ]
   );
   await load(page, rows * cols);
@@ -251,19 +282,45 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
       const r = el.getBoundingClientRect();
       return { l: r.left, t: r.top, r: r.right, b: r.bottom };
     };
-    const cards = [...document.querySelectorAll(".card")].map((el) => {
-      const box = rect(el);
-      const hit = document.elementFromPoint(
-        (box.l + box.r) / 2,
-        (box.t + box.b) / 2
-      );
-      return {
-        ...box,
-        w: el.offsetWidth,
-        h: el.offsetHeight,
-        covered: !hit || !el.contains(hit),
-      };
-    });
+    /* a big board on a small screen scrolls one way inside its own box */
+    const scroll = document.querySelector(".grid-wrapper").dataset.scroll;
+    const scroller = document.querySelector(".board-scroll");
+    const view = scroll ? rect(scroller) : null;
+    const elements = [...document.querySelectorAll(".card")];
+    const cards = elements.map((el) => ({
+      ...rect(el),
+      w: el.offsetWidth,
+      h: el.offsetHeight,
+      covered: true,
+    }));
+    /* every card is looked at where it shows, page by page of the scroll */
+    const side = scroll === "x" ? "scrollLeft" : "scrollTop";
+    const page = scroll === "x" ? scroller.clientWidth : scroller.clientHeight;
+    const far = scroll
+      ? scroll === "x"
+        ? scroller.scrollWidth - scroller.clientWidth
+        : scroller.scrollHeight - scroller.clientHeight
+      : 0;
+    for (let at = 0; ; at = Math.min(far, at + page * 0.6)) {
+      if (scroll) scroller[side] = at;
+      elements.forEach((el, i) => {
+        const box = rect(el);
+        const x = (box.l + box.r) / 2;
+        const y = (box.t + box.b) / 2;
+        if (view && (x < view.l || x > view.r || y < view.t || y > view.b))
+          return;
+        const hit = document.elementFromPoint(x, y);
+        if (hit && el.contains(hit)) cards[i].covered = false;
+      });
+      if (at >= far) break;
+    }
+    if (scroll) scroller[side] = 0;
+    const overflow = scroll && {
+      x: scroller.scrollWidth - scroller.clientWidth,
+      y: scroller.scrollHeight - scroller.clientHeight,
+      touch: getComputedStyle(scroller).touchAction,
+      contain: getComputedStyle(scroller).overscrollBehavior,
+    };
     const chrome = [
       ".navigation-header",
       ".turn-number",
@@ -275,21 +332,41 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
       if (!el || !el.getClientRects().length) return [];
       return [{ selector, ...rect(el) }];
     });
-    return { cards, chrome };
+    const wrapper = document.querySelector(".grid-wrapper");
+    const area = {
+      w: wrapper.clientWidth,
+      h: wrapper.clientHeight,
+      gap: parseFloat(
+        getComputedStyle(document.querySelector(".card-grid")).columnGap
+      ),
+    };
+    return { cards, chrome, scroll, view, overflow, area };
   });
 
   const overlap = (a, b) =>
     Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 &&
     Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
 
-  const { cards, chrome } = data;
+  const { cards, chrome, scroll, view, overflow, area } = data;
   ctx.check(
     cards.length === rows * cols,
     `card count (${where})`,
     `${cards.length}`
   );
 
-  const outside = cards.filter(
+  /* of a board that scrolls, the part that shows is what has to fit */
+  const clip = (c) =>
+    view
+      ? {
+          ...c,
+          l: Math.max(c.l, view.l),
+          t: Math.max(c.t, view.t),
+          r: Math.min(c.r, view.r),
+          b: Math.min(c.b, view.b),
+        }
+      : c;
+  const visible = cards.map(clip).filter((c) => c.r > c.l && c.b > c.t);
+  const outside = visible.filter(
     (c) =>
       c.l < -0.5 ||
       c.t < -0.5 ||
@@ -302,6 +379,44 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
     `${outside.length}/${cards.length} outside`
   );
 
+  if (scroll) {
+    const fine = await page.evaluate(
+      () => matchMedia("(pointer: fine)").matches
+    );
+    ctx.check(
+      BIG_BOARDS.includes(difficultyId) && !fine,
+      `only a big board under a finger scrolls (${where})`,
+      `${difficultyId} scrolls ${scroll}`
+    );
+    const across = scroll === "x" ? "y" : "x";
+    ctx.check(
+      overflow[scroll] > 1 && overflow[across] <= 1,
+      `board scrolls one way only (${where})`,
+      `x ${overflow.x}px, y ${overflow.y}px`
+    );
+    ctx.check(
+      overflow.touch === `pan-${scroll}` && overflow.contain !== "auto",
+      `board scroll does not move the page (${where})`,
+      `touch-action ${overflow.touch}, overscroll ${overflow.contain}`
+    );
+    /* across the scroll every card shows whole */
+    const cut = cards.filter((c) =>
+      scroll === "x"
+        ? c.t < view.t - 0.5 || c.b > view.b + 0.5
+        : c.l < view.l - 0.5 || c.r > view.r + 0.5
+    );
+    ctx.check(
+      cut.length === 0,
+      `no card is cut across the scroll (${where})`,
+      `${cut.length} cut`
+    );
+    ctx.check(
+      Math.min(...cards.map((c) => Math.min(c.w, c.h))) >= SCROLL_CARD,
+      `a board that scrolls keeps cards of ${SCROLL_CARD}px (${where})`,
+      `${Math.min(...cards.map((c) => c.w))}px`
+    );
+  }
+
   const overlapping = cards.filter((c, i) =>
     cards.some((d, j) => j > i && overlap(c, d))
   );
@@ -312,7 +427,7 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
   );
 
   chrome.forEach((el) => {
-    const hits = cards.filter((c) => overlap(c, el)).length;
+    const hits = visible.filter((c) => overlap(c, el)).length;
     ctx.check(
       hits === 0,
       `cards clear of ${el.selector} (${where})`,
@@ -347,13 +462,31 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
     `${cards[0]?.w}x${cards[0]?.h}`
   );
 
-  if (compact && viewport.height > viewport.width && min < CAPPED_CARD) {
-    const distinct = (key) =>
-      new Set(cards.map((c) => Math.round(c[key] / 4))).size;
+  const distinct = (key) =>
+    new Set(cards.map((c) => Math.round(c[key] / 4))).size;
+  const big = BIG_BOARDS.includes(difficultyId);
+  if (
+    compact &&
+    !big &&
+    viewport.height > viewport.width &&
+    min < CAPPED_CARD
+  ) {
     ctx.check(
       distinct("l") === Math.min(rows, cols),
       `portrait board is transposed (${where})`,
       `${distinct("l")} columns, expected ${Math.min(rows, cols)}`
+    );
+  }
+  /* a big board has a spell bar over it: it lies the way its own area does */
+  if (big && !scroll) {
+    const across = distinct("l");
+    const down = (rows * cols) / across;
+    const fill = (space, count) => (space - (count - 1) * area.gap) / count;
+    const other = Math.min(fill(area.w, down), fill(area.h, across));
+    ctx.check(
+      min >= Math.min(other, CAPPED_CARD) - 1,
+      `board lies the way that gives the larger cards (${where})`,
+      `${min}px in ${across} columns, ${other.toFixed(1)}px turned`
     );
   }
 };
@@ -705,7 +838,7 @@ const scenarios = {
     const { page } = ctx;
     const { width, height } = page.viewportSize();
 
-    for (const difficultyId of ["easy", "ultra"]) {
+    for (const difficultyId of ["easy", "ultra", "titan"]) {
       await page.setViewportSize({ width, height });
       await loadDifficulty(page, difficultyId);
       const all = await pairs(page);
@@ -798,6 +931,51 @@ const scenarios = {
       (await turns(page)) === all.length,
       "game can be won with the keyboard"
     );
+
+    /* the biggest board: the arrows bring the focused card into view */
+    await loadDifficulty(page, "titan");
+    const scroll = await page.evaluate(
+      () => document.querySelector(".grid-wrapper").dataset.scroll
+    );
+    const inView = () =>
+      page.evaluate(() => {
+        const box = document
+          .querySelector(".board-scroll")
+          .getBoundingClientRect();
+        const r = document.activeElement.getBoundingClientRect();
+        return (
+          document.activeElement.classList.contains("card") &&
+          r.left >= box.left - 1 &&
+          r.right <= box.right + 1 &&
+          r.top >= box.top - 1 &&
+          r.bottom <= box.bottom + 1 &&
+          r.bottom <= innerHeight + 1 &&
+          r.right <= innerWidth + 1
+        );
+      });
+    await card(page, 0).focus();
+    let lost = 0;
+    const there = scroll === "x" ? "ArrowRight" : "ArrowDown";
+    const back = scroll === "x" ? "ArrowLeft" : "ArrowUp";
+    for (const arrow of [...Array(9).fill(there), ...Array(9).fill(back)]) {
+      await page.keyboard.press(arrow);
+      if (!(await inView())) lost++;
+    }
+    ctx.check(
+      lost === 0,
+      `arrow keys keep the focused card in view (titan${
+        scroll ? `, scrolls ${scroll}` : ""
+      })`,
+      `${lost} of 18 steps left it out of view`
+    );
+    const last = (await page.locator(".card").count()) - 1;
+    await card(page, last).focus();
+    ctx.check(await inView(), "focus brings the last card into view (titan)");
+    await page.keyboard.press("Enter");
+    ctx.check(
+      (await board(page))[last].flipped,
+      "a card of the biggest board turns with the keyboard"
+    );
   },
 
   /* notches and home indicators, emulated through the DevTools protocol */
@@ -807,45 +985,54 @@ const scenarios = {
     if (!insets) return;
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setSafeAreaInsetsOverride", { insets });
-    await loadDifficulty(page, "ultra");
-
     const { width, height } = page.viewportSize();
-    const boxes = await page.evaluate(() =>
-      [
-        ".card",
-        ".navigation-header",
-        ".menu-button",
-        ".settings-button",
-        ".turn-number",
-        ".play-again-button",
-      ].flatMap((selector) =>
-        [...document.querySelectorAll(selector)]
-          .filter((el) => el.getClientRects().length)
-          .map((el) => {
-            const r = el.getBoundingClientRect();
-            return { selector, l: r.left, t: r.top, r: r.right, b: r.bottom };
-          })
-      )
-    );
-    const outside = boxes.filter(
-      (b) =>
-        b.l < insets.left - 0.5 ||
-        b.t < insets.top - 0.5 ||
-        b.r > width - insets.right + 0.5 ||
-        b.b > height - insets.bottom + 0.5
-    );
-    ctx.check(
-      outside.length === 0,
-      "everything is inside the safe area",
-      [...new Set(outside.map((b) => b.selector))].join(" ") +
-        (outside[0] ? ` (bottom ${outside.at(-1).b} of ${height})` : "")
-    );
-    const header = boxes.find((b) => b.selector === ".navigation-header");
-    ctx.check(
-      header.t - insets.top <= 24,
-      "safe area is not applied twice",
-      `header ${header.t - insets.top}px below the ${insets.top}px inset`
-    );
+
+    for (const difficultyId of ["ultra", "titan"]) {
+      await loadDifficulty(page, difficultyId);
+      const boxes = await page.evaluate(() => {
+        /* of a board that scrolls only the box it scrolls in has to fit */
+        const scrolls =
+          !!document.querySelector(".grid-wrapper").dataset.scroll;
+        return [
+          scrolls ? ".board-scroll" : ".card",
+          ".navigation-header",
+          ".menu-button",
+          ".settings-button",
+          ".turn-number",
+          ".play-again-button",
+          ".spell",
+          ".mana-meter",
+        ].flatMap((selector) =>
+          [...document.querySelectorAll(selector)]
+            .filter((el) => el.getClientRects().length)
+            .map((el) => {
+              const r = el.getBoundingClientRect();
+              return { selector, l: r.left, t: r.top, r: r.right, b: r.bottom };
+            })
+        );
+      });
+      const outside = boxes.filter(
+        (b) =>
+          b.l < insets.left - 0.5 ||
+          b.t < insets.top - 0.5 ||
+          b.r > width - insets.right + 0.5 ||
+          b.b > height - insets.bottom + 0.5
+      );
+      ctx.check(
+        outside.length === 0,
+        `everything is inside the safe area (${difficultyId})`,
+        [...new Set(outside.map((b) => b.selector))].join(" ") +
+          (outside[0] ? ` (bottom ${outside.at(-1).b} of ${height})` : "")
+      );
+      const header = boxes.find((b) => b.selector === ".navigation-header");
+      ctx.check(
+        header.t - insets.top <= 24,
+        `safe area is not applied twice (${difficultyId})`,
+        `header ${header.t - insets.top}px below the ${insets.top}px inset`
+      );
+      await checkBoard(ctx, difficultyId, `${difficultyId} with insets`);
+      if (difficultyId === "titan") await shot(ctx, "safearea-titan");
+    }
     await shot(ctx, "safearea");
   },
 
@@ -1186,6 +1373,9 @@ const helpers = {
   BASE_URL,
   PREFERENCES_KEY,
   STATISTICS_KEY,
+  WALLET_KEY,
+  FULL_WALLET,
+  BIG_BOARDS,
   DIFFICULTIES,
   TOUCH,
   isCompact,
