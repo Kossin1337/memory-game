@@ -43,6 +43,12 @@ densest boards of small phones) do not fail the run.
 - `safearea`: emulated notch and home indicator on iPhones and iPad Pro
 - `persistence`: theme and difficulty survive a reload
 - `pwa`: manifest, icons, offline reload and play
+- `sound`: nothing audio before the first gesture, which sources a flip, match,
+  miss, win, button and dialog start, mute and volume, vibration, no nodes left
+  behind (the Web Audio API is wrapped and counted, nobody has to listen)
+- `soundlab`: every sound rendered with an `OfflineAudioContext` and measured:
+  peak, loudness, length, silence before and after. Desktop sizes only, the
+  samples are the same everywhere. Needs `esbuild`, which comes with vitest
 
 The service worker is blocked everywhere except in `pwa`.
 

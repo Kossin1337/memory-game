@@ -71,14 +71,21 @@ export const useGameSound = (game: IGameState, settings: ISoundPreferences) => {
       if (!activation || activation.hasBeenActive) unlock();
     };
 
+    /*
+     * Heard once the click has been dealt with: only then is it known whether
+     * it opened or closed a dialog, which has a sound of its own.
+     */
     const handleClick = (event: MouseEvent) => {
       const button = element(event)?.closest("button");
       if (!button || button.closest(SILENT)) return;
 
-      const changed =
-        document.querySelectorAll(DIALOG).length !== dialogs ||
-        event.timeStamp - dialogChanged < DIALOG_CLICK_MS;
-      if (!changed) play("click");
+      const before = dialogs;
+      window.setTimeout(() => {
+        const changed =
+          document.querySelectorAll(DIALOG).length !== before ||
+          performance.now() - dialogChanged < DIALOG_CLICK_MS;
+        if (!changed) play("click");
+      }, 0);
     };
 
     /* dialogs are added to the body and taken away again, see ModalTemplate */
@@ -118,7 +125,8 @@ export const useGameSound = (game: IGameState, settings: ISoundPreferences) => {
     );
     document.addEventListener("pointerdown", handleDown, capture);
     document.addEventListener("pointermove", handleMove, capture);
-    document.addEventListener("click", handleClick);
+    /* before anything can stop the click: dialogs keep theirs to themselves */
+    document.addEventListener("click", handleClick, capture);
 
     return () => {
       observer.disconnect();
@@ -127,7 +135,7 @@ export const useGameSound = (game: IGameState, settings: ISoundPreferences) => {
       );
       document.removeEventListener("pointerdown", handleDown, capture);
       document.removeEventListener("pointermove", handleMove, capture);
-      document.removeEventListener("click", handleClick);
+      document.removeEventListener("click", handleClick, capture);
     };
   }, []);
 };
