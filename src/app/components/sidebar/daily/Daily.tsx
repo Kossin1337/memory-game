@@ -1,0 +1,84 @@
+import React from "react";
+
+import { dailyChallenge } from "../../../../game/daily";
+import { formatDay, liveRun } from "../../../../game/days";
+import { boardLabel, deckLabel, formatTime } from "../../../../game/statistics";
+
+import { AchievementIcon } from "../../statistics/AchievementIcon";
+import ShareButton from "../../statistics/ShareButton";
+import { Stars } from "../../statistics/Stars";
+import { useStatisticsContext } from "../../statistics/StatisticsContext";
+
+import "./Daily.scss";
+
+interface IDaily {
+  /* the board has been dealt, a drawer can close now */
+  onPlay: () => void;
+}
+
+/* one board a day, the same for everybody: today's, and how it went */
+const Daily = ({ onPlay }: IDaily) => {
+  const { statistics, today, playing, startDaily } = useStatisticsContext();
+
+  const challenge = today === null ? null : dailyChallenge(today);
+  const result = statistics.daily.results.find(({ day }) => day === today);
+  const run = today === null ? 0 : liveRun(statistics.daily.run, today);
+
+  const play = () => {
+    startDaily();
+    onPlay();
+  };
+
+  return (
+    <section className="daily" aria-label="Daily challenge">
+      <div className="daily-header">
+        <AchievementIcon name="sun" />
+        <h2 className="daily-title">DAILY</h2>
+        <span className="daily-date">
+          {today === null ? "" : formatDay(today, true)}
+        </span>
+      </div>
+      <p className="daily-board">
+        {challenge === null
+          ? "\u00a0"
+          : `${boardLabel(challenge.difficultyId)} · ${deckLabel(
+              challenge.deckId
+            )}`}
+      </p>
+
+      {result ? (
+        <p className="daily-result">
+          <Stars count={result.stars} />
+          <span>
+            {result.turns} turns · {formatTime(result.timeMs)}
+          </span>
+        </p>
+      ) : (
+        <p className="daily-result open">Not played yet</p>
+      )}
+      <p className="daily-run">
+        {run > 0
+          ? `${run} ${run === 1 ? "day" : "days"} in a row`
+          : "Play today to start a run"}
+      </p>
+
+      <div className="daily-actions">
+        <button type="button" className="daily-play" onClick={play}>
+          {playing !== null && playing === today
+            ? "RESTART"
+            : result
+              ? "PRACTICE"
+              : "PLAY"}
+        </button>
+        {result && <ShareButton result={result} />}
+      </div>
+      <p className="daily-note">
+        {result
+          ? "Your first result of the day counts."
+          : "Same board for everyone. The first finish counts."}
+      </p>
+    </section>
+  );
+};
+
+export default Daily;

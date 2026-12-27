@@ -39,6 +39,14 @@ export const isDay = (value: unknown): value is string =>
 export const daysBetween = (from: string, to: string): number =>
   (dayNumber(to) ?? 0) - (dayNumber(from) ?? 0);
 
+/* the day that many days later, or earlier for a negative number */
+export const shiftDay = (day: string, by: number): string => {
+  const match = DAY.exec(day);
+  if (!match) return day;
+  const [year, month, date] = match.slice(1).map(Number);
+  return dayKey(new Date(year, month - 1, date + by, 12).getTime()) ?? day;
+};
+
 export const formatDay = (day: string, long = false): string => {
   const match = DAY.exec(day);
   if (!match) return "—";

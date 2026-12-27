@@ -10,6 +10,7 @@ import GameNavigation from "./GameNavigation";
 import Grid from "./grid/Grid";
 import PlayAgainButton from "./PlayAgainButton";
 import GameFinished from "./game-win-modal/GameFinished";
+import LiveStats from "../statistics/LiveStats";
 
 import "./Game.scss";
 
@@ -70,6 +71,7 @@ const Game = ({
         onFlip={flip}
       />
       <div className="game-information">
+        <LiveStats game={game} />
         <div className="turns-counter">
           <span className="turn-text" aria-hidden="true">
             Turns

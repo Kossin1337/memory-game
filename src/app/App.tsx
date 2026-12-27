@@ -5,6 +5,7 @@ import { MotionConfig } from "framer-motion";
 
 import Sidebar from "./components/sidebar/Sidebar";
 import Game from "./components/game/Game";
+import { StatisticsProvider } from "./components/statistics/StatisticsContext";
 
 import {
   DeckId,
@@ -29,8 +30,8 @@ import "./App.scss";
 export const App = () => {
   const [preferences, setPreferences] =
     useState<IPreferences>(defaultPreferences);
-  const { statistics, record, reset } = useStatistics();
   const game = useMemoryGame();
+  const { statistics, record, reset, last } = useStatistics(game);
   const recordedGame = useRef(0);
 
   const { gameId, difficultyId, deckId, turns, startedAt, finishedAt, start } =
@@ -125,6 +126,7 @@ export const App = () => {
 
   return (
     <MotionConfig reducedMotion="user">
+      <StatisticsProvider statistics={statistics} last={last} game={game}>
       <div className="application-wrapper">
         <Sidebar
           difficultyId={preferences.difficultyId}
@@ -141,6 +143,7 @@ export const App = () => {
           onNewGame={() => start(preferences.difficultyId, preferences.deckId)}
         />
       </div>
+      </StatisticsProvider>
     </MotionConfig>
   );
 };

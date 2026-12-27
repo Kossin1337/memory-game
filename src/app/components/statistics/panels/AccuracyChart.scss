@@ -1,0 +1,89 @@
+.accuracy-chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding-top: 0.25rem;
+  border-radius: 10px;
+
+  &:focus-visible {
+    outline: 2px solid var(--main-yellow);
+    outline-offset: 4px;
+  }
+
+  .chart-readout {
+    min-height: 1.5em;
+    margin-bottom: 0.25rem;
+    font-family: "Kanit", sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--text-strong);
+
+    strong {
+      margin-right: 0.15em;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--main-yellow);
+    }
+  }
+
+  svg {
+    display: block;
+    max-width: 100%;
+    /* a finger can scrub along the games and still scroll the dialog */
+    touch-action: pan-y;
+  }
+
+  text {
+    font-family: "Kanit", sans-serif;
+    font-size: 11px;
+    fill: var(--text-strong);
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-tick,
+  .chart-axis.end {
+    text-anchor: end;
+  }
+
+  /* recessive: a hairline one step off the surface */
+  .chart-grid {
+    stroke: rgba(var(--accent-rgb), 0.18);
+    stroke-width: 1;
+  }
+
+  .chart-line {
+    fill: none;
+    stroke: var(--main-yellow);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  /* a reference, not data: it wears the colour of the text */
+  .chart-average {
+    stroke: var(--text-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+    opacity: 0.55;
+  }
+
+  /* the ring in the colour of the surface keeps a dot apart from the line */
+  .chart-dot {
+    fill: var(--main-yellow);
+    stroke: var(--panel-bg);
+    stroke-width: 2;
+  }
+
+  .chart-crosshair {
+    stroke: var(--text-strong);
+    stroke-width: 1;
+    opacity: 0.5;
+  }
+
+  .chart-hit {
+    fill: transparent;
+    cursor: crosshair;
+  }
+}

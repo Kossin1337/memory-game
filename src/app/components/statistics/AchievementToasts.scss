@@ -1,0 +1,138 @@
+.achievement-toasts {
+  position: fixed;
+  /* over the dialogs: the win summary opens while it is still up */
+  z-index: 1200;
+  top: calc(var(--safe-top) + 0.75rem);
+  left: var(--safe-left);
+  right: var(--safe-right);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.75rem;
+  /* taps go through to the game */
+  pointer-events: none;
+}
+
+.achievement-toast {
+  width: 100%;
+  max-width: 20rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border: 2px solid rgba(var(--accent-rgb), 0.7);
+  border-radius: 14px;
+  background: var(--panel-bg);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(var(--accent-rgb), 0.3);
+  text-align: left;
+  /* 6s: keep in sync with SHOWN_MS in AchievementToasts.tsx */
+  animation: toast 6s ease both;
+
+  &:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+
+  .achievement-icon {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    filter: var(--icon-glow, none);
+  }
+
+  .toast-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .toast-label {
+    font-size: 0.8rem;
+    line-height: 1.2;
+    color: var(--text-strong);
+    opacity: 0.75;
+  }
+
+  .toast-title {
+    font-family: var(--main-font);
+    font-size: 1.1rem;
+    line-height: 1.3;
+    text-shadow: var(--text-glow, none);
+  }
+
+  &.more {
+    width: auto;
+    padding: 0.2rem 0.9rem;
+    border-width: 1px;
+  }
+}
+
+/* small screens: the summary of the game is right below */
+@media (max-width: 899px), (max-height: 499px) {
+  .achievement-toasts {
+    top: calc(var(--safe-top) + 0.4rem);
+    gap: 0.25rem;
+  }
+
+  .achievement-toast {
+    max-width: 17rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 12px;
+
+    .achievement-icon {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+
+    .toast-label {
+      font-size: 0.7rem;
+    }
+
+    .toast-title {
+      font-size: 0.95rem;
+    }
+  }
+}
+
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(-150%) scale(0.9);
+  }
+  6% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.02);
+  }
+  9%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
+}
+
+@keyframes toast-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  92% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achievement-toast {
+    animation-name: toast-fade;
+  }
+}

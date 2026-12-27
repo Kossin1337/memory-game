@@ -4,6 +4,7 @@ import SidebarNavigation from "./sidebar-navigation/SidebarNavigation";
 import Difficulty from "./difficulty/Difficulty";
 import CardDecks from "./decks/CardDecks";
 import Statistics from "./statistics/Statistics";
+import Daily from "./daily/Daily";
 import SidebarSection from "./SidebarSection";
 import { MenuIcon } from "./icons/MenuIcon";
 
@@ -129,6 +130,7 @@ const Sidebar = ({
         >
           <SidebarNavigation />
           <div className="content">
+            <Daily onPlay={() => setOpen(false)} />
             <div className="toggle-options">
               <SidebarSection
                 title="DIFFICULTY"
