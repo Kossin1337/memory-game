@@ -353,6 +353,17 @@ module.exports = (helpers) => {
       const twin = (await pairs(page))
         .find((pair) => pair.includes(heard))
         .find((i) => i !== heard);
+      /* the words follow the light, a frame later on a busy device */
+      await page
+        .waitForFunction(
+          () =>
+            /^Echo/.test(
+              document.querySelector(".spell-status").textContent.trim()
+            ),
+          null,
+          { timeout: 3000 }
+        )
+        .catch(() => {});
       const said = await status(page);
       const lit = await count(page, ".card.lit");
       /* cards that are found already stay dark */

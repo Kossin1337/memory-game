@@ -36,6 +36,8 @@ A card matching game built with Next.js, React, TypeScript and SCSS.
 
 ![all cards](docs/cards.png)
 
+![spells on the biggest board, the shop and the awards](docs/spells.png)
+
 ## Cards
 
 Every deck is drawn by `scripts/generate-cards.js`: monsters and neon in the
