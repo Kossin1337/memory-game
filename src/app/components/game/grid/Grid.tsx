@@ -56,6 +56,8 @@ const Grid = ({
   const { ref, fit } = useBoardFit(rows, cols, spells ? TOUCH_CARD_SIZE : 0);
   const transposed = fit?.transposed ?? false;
   const scroll = fit?.scroll ?? null;
+  /* the edges that say there is more: of a board that goes both ways, down */
+  const edge = scroll === "x" ? "x" : "y";
   const level = useReducedMotion() ? "off" : effects;
 
   const positions = (wanted: (card: ICard) => boolean) =>
@@ -176,13 +178,11 @@ const Grid = ({
       {scroll && (
         <>
           <span
-            className={`scroll-more ${scroll} before ${
-              more.before ? "on" : ""
-            }`}
+            className={`scroll-more ${edge} before ${more.before ? "on" : ""}`}
             aria-hidden="true"
           />
           <span
-            className={`scroll-more ${scroll} after ${more.after ? "on" : ""}`}
+            className={`scroll-more ${edge} after ${more.after ? "on" : ""}`}
             aria-hidden="true"
           />
         </>

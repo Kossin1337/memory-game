@@ -59,7 +59,8 @@ $compact: "(max-width: 899px), (max-height: 499px)";
    * little wider than its area, so that a card at the edge is not cut.
    */
   .board-scroll.scroll-x,
-  .board-scroll.scroll-y {
+  .board-scroll.scroll-y,
+  .board-scroll.scroll-both {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -99,6 +100,16 @@ $compact: "(max-width: 899px), (max-height: 499px)";
     overflow-y: auto;
     touch-action: pan-y;
     scroll-padding: 2rem 0;
+  }
+
+  /* the smallest screens with players on them: the board is a map to pan */
+  .board-scroll.scroll-both {
+    left: -8px;
+    right: -8px;
+    padding: 0 8px;
+    overflow: auto;
+    touch-action: pan-x pan-y;
+    scroll-padding: 2rem;
   }
 
   /* there is more board that way: a shade and an arrow at the edge */

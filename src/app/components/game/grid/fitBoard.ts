@@ -16,21 +16,25 @@ const MAX_GAP: Record<number, number> = {
 export const TOUCH_CARD_SIZE = 40;
 /* a board that fits with cards this close to it is not worth scrolling */
 const NEARLY = 3;
+/* smaller than this nobody hits: then the board scrolls both ways */
+const SMALLEST_CARD_SIZE = 34;
+const BOTH_WAYS_CARD_SIZE = 36;
 
 export interface IBoardFit {
   /* true when the board is turned on its side to suit a tall game area */
   transposed: boolean;
   size: number;
   gap: number;
-  /* the one way the board scrolls when it is larger than its area */
-  scroll: "x" | "y" | null;
+  /* the way the board scrolls when it is larger than its area */
+  scroll: "x" | "y" | "both" | null;
 }
 
 /*
  * The largest square cards that let the whole board fit in width x height.
  * With touchSize (a big board under a finger) cards are never much smaller
  * than that: a board that would need smaller ones keeps them at that size and
- * scrolls one way instead, turned so that it has to scroll the least.
+ * scrolls one way instead, turned so that it has to scroll the least. Only on
+ * the smallest screens, with players to show as well, it scrolls both ways.
  */
 export const fitBoard = (
   width: number,
@@ -92,10 +96,21 @@ export const fitBoard = (
       { turn, scroll: "x" as const, size: fill(height, down) },
     ])
     .sort((a, b) => b.size - a.size)[0];
-  return {
-    transposed: best.turn,
-    size: Math.max(MIN_CARD_SIZE, best.size),
-    gap,
-    scroll: best.scroll,
-  };
+  if (best.size >= SMALLEST_CARD_SIZE) {
+    return { transposed: best.turn, size: best.size, gap, scroll: best.scroll };
+  }
+
+  /* not even that: cards a finger can hit, and the board moves both ways */
+  const panned = Math.min(touchSize, BOTH_WAYS_CARD_SIZE);
+  const least = [false, true]
+    .map((turn) => {
+      const across = turn ? rows : cols;
+      const down = turn ? cols : rows;
+      return {
+        turn,
+        out: span(across, panned) - width + (span(down, panned) - height),
+      };
+    })
+    .sort((a, b) => a.out - b.out)[0];
+  return { transposed: least.turn, size: panned, gap, scroll: "both" };
 };

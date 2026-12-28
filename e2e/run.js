@@ -44,7 +44,7 @@ const DIFFICULTIES = {
 /* the boards with spells: two of them are bought in the shop */
 const BIG_BOARDS = ["mega", "giga", "titan"];
 /* a big board never shrinks below this under a finger, it scrolls instead */
-const SCROLL_CARD = 35;
+const SCROLL_CARD = 34;
 
 const THEMES = [
   "green",
@@ -324,6 +324,23 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
   const compact = await isCompact(page);
   const [rows, cols] = DIFFICULTIES[difficultyId];
 
+  /* cards thrown onto a board that scrolls stretch it for a moment: wait */
+  await page
+    .waitForFunction(
+      () => {
+        if (!document.querySelector(".grid-wrapper")?.dataset.scroll)
+          return true;
+        const scroller = document.querySelector(".board-scroll");
+        const now = `${scroller.scrollWidth}x${scroller.scrollHeight}`;
+        const same = window.__boardSize === now;
+        window.__boardSize = now;
+        return same;
+      },
+      null,
+      { polling: 250, timeout: 5000 }
+    )
+    .catch(() => {});
+
   const data = await page.evaluate(() => {
     const rect = (el) => {
       const r = el.getBoundingClientRect();
@@ -341,30 +358,50 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
       covered: true,
     }));
     /* every card is looked at where it shows, page by page of the scroll */
-    const side = scroll === "x" ? "scrollLeft" : "scrollTop";
-    const page = scroll === "x" ? scroller.clientWidth : scroller.clientHeight;
-    const far = scroll
-      ? scroll === "x"
-        ? scroller.scrollWidth - scroller.clientWidth
-        : scroller.scrollHeight - scroller.clientHeight
-      : 0;
-    for (let at = 0; ; at = Math.min(far, at + page * 0.6)) {
-      if (scroll) scroller[side] = at;
-      elements.forEach((el, i) => {
-        const box = rect(el);
-        const x = (box.l + box.r) / 2;
-        const y = (box.t + box.b) / 2;
-        if (view && (x < view.l || x > view.r || y < view.t || y > view.b))
-          return;
-        const hit = document.elementFromPoint(x, y);
-        if (hit && el.contains(hit)) cards[i].covered = false;
-      });
-      if (at >= far) break;
-    }
-    if (scroll) scroller[side] = 0;
+    const stops = (way) => {
+      const moves = scroll === way || scroll === "both";
+      const [all, shown] =
+        way === "x"
+          ? [scroller?.scrollWidth, scroller?.clientWidth]
+          : [scroller?.scrollHeight, scroller?.clientHeight];
+      const far = moves ? all - shown : 0;
+      const list = [0];
+      while (list[list.length - 1] < far)
+        list.push(Math.min(far, list[list.length - 1] + shown * 0.6));
+      return list;
+    };
+    stops("x").forEach((left) =>
+      stops("y").forEach((top) => {
+        if (scroll) scroller.scrollTo(left, top);
+        elements.forEach((el, i) => {
+          const box = rect(el);
+          const x = (box.l + box.r) / 2;
+          const y = (box.t + box.b) / 2;
+          if (view && (x < view.l || x > view.r || y < view.t || y > view.b))
+            return;
+          const hit = document.elementFromPoint(x, y);
+          if (hit && el.contains(hit)) cards[i].covered = false;
+        });
+      })
+    );
+    if (scroll) scroller.scrollTo(0, 0);
+    /* the board as it is laid out: a card that tilts or jumps is not more
+       board to scroll to, and what it sticks out by is cut, not scrolled */
+    const laid = document.querySelector(".card-grid");
+    const pad = scroll && getComputedStyle(scroller);
     const overflow = scroll && {
-      x: scroller.scrollWidth - scroller.clientWidth,
-      y: scroller.scrollHeight - scroller.clientHeight,
+      x: Math.round(
+        laid.offsetWidth -
+          (scroller.clientWidth -
+            parseFloat(pad.paddingLeft) -
+            parseFloat(pad.paddingRight))
+      ),
+      y: Math.round(
+        laid.offsetHeight -
+          (scroller.clientHeight -
+            parseFloat(pad.paddingTop) -
+            parseFloat(pad.paddingBottom))
+      ),
       touch: getComputedStyle(scroller).touchAction,
       contain: getComputedStyle(scroller).overscrollBehavior,
     };
@@ -435,22 +472,32 @@ const checkBoard = async (ctx, difficultyId, where = difficultyId) => {
       `only a big board under a finger scrolls (${where})`,
       `${difficultyId} scrolls ${scroll}`
     );
+    /* both ways only where one way would leave cards too small to hit */
+    const both = scroll === "both";
     const across = scroll === "x" ? "y" : "x";
     ctx.check(
-      overflow[scroll] > 1 && overflow[across] <= 1,
-      `board scrolls one way only (${where})`,
+      both
+        ? overflow.x > 1 && overflow.y > 1
+        : overflow[scroll] > 1 && overflow[across] <= 1,
+      both
+        ? `board scrolls both ways (${where})`
+        : `board scrolls one way only (${where})`,
       `x ${overflow.x}px, y ${overflow.y}px`
     );
     ctx.check(
-      overflow.touch === `pan-${scroll}` && overflow.contain !== "auto",
+      (both
+        ? /pan-x/.test(overflow.touch) && /pan-y/.test(overflow.touch)
+        : overflow.touch === `pan-${scroll}`) && overflow.contain !== "auto",
       `board scroll does not move the page (${where})`,
       `touch-action ${overflow.touch}, overscroll ${overflow.contain}`
     );
     /* across the scroll every card shows whole */
     const cut = cards.filter((c) =>
-      scroll === "x"
-        ? c.t < view.t - 0.5 || c.b > view.b + 0.5
-        : c.l < view.l - 0.5 || c.r > view.r + 0.5
+      both
+        ? false
+        : scroll === "x"
+          ? c.t < view.t - 0.5 || c.b > view.b + 0.5
+          : c.l < view.l - 0.5 || c.r > view.r + 0.5
     );
     ctx.check(
       cut.length === 0,

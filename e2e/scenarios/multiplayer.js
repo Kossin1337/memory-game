@@ -164,7 +164,20 @@ module.exports = (helpers) => {
         statusCut: status.scrollWidth - status.clientWidth,
         button: box(button),
         buttonHit: hit(button),
-        grid: box(grid),
+        /* of a board that scrolls, the part that shows */
+        grid: (() => {
+          const all = box(grid);
+          const scroller = document.querySelector(".board-scroll");
+          if (!document.querySelector(".grid-wrapper")?.dataset.scroll)
+            return all;
+          const view = box(scroller);
+          return {
+            l: Math.max(all.l, view.l),
+            t: Math.max(all.t, view.t),
+            r: Math.min(all.r, view.r),
+            b: Math.min(all.b, view.b),
+          };
+        })(),
         font: Math.min(
           ...names.map((el) => parseFloat(getComputedStyle(el).fontSize))
         ),

@@ -118,7 +118,15 @@ describe("the boards with spells", () => {
     expect(x).toBeGreaterThan(0);
   });
 
-  it("never scroll both ways and never make cards a finger can not hit", () => {
+  it("scroll both ways only where one way would make the cards too small", () => {
+    /* titan under the scoreboard of four players on the smallest phone */
+    const { fit, x, y } = overflow(296, 250, 9, 10, TOUCH_CARD_SIZE);
+    expect(fit).toMatchObject({ scroll: "both", size: 36 });
+    expect(x).toBeGreaterThan(0);
+    expect(y).toBeGreaterThan(0);
+  });
+
+  it("never make cards a finger can not hit", () => {
     for (let width = 280; width <= 1400; width += 37) {
       for (let height = 240; height <= 1000; height += 41) {
         BIG.forEach(({ rows, cols }) => {
@@ -133,13 +141,16 @@ describe("the boards with spells", () => {
           if (fit.scroll === null) {
             expect(Math.max(x, y), where).toBeLessThanOrEqual(0.5);
             expect(fit.size, where).toBeGreaterThanOrEqual(TOUCH_CARD_SIZE - 3);
+          } else if (fit.scroll === "both") {
+            expect(Math.min(x, y), where).toBeGreaterThan(0);
+            expect(fit.size, where).toBe(36);
           } else {
             const [along, across] = fit.scroll === "x" ? [x, y] : [y, x];
             expect(along, where).toBeGreaterThan(0);
             expect(across, where).toBeLessThanOrEqual(0.5);
             expect(fit.size, where).toBeLessThanOrEqual(TOUCH_CARD_SIZE);
           }
-          expect(fit.size, where).toBeGreaterThanOrEqual(24);
+          expect(fit.size, where).toBeGreaterThanOrEqual(34);
         });
       }
     }
