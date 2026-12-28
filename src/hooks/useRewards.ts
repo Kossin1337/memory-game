@@ -15,6 +15,8 @@ export interface ICelebration {
   key: number;
   /* ids of achievements, the first unlocked first */
   awards: string[];
+  /* those of them that pay nothing: paid before the statistics were reset */
+  unpaid: string[];
   /* sparks for achievements that were unlocked before rewards existed */
   backPay: number;
   /* after a win the fanfare plays first */
@@ -25,6 +27,7 @@ export interface ICelebration {
 const QUIET: ICelebration = {
   key: 0,
   awards: [],
+  unpaid: [],
   backPay: 0,
   afterGame: false,
   at: 0,
@@ -33,7 +36,7 @@ const QUIET: ICelebration = {
 /* one that is still on screen is added to, not replaced */
 const cheer = (
   shown: ICelebration,
-  more: Pick<ICelebration, "awards" | "backPay" | "afterGame">,
+  more: Pick<ICelebration, "awards" | "unpaid" | "backPay" | "afterGame">,
   now: number
 ): ICelebration => {
   const running = now - shown.at < CELEBRATION_MS;
@@ -45,6 +48,7 @@ const cheer = (
           ...more.awards.filter((id) => !shown.awards.includes(id)),
         ]
       : more.awards,
+    unpaid: running ? [...shown.unpaid, ...more.unpaid] : more.unpaid,
     backPay: (running ? shown.backPay : 0) + more.backPay,
     afterGame: more.afterGame,
     at: now,
@@ -85,8 +89,15 @@ export const useRewards = (statistics: Statistics, last: IRecorded | null) => {
     const awards = payout.awards.map(({ id }) => id);
     awards.forEach((id) => cheered.current.add(id));
     if (awards.length) {
+      const unpaid = payout.awards
+        .filter(({ amount }) => amount === 0)
+        .map(({ id }) => id);
       setCelebration((shown) =>
-        cheer(shown, { awards, backPay: 0, afterGame: true }, Date.now())
+        cheer(
+          shown,
+          { awards, unpaid, backPay: 0, afterGame: true },
+          Date.now()
+        )
       );
     }
   }, [last, wallet, earn, pay]);
@@ -107,8 +118,11 @@ export const useRewards = (statistics: Statistics, last: IRecorded | null) => {
     payments.forEach(({ achievementId }) => cheered.current.add(achievementId));
 
     if (awards.length || backPay > 0) {
+      const unpaid = awards.filter(
+        (id) => !payments.some(({ achievementId }) => achievementId === id)
+      );
       setCelebration((shown) =>
-        cheer(shown, { awards, backPay, afterGame: false }, Date.now())
+        cheer(shown, { awards, unpaid, backPay, afterGame: false }, Date.now())
       );
     }
   }, [ready, wallet, statistics, pay]);

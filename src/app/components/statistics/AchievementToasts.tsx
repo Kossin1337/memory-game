@@ -79,7 +79,7 @@ const AchievementToasts = ({ celebration }: IAchievementToasts) => {
               <span className="toast-title">{title}</span>
               <span className="toast-reward">
                 <span className="toast-rarity">{rarityTitle(rarity)}</span>
-                <Sparks amount={reward} gain />
+                {!shown?.unpaid.includes(id) && <Sparks amount={reward} gain />}
               </span>
             </span>
           </div>
