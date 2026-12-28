@@ -28,8 +28,8 @@ const CardDecks = ({ selected, onSelect }: ICardDecks) => {
             <Image
               className="image"
               src={images[0]}
-              width={60}
-              height={60}
+              width={64}
+              height={64}
               alt=""
             />
           );
@@ -44,11 +44,11 @@ const CardDecks = ({ selected, onSelect }: ICardDecks) => {
                 aria-pressed={id === selected}
                 onClick={() => onSelect(id)}
               >
+                {picture}
                 <span className="col">
                   <span className="deck-name">{label}</span>
-                  <span className="deck-count">{images.length}</span>
+                  <span className="deck-count">{images.length} cards</span>
                 </span>
-                {picture}
               </button>
             );
           }
@@ -63,6 +63,7 @@ const CardDecks = ({ selected, onSelect }: ICardDecks) => {
               aria-haspopup="dialog"
               onClick={() => openShop(itemId("deck", id))}
             >
+              {picture}
               <span className="col">
                 <span className="deck-name">{label}</span>
                 <span className="deck-price">
@@ -70,7 +71,6 @@ const CardDecks = ({ selected, onSelect }: ICardDecks) => {
                   <Sparks amount={price} />
                 </span>
               </span>
-              {picture}
             </button>
           );
         })}
