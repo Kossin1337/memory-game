@@ -2,9 +2,11 @@ import React, {
   KeyboardEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import Image from "next/image";
 
 import {
   DECKS,
@@ -26,6 +28,7 @@ import { useWalletContext } from "../wallet/WalletContext";
 import BoardDiagram from "./BoardDiagram";
 import DeckFan from "./DeckFan";
 import Offer from "./Offer";
+import { BackIcon, LookIcon } from "./icons";
 import SpellTiers from "./SpellTiers";
 import { OPEN_SHOP_EVENT, shopTarget } from "./openShop";
 import { useCount } from "./useCount";
@@ -72,6 +75,10 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
 
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<ShopKind>("deck");
+  /* the deck whose cards are all laid out, in place of the list of decks */
+  const [inside, setInside] = useState<DeckId | null>(null);
+  /* the deck that was looked into: its picture gets the focus back */
+  const [left, setLeft] = useState<DeckId | null>(null);
   /* the item to bring into view once the dialog is there */
   const [target, setTarget] = useState<string | null>(null);
   const [spot, setSpot] = useState<string | null>(null);
@@ -98,6 +105,7 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
     const handleOpen = (event: Event) => {
       const { kind, item } = shopTarget((event as CustomEvent).detail);
       if (kind) setTab(kind);
+      setInside(null);
       setTarget(item);
       setOpen(true);
     };
@@ -113,7 +121,30 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
     setRefused(null);
     setNotice(null);
     setSpot(null);
+    setInside(null);
+    setLeft(null);
   }, [open]);
+
+  /* into a deck: its cards from the top, the way back in focus */
+  useLayoutEffect(() => {
+    if (inside === null) return;
+    const scroller = root.current?.closest<HTMLElement>(".modal-body");
+    if (scroller) scroller.scrollTop = 0;
+    root.current
+      ?.querySelector<HTMLElement>(".gallery-back")
+      ?.focus({ preventScroll: true });
+  }, [inside]);
+
+  /* and out of it: back where the player was */
+  useLayoutEffect(() => {
+    if (left === null || inside !== null) return;
+    const look = document
+      .getElementById(domId(itemId("deck", left)))
+      ?.querySelector<HTMLElement>(".deck-look");
+    look?.scrollIntoView({ block: "center" });
+    look?.focus({ preventScroll: true });
+    setLeft(null);
+  }, [left, inside]);
 
   /* the item the shop was opened for: in view, in focus and lit up */
   useEffect(() => {
@@ -177,6 +208,7 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
 
   const select = (kind: ShopKind) => {
     setTab(kind);
+    setInside(null);
     cancel();
     const scroller = root.current?.closest<HTMLElement>(".modal-body");
     if (scroller) scroller.scrollTop = 0;
@@ -257,6 +289,7 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
       item.kind,
       itemState(item, wallet.sparks, owns).state,
       current ? "current" : "",
+      item.kind === "deck" && inside === item.ref ? "inside" : "",
       spot === item.id ? "spot" : "",
       bought === item.id ? "bought" : "",
       refused === item.id ? "refused" : "",
@@ -330,13 +363,26 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
           role="tabpanel"
           aria-labelledby={`shop-tab-${tab}`}
         >
-          {tab === "deck" && (
+          {tab === "deck" && inside === null && (
             <ul className="shop-items">
               {DECKS.map(({ id, images }) => {
                 const item = find("deck", id);
                 return (
                   <li key={id} {...itemProps(item, id === deckId)}>
-                    <DeckFan images={images} />
+                    <button
+                      type="button"
+                      className="deck-look unstyled-button"
+                      aria-label={`See all ${images.length} cards of ${item.name}`}
+                      onClick={() => {
+                        cancel();
+                        setInside(id);
+                      }}
+                    >
+                      <DeckFan images={images} />
+                      <span className="look-mark">
+                        <LookIcon />
+                      </span>
+                    </button>
                     <div className="item-text">
                       <h3 id={`${domId(item.id)}-name`} className="item-name">
                         {item.name}
@@ -350,6 +396,56 @@ const Shop = ({ difficultyId, deckId, onPlayBoard, onPlayDeck }: IShop) => {
               })}
             </ul>
           )}
+
+          {tab === "deck" &&
+            inside !== null &&
+            DECKS.filter(({ id }) => id === inside).map(({ id, images }) => {
+              const item = find("deck", id);
+              return (
+                <section key={id} {...itemProps(item, id === deckId)}>
+                  <div className="gallery-top">
+                    <button
+                      type="button"
+                      className="gallery-back unstyled-button"
+                      onClick={() => {
+                        cancel();
+                        setLeft(id);
+                        setInside(null);
+                      }}
+                    >
+                      <BackIcon />
+                      All decks
+                    </button>
+                    <div className="item-text">
+                      <h3 id={`${domId(item.id)}-name`} className="item-name">
+                        {item.name}
+                      </h3>
+                      <p className="item-facts">
+                        {images.length} cards
+                        {id === deckId && " · in play"}
+                      </p>
+                    </div>
+                  </div>
+                  <ul
+                    className="gallery-cards"
+                    aria-label={`The cards of ${item.name}`}
+                  >
+                    {images.map((src) => (
+                      <li key={src}>
+                        <Image
+                          className="gallery-card"
+                          src={src}
+                          width={120}
+                          height={120}
+                          alt=""
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <Offer {...offer(item, () => onPlayDeck(id))} />
+                </section>
+              );
+            })}
 
           {tab === "board" && (
             <>

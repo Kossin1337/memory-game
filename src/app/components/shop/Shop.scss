@@ -439,6 +439,116 @@
 
   /* ---------- spells ---------- */
 
+  /* the picture of a deck opens the deck */
+  .deck-look {
+    position: relative;
+    flex: none;
+    display: block;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    .deck-fan {
+      transition: transform 0.15s ease;
+    }
+
+    .look-mark {
+      position: absolute;
+      right: -0.35rem;
+      bottom: -0.1rem;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 1.6rem;
+      height: 1.6rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.5);
+      border-radius: 50%;
+      background: var(--panel-bg);
+      color: var(--main-yellow);
+
+      svg {
+        width: 0.95rem;
+        height: 0.95rem;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--main-yellow);
+      outline-offset: 4px;
+    }
+
+    @media (hover: hover) {
+      &:hover .deck-fan {
+        transform: translateY(-3px) scale(1.04);
+      }
+    }
+  }
+
+  /* a deck laid out card by card */
+  .shop-item.inside {
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    text-align: left;
+
+    .gallery-top {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .gallery-back {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      min-height: 44px;
+      padding: 0 0.85rem 0 0.5rem;
+      border: 2px solid rgba(var(--accent-rgb), 0.3);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      touch-action: manipulation;
+
+      svg {
+        width: 1.1rem;
+        height: 1.1rem;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--main-yellow);
+        outline-offset: 2px;
+      }
+    }
+
+    .gallery-cards {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.5rem;
+
+      li {
+        min-width: 0;
+      }
+    }
+
+    .gallery-card {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      border: 2px solid var(--card-border);
+      border-radius: 10px;
+      background: var(--panel-bg-deep);
+      object-fit: cover;
+    }
+
+    .item-offer {
+      align-self: center;
+      width: min(100%, 22rem);
+    }
+  }
+
   .shop-item.spell {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -603,6 +713,22 @@
 
     .item-name {
       font-size: 0.95rem;
+    }
+
+    .shop-item.inside {
+      padding: 0.6rem;
+
+      .gallery-cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.4rem;
+      }
+
+      /* 21 cards four to a row: the last one in the middle */
+      .gallery-cards li:last-child:nth-child(4n + 1) {
+        grid-column: 2 / span 2;
+        justify-self: center;
+        width: calc(50% - 0.2rem);
+      }
     }
 
     .deck-fan {

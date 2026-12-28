@@ -659,6 +659,141 @@ module.exports = (helpers) => {
       );
     },
 
+    /* a deck can be looked into, bought and played from there */
+    async shopInside(ctx) {
+      const { page } = ctx;
+      await setWallet(page, wallet(520, ["deck:neon"]));
+      await load(page);
+      await openEvent(page, "deck");
+
+      const look = item(page, "deck:trippy").locator(".deck-look");
+      await look.scrollIntoViewIfNeeded();
+      await press(ctx, look);
+      await page.locator(".gallery-cards").waitFor();
+      await page
+        .waitForFunction(() =>
+          [...document.querySelectorAll(".gallery-card")].every(
+            (img) => img.complete && img.naturalWidth > 0
+          )
+        )
+        .catch(() => {});
+
+      const inside = await page.evaluate(() => {
+        const body = document.querySelector(".modal-body");
+        const frame = body.getBoundingClientRect();
+        const cards = [...document.querySelectorAll(".gallery-card")];
+        const boxes = cards.map((img) => img.getBoundingClientRect());
+        return {
+          count: cards.length,
+          loaded: cards.filter((img) => img.naturalWidth > 0).length,
+          decks: [
+            ...new Set(
+              cards.map((img) => img.getAttribute("src").split("/")[1])
+            ),
+          ],
+          smallest: Math.round(Math.min(...boxes.map((b) => b.width))),
+          square: boxes.every((b) => Math.abs(b.width - b.height) < 1),
+          within: boxes.every(
+            (b) => b.left >= frame.left - 0.5 && b.right <= frame.right + 0.5
+          ),
+          sideways: body.scrollWidth - body.clientWidth,
+          top: body.scrollTop,
+          focus: document.activeElement.className,
+          list: !!document.querySelector(".shop-items"),
+        };
+      });
+      ctx.check(
+        inside.count === 21 &&
+          inside.loaded === 21 &&
+          inside.decks.join() === "trippy",
+        "a deck shows all of its cards",
+        JSON.stringify(inside)
+      );
+      ctx.check(
+        inside.square && inside.within && inside.sideways <= 1,
+        "the cards of a deck fit the shop",
+        JSON.stringify(inside)
+      );
+      ctx.check(
+        inside.smallest >= 56,
+        "the cards of a deck are big enough to see",
+        `${inside.smallest}px`
+      );
+      ctx.check(
+        inside.top === 0 && /gallery-back/.test(inside.focus) && !inside.list,
+        "a deck opens at its top with the way back in focus",
+        JSON.stringify(inside)
+      );
+      await checkTouchTargets(
+        ctx,
+        [".gallery-back", ".shop-item.inside .item-action"],
+        "inside a deck"
+      );
+      await shot(ctx, "shop-inside");
+
+      await action(page, "deck:trippy").scrollIntoViewIfNeeded();
+      await buy(ctx, "deck:trippy");
+      ctx.check(
+        await shows(page, "#shop-item-deck-trippy .item-action", "Play"),
+        "a deck can be bought while looking at it"
+      );
+      const paid = await stored(page, WALLET_KEY);
+      ctx.check(
+        paid.owned.includes("deck:trippy") && paid.sparks === 520 - 300,
+        "and it is paid for once",
+        JSON.stringify(paid)
+      );
+
+      await page.locator(".gallery-back").scrollIntoViewIfNeeded();
+      await press(ctx, page.locator(".gallery-back"));
+      await page.locator(".shop-items").waitFor();
+      await page.waitForTimeout(150);
+      const back = await page.evaluate(() => {
+        const el = document.activeElement;
+        const body = document
+          .querySelector(".modal-body")
+          .getBoundingClientRect();
+        const top = document.querySelector(".shop-top").getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return {
+          focus: `${el.className} in ${el.closest("li")?.id}`,
+          seen: box.top >= top.bottom - 1 && box.bottom <= body.bottom + 1,
+          gallery: !!document.querySelector(".gallery-cards"),
+        };
+      });
+      ctx.check(
+        back.focus === "deck-look unstyled-button in shop-item-deck-trippy" &&
+          back.seen &&
+          !back.gallery,
+        "the way back leads to the deck that was looked at",
+        JSON.stringify(back)
+      );
+
+      /* another tab and back: the list again, not the deck */
+      await press(ctx, item(page, "deck:neon").locator(".deck-look"));
+      await page.locator(".gallery-cards").waitFor();
+      await press(ctx, page.locator("#shop-tab-board"));
+      await press(ctx, page.locator("#shop-tab-deck"));
+      ctx.check(
+        (await page.locator(".shop-items").count()) === 1 &&
+          (await page.locator(".gallery-cards").count()) === 0,
+        "leaving the decks closes the deck that was open"
+      );
+
+      await press(ctx, item(page, "deck:trippy").locator(".deck-look"));
+      await page.locator(".gallery-cards").waitFor();
+      await action(page, "deck:trippy").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(SECOND_PRESS_MS);
+      await press(ctx, action(page, "deck:trippy"));
+      await waitClosed(page);
+      await settleBoard(page);
+      ctx.check(
+        (await decksOnBoard(page)).join() === "trippy",
+        "Play inside a deck deals that deck",
+        (await decksOnBoard(page)).join()
+      );
+    },
+
     /* the header with a long balance, and the dialog on every screen */
     async shopFit(ctx) {
       const { page } = ctx;
@@ -857,7 +992,9 @@ module.exports = (helpers) => {
       /* Tab goes around and never leaves */
       const seen = new Set();
       let escaped = 0;
-      for (let i = 0; i < 16; i++) {
+      /* close, the chosen tab, and of every deck its picture and its button */
+      const stops = 2 + 2 * (await page.locator(".shop-item.deck").count());
+      for (let i = 0; i < stops + 4; i++) {
         await page.keyboard.press("Tab");
         if (!(await inside())) escaped++;
         seen.add(
@@ -874,9 +1011,8 @@ module.exports = (helpers) => {
         "Tab stays inside the shop",
         `${escaped} times outside`
       );
-      /* close, the chosen tab and the six decks, then around again */
       ctx.check(
-        seen.size === 8 && seen.has("Close") && seen.has("shop-tab-deck"),
+        seen.size === stops && seen.has("Close") && seen.has("shop-tab-deck"),
         "Tab reaches the close button, the tabs and every item",
         [...seen].join(" | ")
       );

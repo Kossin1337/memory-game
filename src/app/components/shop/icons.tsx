@@ -36,3 +36,17 @@ export const CheckIcon = () => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </Icon>
 );
+
+/* a magnifying glass: there is more to see */
+export const LookIcon = () => (
+  <Icon className="look-icon">
+    <circle cx="10.5" cy="10.5" r="6" />
+    <path d="M15.2 15.2 20 20" />
+  </Icon>
+);
+
+export const BackIcon = () => (
+  <Icon className="back-icon">
+    <path d="M14.5 5 8 12l6.5 7" />
+  </Icon>
+);

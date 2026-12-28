@@ -62,6 +62,8 @@ densest boards of small phones) do not fail the run.
   was bought right away and after a reload
 - `shopRules`: decks played before there were sparks stay owned, a saved deck
   or board that is not owned falls back, the daily board deals any deck
+- `shopInside`: a deck laid out card by card in the shop: all 21 cards, bought
+  and played from there, and the way back.
 - `shopFit`: the header with a five-digit balance, every section of the shop
   for a rich and a poor player, the buttons on top of the sidebar
 - `shopKeys`: the shop by keyboard: focus, Tab, arrows, a purchase, Escape
