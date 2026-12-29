@@ -48,6 +48,11 @@ const DECKS = {
     "shield", "bomb", "torch", "robot", "hut", "cactus", "snail", "lantern",
     "crystal", "boot", "fish", "plant", "coin",
   ]),
+  glass: files("glass", "png", [
+    "rooster", "butterfly", "lemon", "swan", "tulip", "goldfish", "sun",
+    "feather", "sailboat", "lighthouse", "hummingbird", "mountain", "apple",
+    "cherries", "whale", "fox", "owl", "rose", "dragonfly", "parrot", "snail",
+  ]),
 };
 /* the deck of a first game: defaultPreferences in src/game/preferences.ts */
 const FIRST_DECK = "ghosts";

@@ -184,6 +184,30 @@ const pixel = [
   "coin",
 ].map((name) => `/pixel/${name}.png`);
 
+const glass = [
+  "rooster",
+  "butterfly",
+  "lemon",
+  "swan",
+  "tulip",
+  "goldfish",
+  "sun",
+  "feather",
+  "sailboat",
+  "lighthouse",
+  "hummingbird",
+  "mountain",
+  "apple",
+  "cherries",
+  "whale",
+  "fox",
+  "owl",
+  "rose",
+  "dragonfly",
+  "parrot",
+  "snail",
+].map((name) => `/glass/${name}.png`);
+
 export const DECKS = [
   { id: "ghosts", label: "GHOSTS", images: ghosts },
   { id: "monsters", label: "MONSTERS", images: monsters },
@@ -192,6 +216,7 @@ export const DECKS = [
   { id: "freaks", label: "FREAKS", images: freaks },
   { id: "vices", label: "VICES", images: vices },
   { id: "pixel", label: "PIXEL", images: pixel },
+  { id: "glass", label: "GLASS", images: glass },
 ] as const;
 
 export type Deck = (typeof DECKS)[number];
