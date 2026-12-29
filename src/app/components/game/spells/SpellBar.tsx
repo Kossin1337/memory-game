@@ -10,7 +10,13 @@ import { useSpellTiers } from "../../../../hooks/useSpellTiers";
 import { play } from "../../../sound/engine";
 
 import { LockIcon, ManaIcon, SpellIcon } from "./SpellIcon";
-import { NUMERALS, REFUSALS, eventText, shortName } from "./spellText";
+import {
+  NUMERALS,
+  REFUSALS,
+  echoLine,
+  eventText,
+  shortName,
+} from "./spellText";
 
 import "./SpellBar.scss";
 
@@ -74,6 +80,10 @@ const SpellBar = ({
     return () => clearTimeout(timeout);
   }, [status]);
 
+  /* what the last game said is not said about the next one */
+  const { gameId } = game;
+  useEffect(() => setStatus(null), [gameId]);
+
   /* what spells and wards do is said in words too */
   const shared = game.players.length > 1;
   useGameEvents(game, (event, state) => {
@@ -86,6 +96,15 @@ const SpellBar = ({
       event.player !== seat;
     say(other ? `${state.players[event.player]?.name}: ${text}` : text);
   });
+
+  /* a board that turns while Echo's cards are lit: its line has turned too */
+  const turned = useRef(transposed);
+  useEffect(() => {
+    if (turned.current === transposed) return;
+    turned.current = transposed;
+    const line = echoLine(spells, transposed);
+    if (line) say(line);
+  }, [transposed, spells]);
 
   const grown = evolved?.key;
   useEffect(() => {

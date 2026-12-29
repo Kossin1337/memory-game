@@ -1639,6 +1639,39 @@ const pwa = async (browser) => {
     await page.screenshot({
       path: path.join(SHOT_DIR, "pwa-offline-deck.png"),
     });
+
+    /* a big board borrows from every deck: left alone for a while online,
+       the page fetches them all */
+    await context.setOffline(false);
+    await deal("ghosts", "easy", 12);
+    const all = await page
+      .waitForFunction(
+        async () => {
+          let kept = 0;
+          for (const key of await caches.keys()) {
+            const cache = await caches.open(key);
+            kept += (await cache.keys()).filter(
+              ({ url }) =>
+                /^\/[a-z]+\/[a-z0-9]+\.png$/.test(new URL(url).pathname) &&
+                !/^\/(icons|images)\//.test(new URL(url).pathname)
+            ).length;
+          }
+          return kept >= 210;
+        },
+        null,
+        { timeout: 45000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+    report.check(all, "every deck is kept after a while online");
+    await context.setOffline(true);
+    await deal("ghosts", "titan", 90);
+    report.check(true, "a big board that borrows cards has them all offline");
+    await page.screenshot({
+      path: path.join(SHOT_DIR, "pwa-offline-titan.png"),
+    });
   } catch (error) {
     report.check(false, "offline support works", error.message.split("\n")[0]);
   }

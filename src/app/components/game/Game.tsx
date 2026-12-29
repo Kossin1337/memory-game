@@ -65,6 +65,8 @@ const Game = ({
   const [armed, setArmed] = useState<SpellId | null>(null);
   const [transposed, setTransposed] = useState<boolean>(false);
   const evolved = useSpellGrowth(game, seat);
+  /* a spell that waited for its card does not wait on the next board */
+  useEffect(() => setArmed(null), [gameId]);
   const aim = (id: string) => {
     if (!armed || !canTarget(game, id)) return;
     game.cast(armed, id);

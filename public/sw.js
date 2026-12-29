@@ -74,8 +74,8 @@ const CARD_BACK = "/images/cover.png";
 /*
  * Fetched when the worker installs: the app, the card back, the first deck
  * and the pictures of every deck in the deck list and the shop. The other
- * decks are kept the first time they are played, a few megabytes nobody has
- * to wait for.
+ * decks are a few megabytes nobody has to wait for: they are kept the first
+ * time they are played, or all of them when the page asks (keepAll).
  */
 const SHELL = [
   "/manifest.webmanifest",
@@ -143,6 +143,15 @@ const keepDeck = (deck) => {
   return keeping.get(deck);
 };
 
+/*
+ * Every deck, one after the other. A big board borrows cards from all of
+ * them, so without this it has blank cards offline. The page asks for it when
+ * it has been open for a while, see src/app/ServiceWorker.tsx.
+ */
+const keepAll = async () => {
+  for (const deck of Object.keys(DECKS)) await keepDeck(deck);
+};
+
 /* decks the player has opened stay playable offline after an update */
 const playedBefore = async () => {
   const decks = new Set();
@@ -194,6 +203,7 @@ self.addEventListener("activate", (event) => {
 
 /* files the page loaded before this worker was in control */
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "decks") event.waitUntil(keepAll());
   if (event.data?.type !== "cache") return;
 
   const paths = event.data.urls

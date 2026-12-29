@@ -44,6 +44,8 @@ export const App = () => {
   const { statistics, record, reset, last } = useStatistics(game);
   useGameSound(game, preferences);
   const recordedGame = useRef(0);
+  /* the game last seen unfinished */
+  const playedGame = useRef(0);
   const { ready: walletRead, owns } = useWalletContext();
   /* counts up to close the drawer when the shop deals a game */
   const [shopPlays, setShopPlays] = useState(0);
@@ -83,9 +85,20 @@ export const App = () => {
     return () => device.removeEventListener("change", apply);
   }, [loaded, preferences.theme, preferences.mode]);
 
+  /*
+   * Only a game that was seen being played here is recorded when it ends. A
+   * game that is over at first sight is somebody else's (a room joined after
+   * its last pair) or an old one of this device (shown for a moment when a
+   * room is left): counting those would pay the same game again and again.
+   */
+  useEffect(() => {
+    if (finishedAt === null) playedGame.current = gameId;
+  }, [gameId, finishedAt]);
+
   useEffect(() => {
     if (finishedAt === null || startedAt === null) return;
     if (recordedGame.current === gameId) return;
+    if (playedGame.current !== gameId) return;
 
     recordedGame.current = gameId;
     record({

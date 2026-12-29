@@ -2,7 +2,7 @@ import React from "react";
 
 import { dailyChallenge } from "../../../../game/daily";
 import { formatDay, liveRun } from "../../../../game/days";
-import { DAILY_BONUS } from "../../../../game/rewards";
+import { DAILY_BONUS, dailyRewardId } from "../../../../game/rewards";
 import { boardLabel, deckLabel, formatTime } from "../../../../game/statistics";
 
 import { AchievementIcon } from "../../statistics/AchievementIcon";
@@ -10,6 +10,7 @@ import ShareButton from "../../statistics/ShareButton";
 import { Stars } from "../../statistics/Stars";
 import { useStatisticsContext } from "../../statistics/StatisticsContext";
 import { Sparks } from "../../wallet/Sparks";
+import { useWalletContext } from "../../wallet/WalletContext";
 
 import "./Daily.scss";
 
@@ -26,6 +27,9 @@ const Daily = ({ onPlay }: IDaily) => {
   const challenge = today === null ? null : dailyChallenge(today);
   const result = statistics.daily.results.find(({ day }) => day === today);
   const run = today === null ? 0 : liveRun(statistics.daily.run, today);
+  /* the bonus of a day is paid once, also when the statistics were reset */
+  const { wallet } = useWalletContext();
+  const bonus = today !== null && !wallet.paid.includes(dailyRewardId(today));
 
   const play = () => {
     startDaily();
@@ -59,7 +63,7 @@ const Daily = ({ onPlay }: IDaily) => {
       ) : (
         <p className="daily-result open">
           <span>Not played yet</span>
-          <Sparks amount={DAILY_BONUS} gain />
+          {bonus && <Sparks amount={DAILY_BONUS} gain />}
         </p>
       )}
       <p className="daily-run">

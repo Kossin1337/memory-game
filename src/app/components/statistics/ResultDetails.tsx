@@ -139,7 +139,7 @@ const ResultDetails = () => {
         </div>
         <div>
           <dt>Accuracy</dt>
-          <dd>{formatPercent(accuracyOf(pairs, turns))}</dd>
+          <dd>{formatPercent(accuracyOf(turns - misses, turns))}</dd>
         </div>
         <div>
           <dt>Best streak</dt>

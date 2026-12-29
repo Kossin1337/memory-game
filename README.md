@@ -107,7 +107,9 @@ yarn build
 Works on phones, tablets and desktop, in portrait and landscape. Below 900px
 wide or 500px tall the sidebar becomes a drawer. It can be installed to the
 home screen and plays offline after the first visit: the deck a new player
-starts with right away, every other deck once it has been played.
+starts with right away, the other decks a few seconds later in the background
+(a few megabytes; not on a device that asks to save data, where a deck is
+kept once it has been played).
 
 `yarn test:e2e` runs the device tests, see `e2e/README.md`.
 

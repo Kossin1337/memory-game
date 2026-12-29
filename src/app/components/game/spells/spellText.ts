@@ -26,6 +26,17 @@ export const REFUSALS: Record<Refusal, string> = {
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
+/* the row or column Echo has lit, by what is on screen; null for any other shape */
+export const echoLine = (
+  spells: ISpellsState | null,
+  transposed: boolean
+): string | null => {
+  const echo = spells?.echo;
+  if (!echo || (echo.shape !== "row" && echo.shape !== "column")) return null;
+  const across = (echo.shape === "row") !== transposed;
+  return `Echo: the twin is in ${across ? "row" : "column"} ${echo.line + 1}.`;
+};
+
 /*
  * What a spell or a ward has just done, in a sentence for the status line and
  * for a screen reader. A turned board swaps rows and columns: the sentence
@@ -56,13 +67,8 @@ export const eventText = (
         : "Ward is up: the next miss is forgiven.";
     }
     case "echo": {
-      const echo = spells?.echo;
-      if (echo && (echo.shape === "row" || echo.shape === "column")) {
-        const across = (echo.shape === "row") !== transposed;
-        return `Echo: the twin is in ${across ? "row" : "column"} ${
-          echo.line + 1
-        }.`;
-      }
+      const line = echoLine(spells, transposed);
+      if (line) return line;
       return shown === 1
         ? `Echo: the twin is card ${event.positions[0] + 1}.`
         : `Echo: the twin is one of ${count(shown, "lit card", "lit cards")}.`;

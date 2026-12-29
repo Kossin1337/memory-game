@@ -16,6 +16,21 @@ import {
 } from "../game/wallet";
 
 const STATISTICS_KEY = "memory-game:statistics";
+const PREFERENCES_KEY = "memory-game:preferences";
+
+const whole = (value: unknown): number =>
+  typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : 0;
+
+/* statistics of any version with a finished game in them */
+const hasGames = (statistics: unknown): boolean =>
+  typeof statistics === "object" &&
+  statistics !== null &&
+  Object.values(statistics).some(
+    (board) =>
+      typeof board === "object" &&
+      board !== null &&
+      whole((board as { games?: unknown }).games) > 0
+  );
 
 /* the stored wallet; the first one keeps the decks that were played before */
 const read = (): IWallet => {
@@ -23,10 +38,18 @@ const read = (): IWallet => {
   if (stored !== null && stored !== undefined) return parseWallet(stored);
 
   const statistics = readStorage(STATISTICS_KEY) as { decks?: unknown } | null;
-  const played =
+  const played: Record<string, unknown> =
     typeof statistics?.decks === "object" && statistics.decks !== null
-      ? (statistics.decks as Record<string, unknown>)
+      ? { ...(statistics.decks as Record<string, unknown>) }
       : {};
+  /* the deck that was chosen before the shop: games were not always counted
+     by deck, but nobody had a deck on the table without playing it */
+  const preferences = readStorage(PREFERENCES_KEY) as {
+    deckId?: unknown;
+  } | null;
+  if (hasGames(statistics) && typeof preferences?.deckId === "string") {
+    played[preferences.deckId] = Math.max(1, whole(played[preferences.deckId]));
+  }
   const first = firstWallet(played);
   writeStorage(WALLET_KEY, first);
   return first;
