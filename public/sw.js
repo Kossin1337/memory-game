@@ -53,6 +53,11 @@ const DECKS = {
     "feather", "sailboat", "lighthouse", "hummingbird", "mountain", "apple",
     "cherries", "whale", "fox", "owl", "rose", "dragonfly", "parrot", "snail",
   ]),
+  origami: files("origami", "png", [
+    "crane", "fox", "sailboat", "frog", "butterfly", "elephant", "whale",
+    "rabbit", "swan", "koi", "penguin", "cat", "plane", "dino", "pinwheel",
+    "lotus", "owl", "heart", "helmet", "turtle", "snail",
+  ]),
 };
 /* the deck of a first game: defaultPreferences in src/game/preferences.ts */
 const FIRST_DECK = "ghosts";
