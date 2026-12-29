@@ -60,9 +60,11 @@
     height: 44px;
     min-width: 44px;
 
+    /* its place between the title and the buttons is counted in pixels:
+       in pixels too, or big text would push it over the buttons */
     .balance {
-      padding: 0 0.45rem 0 0.35rem;
-      font-size: 0.85rem;
+      padding: 0 7px 0 5.5px;
+      font-size: 13.6px;
       gap: 0.2em;
     }
   }
@@ -70,9 +72,9 @@
 
 @media (max-width: 359px) {
   .game-navigation .balance-chip .balance {
-    padding: 0 0.35rem 0 0.25rem;
+    padding: 0 5.5px 0 4px;
     border-width: 1px;
-    font-size: 0.8rem;
+    font-size: 12.8px;
   }
 }
 

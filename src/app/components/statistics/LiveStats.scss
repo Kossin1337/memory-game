@@ -2,9 +2,11 @@
 .live-stats {
   width: 100%;
   display: flex;
+  /* big text in a narrow window: a second line, not numbers cut off */
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.25rem 1.25rem;
+  gap: 0 1.25rem;
   /* clear of the big turn counter below */
   margin-bottom: 0.4rem;
   font-family: var(--main-font);
@@ -52,7 +54,9 @@
 
   .live-stats {
     flex: 0 0 100%;
-    gap: 0.25rem 0.75rem;
+    /* a fold or big text: a second line rather than numbers off the screen */
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
     margin-bottom: 0;
 
     .live-label {

@@ -651,3 +651,33 @@ $short: "(max-height: 499px) and (orientation: landscape)";
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/*
+ * Buttons too narrow for the sign beside its cost, on a fold or with the
+ * browser's text set large (em goes by that setting): one above the other.
+ */
+@media (max-width: 18.5em) and (orientation: portrait) {
+  .spell-bar {
+    .spell,
+    .spell.locked {
+      flex-direction: column;
+      gap: 0;
+      padding: 0.15rem 0;
+    }
+
+    .spell-icon {
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+
+    .spell-cost {
+      font-size: 0.7rem;
+      line-height: 1.1;
+    }
+
+    .spell-tier {
+      right: 3px;
+      font-size: 0.55rem;
+    }
+  }
+}

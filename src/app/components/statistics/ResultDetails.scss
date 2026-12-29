@@ -245,3 +245,19 @@
     }
   }
 }
+
+/* a fold: "Best streak" still has to fit a third of the row */
+@media (max-width: 339px) {
+  .result-details .result-numbers {
+    gap: 0.3rem;
+
+    div {
+      padding-right: 0.1rem;
+      padding-left: 0.1rem;
+    }
+
+    dt {
+      font-size: 0.56rem;
+    }
+  }
+}

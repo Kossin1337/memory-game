@@ -881,6 +881,45 @@ module.exports = (helpers) => {
       );
       await checkModal(ctx, "room-summary", ".player-ranking");
 
+      /* leaving and coming back to a game that is over pays nothing more */
+      const purse = (page) =>
+        page.evaluate(() => {
+          const read = (key) => JSON.parse(localStorage.getItem(key) ?? "{}");
+          const wallet = read("memory-game:wallet");
+          const statistics = read("memory-game:statistics");
+          return `${wallet.sparks} sparks, ${statistics.multiplayerGames} games`;
+        });
+      await guest.waitForTimeout(600);
+      const before = await purse(guest);
+      await guest.keyboard.press("Escape");
+      await guest.locator(".modal-content").waitFor({ state: "detached" });
+      await players(ctx);
+      await press(ctx, guest.locator(".players-box .leave-button"));
+      await guest.locator(".scoreboard").waitFor({ state: "detached" });
+      await guest.waitForFunction(
+        () =>
+          document.querySelectorAll(".card").length === 12 &&
+          !document.querySelector(".card.flipped, .card.matched")
+      );
+      await guest.waitForTimeout(600);
+      ctx.check(
+        (await purse(guest)) === before,
+        "leaving a room records no game",
+        `${before} / ${await purse(guest)}`
+      );
+      await players(ctx);
+      await press(ctx, guest.locator(".players-box .together-button"));
+      await guest.locator(".play-together").waitFor();
+      await guest.locator(".room-code-input").fill(code);
+      await press(ctx, guest.locator(".join-room"));
+      await guest.locator(".player-ranking").waitFor();
+      await guest.waitForTimeout(600);
+      ctx.check(
+        (await purse(guest)) === before,
+        "a finished game joined again is not paid again",
+        `${before} / ${await purse(guest)}`
+      );
+
       /* once a game is over anybody may deal the next one */
       const old = await faces(host);
       await press(

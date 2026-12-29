@@ -48,7 +48,7 @@
     }
 
     .navigation-header {
-      font-size: min(clamp(1rem, 5vw, 2rem), calc((100vw - 246px) / 11.1));
+      font-size: min(clamp(16px, 5vw, 32px), calc((100vw - 246px) / 11.1));
     }
   }
 }
@@ -60,7 +60,7 @@
  */
 @media (max-width: 419px) {
   .app-content .game-navigation .navigation-header {
-    font-size: min(1.15rem, calc((100vw - 246px) / 6.6));
+    font-size: min(18.4px, calc((100vw - 246px) / 6.6));
     line-height: 1.1;
   }
 }
@@ -85,8 +85,21 @@
     min-height: 40px;
 
     .navigation-header {
-      font-size: min(2rem, calc((100vw - 712px) / 11.1));
+      font-size: min(
+        32px,
+        calc((100vw - max(280px, 17.5rem) - 14.6rem - 200px) / 11.1)
+      );
     }
+  }
+}
+
+/* wider: only big text (a wider sidebar, a bigger balance) makes it tight */
+@media (min-width: 1121px) and (min-height: 500px) {
+  .app-content .game-navigation .navigation-header {
+    font-size: min(
+      32px,
+      calc((100vw - max(320px, 20rem) - 14.6rem - 200px) / 11.1)
+    );
   }
 }
 

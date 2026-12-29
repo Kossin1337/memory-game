@@ -147,13 +147,14 @@
 
 @media screen and (max-width: 1420px) {
   .sidebar {
-    width: 320px;
+    /* wider with the text size: what is in it is sized by the text */
+    width: max(320px, 20rem);
   }
 }
 
 @media screen and (max-width: 1120px) {
   .sidebar {
-    width: 280px;
+    width: max(280px, 17.5rem);
   }
 }
 

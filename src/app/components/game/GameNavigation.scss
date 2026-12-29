@@ -8,7 +8,8 @@
   text-align: center;
 
   .navigation-header {
-    font-size: clamp(1rem, 5vw, 2rem);
+    /* a logo, not text to read: it does not grow with the text size */
+    font-size: clamp(16px, 5vw, 32px);
     line-height: 1.2;
     font-family: var(--main-font) !important;
 
