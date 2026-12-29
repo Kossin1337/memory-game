@@ -6,6 +6,9 @@
   max-height: 100vh;
   max-height: 100dvh;
   overflow: hidden;
+  /* nothing in here scrolls the page: the glow around the board reaches a
+     few pixels past the screen, and a focus must not pull the page to it */
+  overflow: clip;
 
   display: grid;
   grid-template-columns: min-content auto;

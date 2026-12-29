@@ -115,6 +115,9 @@ const reporter = (deviceName, scenario) => {
     results.push({ device: deviceName, scenario, level, name, detail });
   return {
     check(ok, name, detail = "") {
+      /* TRACE=1 prints every check as it is made, to see where a run stops */
+      if (process.env.TRACE)
+        console.log(`${deviceName} ${ok ? "ok  " : "FAIL"} ${name}`);
       add(ok ? "pass" : "fail", name, ok ? "" : detail);
       return ok;
     },
@@ -1622,17 +1625,38 @@ const pwa = async (browser) => {
     };
     await context.setOffline(false);
     await deal("monsters", "easy", 12);
-    await page.waitForFunction(async () => {
-      let kept = 0;
-      for (const key of await caches.keys()) {
-        const cache = await caches.open(key);
-        kept += (await cache.keys()).filter(({ url }) =>
-          new URL(url).pathname.startsWith("/monsters/")
-        ).length;
+    /* the cards kept of a deck, or of every deck; waitForFunction does not
+       wait for a promise, so this asks again and again itself */
+    const kept = (deck) =>
+      page.evaluate(async (folder) => {
+        let count = 0;
+        for (const key of await caches.keys()) {
+          const cache = await caches.open(key);
+          count += (await cache.keys()).filter(({ url }) => {
+            const [, top, file] = new URL(url).pathname.split("/");
+            return (
+              /^[a-z0-9]+\.png$/.test(file ?? "") &&
+              (folder ? top === folder : !["icons", "images"].includes(top))
+            );
+          }).length;
+        }
+        return count;
+      }, deck);
+    const keeps = async (deck, wanted, timeout) => {
+      const end = Date.now() + timeout;
+      let count = await kept(deck);
+      while (count < wanted && Date.now() < end) {
+        await page.waitForTimeout(250);
+        count = await kept(deck);
       }
-      return kept === 21;
-    });
-    report.check(true, "a deck that is played is kept whole");
+      return count;
+    };
+    const monsters = await keeps("monsters", 21, 15000);
+    report.check(
+      monsters === 21,
+      "a deck that is played is kept whole",
+      `${monsters} cards`
+    );
     await context.setOffline(true);
     await deal("monsters", "ultra", 42);
     report.check(true, "a deck played once is available offline on any board");
@@ -1644,31 +1668,32 @@ const pwa = async (browser) => {
        the page fetches them all */
     await context.setOffline(false);
     await deal("ghosts", "easy", 12);
-    const all = await page
-      .waitForFunction(
-        async () => {
-          let kept = 0;
-          for (const key of await caches.keys()) {
-            const cache = await caches.open(key);
-            kept += (await cache.keys()).filter(
-              ({ url }) =>
-                /^\/[a-z]+\/[a-z0-9]+\.png$/.test(new URL(url).pathname) &&
-                !/^\/(icons|images)\//.test(new URL(url).pathname)
-            ).length;
-          }
-          return kept >= 210;
-        },
-        null,
-        { timeout: 45000 }
-      )
-      .then(
-        () => true,
-        () => false
-      );
-    report.check(all, "every deck is kept after a while online");
+    const all = await keeps(null, 210, 45000);
+    report.check(
+      all === 210,
+      "every deck is kept after a while online",
+      `${all} cards`
+    );
     await context.setOffline(true);
-    await deal("ghosts", "titan", 90);
-    report.check(true, "a big board that borrows cards has them all offline");
+    const big = await deal("ghosts", "titan", 90).then(
+      () => "",
+      () =>
+        page.evaluate(
+          () =>
+            `${document.querySelectorAll(".card").length} cards, without a picture: ${[
+              ...document.images,
+            ]
+              .filter((img) => !(img.complete && img.naturalWidth))
+              .map((img) => img.getAttribute("src"))
+              .slice(0, 6)
+              .join(" ")}`
+        )
+    );
+    report.check(
+      big === "",
+      "a big board that borrows cards has them all offline",
+      big
+    );
     await page.screenshot({
       path: path.join(SHOT_DIR, "pwa-offline-titan.png"),
     });

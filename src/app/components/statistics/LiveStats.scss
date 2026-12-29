@@ -79,6 +79,8 @@
   .live-stats {
     flex: none;
     flex-direction: column;
+    /* one number a line: a column must not break into a second one */
+    flex-wrap: nowrap;
     align-items: stretch;
     gap: 0;
 

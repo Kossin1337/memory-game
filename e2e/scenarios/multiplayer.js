@@ -112,6 +112,8 @@ module.exports = (helpers) => {
 
   /* everything of the game screen that a solo player sees */
   const soloLook = async (page) => ({
+    header: await rect(page, ".game-navigation"),
+    title: await rect(page, ".navigation-header"),
     board: await rect(page, ".grid-wrapper"),
     card: await rect(page, ".card"),
     turns: await rect(page, ".turns-counter"),
