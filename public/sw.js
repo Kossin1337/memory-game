@@ -58,6 +58,11 @@ const DECKS = {
     "rabbit", "swan", "koi", "penguin", "cat", "plane", "dino", "pinwheel",
     "lotus", "owl", "heart", "helmet", "turtle", "snail",
   ]),
+  arcana: files("arcana", "png", [
+    "moth", "sun", "hand", "key", "crescent", "serpent", "bottle", "crown",
+    "spider", "hourglass", "snail", "dagger", "comet", "bell", "heart",
+    "crow", "mask", "lantern", "chalice", "owl", "scales",
+  ]),
 };
 /* the deck of a first game: defaultPreferences in src/game/preferences.ts */
 const FIRST_DECK = "ghosts";

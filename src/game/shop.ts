@@ -23,9 +23,10 @@ export const DECK_PRICES: Record<DeckId, number> = {
   trippy: 300,
   freaks: 450,
   vices: 450,
-  pixel: 400,
-  glass: 550,
-  origami: 400,
+  pixel: 300,
+  glass: 450,
+  origami: 300,
+  arcana: 450,
 };
 
 export const BOARD_PRICES: Record<DifficultyId, number> = {

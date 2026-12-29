@@ -369,8 +369,11 @@ describe("Glimpse", () => {
 
   it("leaves found and open cards as they are", () => {
     let state = deal();
-    const up = at(0, 1);
     const pair = [at(-1, 0), twinOf(state, at(-1, 0))];
+    /* whatever the deal, a neighbour that is not half of that pair */
+    const up = [at(0, 1), at(1, 0), at(0, -1)].find(
+      (position) => !pair.includes(position)
+    )!;
     for (const position of pair)
       state = gameReducer(state, flip(state, position));
     state = gameReducer(state, flip(state, up));

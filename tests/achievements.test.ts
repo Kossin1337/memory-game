@@ -233,8 +233,9 @@ describe("achievements", () => {
 
     expect(decks(2)).toEqual([]);
     expect(decks(3)).toEqual(["decks-3"]);
-    expect(decks(ids.length - 1)).toEqual(["decks-3"]);
-    expect(decks(ids.length)).toEqual(["decks-3", "decks-all"]);
+    expect(decks(4)).toEqual(["decks-3"]);
+    expect(decks(ids.length - 1)).toEqual(["decks-3", "decks-5"]);
+    expect(decks(ids.length)).toEqual(["decks-3", "decks-5", "decks-all"]);
 
     /* a deck that is no longer in the game does not help */
     const gone = play(

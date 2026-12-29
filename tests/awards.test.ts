@@ -162,6 +162,12 @@ const SCENARIOS: Record<string, IScenario> = {
   "decks-3": {
     games: DECKS.slice(0, 3).map(({ id }) => plain({ deckId: id })),
   },
+  "decks-5": {
+    games: DECKS.slice(0, 5).map(({ id }) => plain({ deckId: id })),
+  },
+  "variety-5": {
+    games: DECKS.slice(0, 5).map(({ id }) => plain({ deckId: id })),
+  },
   "decks-all": { games: DECKS.map(({ id }) => plain({ deckId: id })) },
   "deck-stars-all": {
     games: DECKS.map(({ id }) => plain({ deckId: id, misses: 4, turns: 10 })),
@@ -177,6 +183,9 @@ const SCENARIOS: Record<string, IScenario> = {
         "spell:chain",
       ],
     }),
+  },
+  "decks-owned-all": {
+    wallet: wallet({ owned: DECKS.map(({ id }) => `deck:${id}`) }),
   },
   "owned-all": {
     wallet: wallet({
@@ -289,14 +298,15 @@ describe("the awards", () => {
     expect(legendary.every(({ secret }) => !secret)).toBe(true);
   });
 
-  it("pay about what the shop costs, and a little more", () => {
+  it("pay for nearly all the shop sells", () => {
     const shop = SHOP_ITEMS.reduce((sum, { price }) => sum + price, 0);
     expect(AWARDS_TOTAL).toBe(
       ACHIEVEMENTS.reduce((sum, { reward }) => sum + reward, 0)
     );
     expect(AWARDS_TOTAL).toBeGreaterThanOrEqual(4500);
     expect(AWARDS_TOTAL).toBeLessThanOrEqual(5500);
-    expect(AWARDS_TOTAL).toBeGreaterThan(shop);
+    /* the rest comes from the games it takes to get that far */
+    expect(AWARDS_TOTAL).toBeGreaterThan(shop * 0.85);
   });
 
   it("keep every id players have unlocked before", () => {

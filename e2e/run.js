@@ -180,9 +180,13 @@ const fullWallet = (wallet = {}) => ({
   sparks: 0,
   earned: 0,
   /* owning it all unlocks awards: they are paid, the balance stays 0 */
-  paid: ["owned-1", "owned-5", "owned-all", "spells-own-all"].map(
-    (id) => `achievement:${id}`
-  ),
+  paid: [
+    "owned-1",
+    "owned-5",
+    "owned-all",
+    "decks-owned-all",
+    "spells-own-all",
+  ].map((id) => `achievement:${id}`),
   owned: [
     ...["ghosts", "monsters", "neon", "trippy", "freaks", "vices"].map(
       (id) => `deck:${id}`

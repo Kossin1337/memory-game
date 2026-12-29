@@ -446,7 +446,6 @@ module.exports = (kit) => {
   };
 
   const hand = () => {
-    const eye = "M164 252Q200 222 236 252Q200 282 164 252Z";
     return (
       behind(
         arch(200, 34, 132) +
@@ -479,13 +478,10 @@ module.exports = (kit) => {
         "M142 302C134 266 150 222 190 208M150 212C190 218 236 214 262 200M168 300C196 306 232 300 256 276",
         2.2
       ) +
-      flat(eye, PALE) +
-      flat(circ(200, 252, 14.5), accent, 0) +
-      fill(circ(200, 252, 7), DARK) +
-      ink(
-        "M176 236L171 227M188 230L185 220M200 228L200 217M212 230L215 220M224 236L229 227",
-        2.2
-      ) +
+      /* a star in the palm, not an eye: an eye in a hand is an amulet */
+      flat(circ(200, 254, 27), DARK, 0) +
+      flat(spark(200, 254, 30, 0.34), accent, 2.6) +
+      fill(circ(200, 254, 4.5), PALE) +
       gold(box(144, 326, 112, 40, 8)) +
       flat(box(144, 340, 112, 12), accent, 0) +
       ink("M144 340L256 340M144 352L256 352", 2.4)

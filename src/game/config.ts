@@ -232,6 +232,30 @@ const origami = [
   "snail",
 ].map((name) => `/origami/${name}.png`);
 
+const arcana = [
+  "moth",
+  "sun",
+  "hand",
+  "key",
+  "crescent",
+  "serpent",
+  "bottle",
+  "crown",
+  "spider",
+  "hourglass",
+  "snail",
+  "dagger",
+  "comet",
+  "bell",
+  "heart",
+  "crow",
+  "mask",
+  "lantern",
+  "chalice",
+  "owl",
+  "scales",
+].map((name) => `/arcana/${name}.png`);
+
 export const DECKS = [
   { id: "ghosts", label: "GHOSTS", images: ghosts },
   { id: "monsters", label: "MONSTERS", images: monsters },
@@ -242,6 +266,7 @@ export const DECKS = [
   { id: "pixel", label: "PIXEL", images: pixel },
   { id: "glass", label: "GLASS", images: glass },
   { id: "origami", label: "ORIGAMI", images: origami },
+  { id: "arcana", label: "ARCANA", images: arcana },
 ] as const;
 
 export type Deck = (typeof DECKS)[number];

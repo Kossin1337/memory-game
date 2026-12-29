@@ -40,6 +40,7 @@ module.exports = (helpers) => {
       "owned-1",
       "owned-5",
       "owned-all",
+      "decks-owned-all",
       "spells-own-all",
     ].map((id) => `achievement:${id}`),
     owned,

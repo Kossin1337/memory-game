@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { ACHIEVEMENTS, getAchievement } from "../src/game/achievements";
+import {
+  ACHIEVEMENTS,
+  evaluate,
+  getAchievement,
+} from "../src/game/achievements";
 import { DIFFICULTIES, pairsFor } from "../src/game/config";
 import { dailySeed } from "../src/game/daily";
 import { recordGame } from "../src/game/record";
@@ -407,5 +411,41 @@ describe("a perfect game", () => {
       gameResult({ ...clean, casts: { glimpse: 2 } })
     );
     expect(other.mega.perfectGames).toBe(1);
+  });
+});
+
+describe("five different decks in a row", () => {
+  const after = (...decks: string[]) =>
+    decks.reduce(
+      (statistics, deckId, i) =>
+        recordGame(
+          statistics,
+          gameResult({
+            deckId: deckId as IGameResult["deckId"],
+            finishedAt: Date.UTC(2026, 0, 5, 12, i),
+          })
+        ).statistics,
+      emptyStatistics()
+    );
+  const variety = (...decks: string[]) =>
+    evaluate(after(...decks)).progress["variety-5"].value;
+
+  it("count back from the last game to the first deck seen twice", () => {
+    expect(variety()).toBe(0);
+    expect(variety("ghosts")).toBe(1);
+    expect(variety("ghosts", "neon", "pixel")).toBe(3);
+    expect(variety("ghosts", "neon", "ghosts")).toBe(2);
+    expect(variety("ghosts", "ghosts")).toBe(1);
+    expect(variety("ghosts", "neon", "pixel", "glass", "ghosts")).toBe(4);
+  });
+
+  it("are an award, and it stays after the same deck twice", () => {
+    const five = after("ghosts", "neon", "pixel", "glass", "arcana");
+    expect(five.achievements).toHaveProperty("variety-5");
+    const more = recordGame(
+      five,
+      gameResult({ deckId: "arcana", finishedAt: Date.UTC(2026, 0, 5, 13) })
+    ).statistics;
+    expect(more.achievements).toHaveProperty("variety-5");
   });
 });

@@ -25,6 +25,10 @@ nobody could ever object to it.
 | `public/images/cover.webp` | old card back, a photo of a starry sky | in the project since its first commits (2023-03-24), no source named | none in the repository | removed, replaced by `cover.png` |
 | `public/ghosts/*.png` (21) | "ghosts" deck | drawn by `scripts/decks/ghosts.js`, sources in `art/cards/ghosts/*.svg` | made here | ok |
 | `public/vices/*.png` (21) | "vices" deck | drawn by `scripts/decks/vices.js`, sources in `art/cards/vices/*.svg` | made here | ok |
+| `public/pixel/*.png` (21) | "pixel" deck | drawn by `scripts/decks/pixel.js`, sources in `art/cards/pixel/*.svg` | made here | ok |
+| `public/origami/*.png` (21) | "origami" deck | drawn by `scripts/decks/origami.js`, sources in `art/cards/origami/*.svg` | made here | ok |
+| `public/arcana/*.png` (21) | "arcana" deck | drawn by `scripts/decks/arcana.js`, sources in `art/cards/arcana/*.svg` | made here | ok |
+| `public/glass/*.png` (21) | "glass" deck | drawn by `scripts/decks/glass.js`, sources in `art/cards/glass/*.svg` | made here | ok |
 | `public/ghosts/ghost1.webp` to `ghost21.webp` | old "ghosts" deck | added by the owner as PNG ("Ghost collection added"), later only resized to WebP; no source named | none in the repository | removed, replaced by the deck drawn here |
 | `public/images/shroom-1.webp`, `weed-1.webp`, `ciggaretes-1.webp`, `zippo-1.webp`, `cygar-1.webp`, `white-1.webp` | old "drugs" deck, six black pictograms | in the project since its first commits (2023-03-24) as PNG, later only resized to WebP; no source named | none in the repository | removed, replaced by the "vices" deck drawn here |
 | `art/cards/**`, `art/icons/**` | vector sources of everything drawn here | written by `scripts/generate-cards.js` | made here | ok |

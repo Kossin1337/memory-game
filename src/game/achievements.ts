@@ -275,6 +275,17 @@ const lastDay = ({ history }: Statistics) => {
   return day === null ? [] : history.filter(({ at }) => dayKey(at) === day);
 };
 
+/* how many of the last games in a row each had a deck of its own */
+const VARIETY = 5;
+const variety = ({ history }: Statistics): number => {
+  const seen = new Set<string>();
+  for (const { deckId } of history.slice(0, VARIETY)) {
+    if (seen.has(deckId)) break;
+    seen.add(deckId);
+  }
+  return seen.size;
+};
+
 /* 1:11, 2:22 ... 5:55 on the clock of the summary, which shows whole seconds */
 const sameDigits = (timeMs: number): boolean => {
   const total = Math.round(timeMs / 1000);
@@ -667,6 +678,16 @@ const DEFINITIONS: readonly IDefinition[] = [
       upTo(decksWith(statistics.decks), Math.min(3, DECKS.length)),
   },
   {
+    id: "decks-5",
+    title: "Wanderer",
+    description: "Finish games with 5 decks.",
+    icon: "decks",
+    category: "collector",
+    rarity: "rare",
+    progress: ({ statistics }) =>
+      upTo(decksWith(statistics.decks), Math.min(5, DECKS.length)),
+  },
+  {
     id: "decks-all",
     title: "Collector",
     description: "Finish a game with every deck.",
@@ -687,6 +708,15 @@ const DEFINITIONS: readonly IDefinition[] = [
       upTo(decksWith(statistics.deckStars), DECKS.length),
   },
   {
+    id: "variety-5",
+    title: "Variety Show",
+    description: "Finish 5 games in a row, each with another deck.",
+    icon: "decks",
+    category: "collector",
+    rarity: "rare",
+    progress: ({ statistics }) => upTo(variety(statistics), VARIETY),
+  },
+  {
     id: "owned-1",
     title: "First Pick",
     description: "Own something from the shop.",
@@ -703,6 +733,21 @@ const DEFINITIONS: readonly IDefinition[] = [
     category: "collector",
     rarity: "rare",
     progress: owned(5),
+  },
+  {
+    id: "decks-owned-all",
+    title: "Full Shelf",
+    description: "Own every deck.",
+    icon: "bag",
+    category: "collector",
+    rarity: "epic",
+    progress: ({ wallet }) =>
+      upTo(
+        wallet
+          ? DECKS.filter(({ id }) => owns(wallet, itemId("deck", id))).length
+          : 0,
+        DECKS.length
+      ),
   },
   {
     id: "owned-all",
