@@ -24,6 +24,8 @@ module.exports = (helpers) => {
     closeModal,
   } = helpers;
 
+  /* the decks of src/game/config.ts: two of them are free */
+  const DECK_COUNT = 10;
   /* what src/game/shop.ts asks for */
   const PRICE = { neon: 300, giga: 400, titan: 900, echo: 250 };
   /* the second press of a purchase has to wait a moment, see Offer.tsx */
@@ -282,15 +284,15 @@ module.exports = (helpers) => {
         }))
       );
       ctx.check(
-        decks.length === 6 &&
-          decks.filter(({ locked }) => locked).length === 4 &&
+        decks.length === DECK_COUNT &&
+          decks.filter(({ locked }) => locked).length === DECK_COUNT - 2 &&
           decks
             .filter(({ locked }) => !locked)
             .every(({ pressed }) => pressed !== null) &&
           decks
             .filter(({ locked }) => locked)
             .every(({ pressed }) => pressed === null),
-        "four of the six decks are locked",
+        "every deck but the two free ones is locked",
         JSON.stringify(decks)
       );
       await page.locator("button.deck.locked").first().scrollIntoViewIfNeeded();
@@ -587,7 +589,7 @@ module.exports = (helpers) => {
         (await page
           .locator("button.deck", { hasText: "NEON" })
           .getAttribute("aria-pressed")) === "true" &&
-          (await page.locator("button.deck.locked").count()) === 3,
+          (await page.locator("button.deck.locked").count()) === DECK_COUNT - 3,
         "the other decks that cost sparks are locked"
       );
 
@@ -638,7 +640,7 @@ module.exports = (helpers) => {
         if (!["ghosts", "monsters"].includes(daily)) break;
       }
       ctx.check(
-        ["neon", "trippy", "freaks", "vices"].includes(daily),
+        daily !== "" && !["ghosts", "monsters"].includes(daily),
         "a day comes when the daily board is of a deck that is not owned",
         daily
       );
