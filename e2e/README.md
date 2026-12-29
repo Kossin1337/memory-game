@@ -46,9 +46,12 @@ densest boards of small phones) do not fail the run.
   tie, the summary, names after a reload, back to one player
 - `multiplayerFit`: a full table with the longest names on every board
 - `multiplayerRoom`: a room between two pages: join, same board, turns,
-  a flip out of turn, the host leaving
+  a flip out of turn, leaving and joining a finished game again (pays
+  nothing), the host leaving
 - `pwa`: manifest, icons, offline reload and play; the first deck is whole
-  offline right after the install, another deck once it has been played
+  offline right after the install, another deck once it has been played, and
+  every deck after a while online, so that the biggest board has no blank
+  cards offline
 - `sound`: nothing audio before the first gesture, which sources a flip, match,
   miss, win, button and dialog start, mute and volume, vibration, no nodes left
   behind (the Web Audio API is wrapped and counted, nobody has to listen)

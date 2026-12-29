@@ -42,6 +42,17 @@ plain face), the melting face (was a yellow smiley), the lips (were red, with
 teeth), the mushroom (was red with white spots), and the neon cat (had no
 mouth).
 
+The four later decks were made with the same rule. In the pixel deck the
+bomb, the coin, the snapping plant and the mushroom hut were designed away
+from well-known game sprites (the bomb is grey with one eye and legs, the coin
+has a face, the plant is purple, the hut is a house with a door); a slime with
+a crown is a common idea of the genre and is drawn here as a green dome with a
+fang. In the origami deck the paper plane and the koi were redrawn so that
+they are not a known app mark or a known pattern. The stained glass fox is a
+plain geometric fox face. The arcana deck uses no tarot compositions and no
+religious symbols: its stars have four or eight points, and the hand holds a
+star in the palm, not an eye.
+
 Some cards show things that exist as products or as old symbols: a lava lamp,
 a melting clock, an eye in a pyramid, a sunset over a grid. They are drawn
 from scratch as generic objects and copy no particular picture.
