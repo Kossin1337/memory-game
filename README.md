@@ -4,12 +4,14 @@ A card matching game built with Next.js, React, TypeScript and SCSS.
 
 - seven board sizes: 3x4, 4x5, 5x6 and 6x7, and three big boards with
   spells: 7x8, 8x9 and 9x10
-- six card decks of 21 cards each, all drawn for this game: ghosts, monsters,
-  neon signs, trippy patterns, freaks and vices
+- ten card decks of 21 cards each, all drawn for this game: ghosts, monsters,
+  neon signs, trippy patterns, freaks, vices, pixel art, origami, stained
+  glass and fortune cards. A deck can be looked into in the shop, and a switch
+  in the deck list deals another of your decks with every new game
 - a score and one to three stars for every game, records per board, a history
   of the last 50 games and a statistics screen with charts, all saved in the
   browser
-- 72 awards in ten categories, common to legendary, eight of them secret
+- 75 awards in ten categories, common to legendary, eight of them secret
 - sparks: a currency paid for awards and finished games, and a shop that
   sells decks, boards and spells for it
 - five spells for the big boards, paid with mana, that evolve as they are cast
@@ -41,14 +43,15 @@ A card matching game built with Next.js, React, TypeScript and SCSS.
 ## Cards
 
 Every deck is drawn by `scripts/generate-cards.js`: monsters and neon in the
-script itself, ghosts, trippy, freaks and vices in `scripts/decks`. Each card
+script itself, the other eight in `scripts/decks`. Each card
 is an SVG (kept in `art/cards`) turned into a 400px PNG in `public`. The same
 script draws the card back and the app icons. To change or add a card, edit
 its drawing and run
 `node scripts/generate-cards.js` (or `node scripts/generate-cards.js trippy`
 for one deck, `cover` or `icons` for those), then add a new file to
 `src/game/config.ts` and to the list in `public/sw.js`. A new deck is one more
-file in `scripts/decks`.
+file in `scripts/decks`, a list in those two files and a price in
+`src/game/shop.ts`.
 
 The browser only draws the pictures. `scripts/png.js` reduces each one to 256
 colors and packs it, so the files are about as small as WebP was: there is
@@ -140,21 +143,23 @@ blips, a turn chime and an achievement jingle.
 
 ## Awards and sparks
 
-There are 72 awards (`src/game/achievements.ts`) in ten categories: Journey,
+There are 75 awards (`src/game/achievements.ts`) in ten categories: Journey,
 Mastery, Speed, Streaks, Boards, Collector, Daily, Spells, Together and
 Secret. Every award is common, rare, epic or legendary; seven are legendary.
 The eight secret ones show "???" and a hint until they are unlocked.
 
 Sparks are the currency (`src/game/wallet.ts`, `src/game/rewards.ts`):
 
-- an award pays 20, 40, 100 or 250 sparks by its rarity, once: 5,050 in all
+- an award pays 20, 40, 100 or 250 sparks by its rarity, once: 5,230 in all
 - a finished solo game pays stars x pairs / 3, from 2 on the smallest board
   up to 45 for three stars on the biggest
 - the first daily challenge of a day pays 25 more
 
 The shop (`src/game/shop.ts`, the gem in the sidebar or the balance in the
-header) sells four of the six decks, the two biggest boards and three of the
-five spells, about 4,050 sparks together. Sparks and purchases are kept apart
+header) sells eight of the ten decks, the two biggest boards and three of the
+five spells, about 5,550 sparks together: a little more than the awards pay,
+the rest comes from playing. The picture of a deck in the shop opens all of
+its cards. Sparks and purchases are kept apart
 from the statistics: "Reset All Statistics" leaves them alone, and an award
 unlocked a second time is not paid again. A player from before the shop
 keeps every deck already played.
