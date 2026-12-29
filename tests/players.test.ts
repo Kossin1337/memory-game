@@ -466,6 +466,15 @@ describe("player names", () => {
     expect(uniqueName("Ann", ["Ann", "Ann 2"])).toBe("Ann 3");
     expect(uniqueName("Twelve chars", ["Twelve chars"])).toBe("Twelve cha 2");
   });
+
+  it("numbers players who kept the name they were given", () => {
+    expect(uniqueName("Player 1", ["Player 1"])).toBe("Player 2");
+    expect(uniqueName("Player 1", ["Player 1", "Player 2"])).toBe("Player 3");
+    expect(uniqueName("player 1", ["Player 1", "Ann", "Player 3"])).toBe(
+      "Player 2"
+    );
+    expect(uniqueName("Player 2", ["Player 1"])).toBe("Player 2");
+  });
 });
 
 describe("player preferences", () => {

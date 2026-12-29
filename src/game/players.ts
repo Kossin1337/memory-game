@@ -63,6 +63,13 @@ export const uniqueName = (name: string, taken: readonly string[]): string => {
     taken.some((other) => other.toLowerCase() === candidate.toLowerCase());
   if (!used(name)) return name;
 
+  /* a name nobody chose: the next free "Player 2", not "Player 1 2" */
+  if (/^Player \d+$/i.test(name)) {
+    for (let seat = 0; ; seat++) {
+      if (!used(defaultPlayerName(seat))) return defaultPlayerName(seat);
+    }
+  }
+
   for (let n = 2; ; n++) {
     const suffix = ` ${n}`;
     const candidate =
