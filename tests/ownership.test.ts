@@ -5,13 +5,14 @@ import { DECKS, DIFFICULTIES } from "../src/game/config";
 import {
   Owns,
   itemState,
+  nextDeck,
   ownedBoard,
   ownedChoice,
   ownedDeck,
   ownsBoard,
   ownsDeck,
 } from "../src/game/ownership";
-import { defaultPreferences } from "../src/game/preferences";
+import { defaultPreferences, parsePreferences } from "../src/game/preferences";
 import { SHOP_ITEMS, getItem } from "../src/game/shop";
 import { buy, emptyWallet, firstWallet, owns } from "../src/game/wallet";
 import { shopTarget } from "../src/app/components/shop/openShop";
@@ -246,5 +247,46 @@ describe("a counter on its way", () => {
       expect(shown).toBeGreaterThanOrEqual(200);
       last = shown;
     }
+  });
+});
+
+describe("shuffled decks", () => {
+  const some = walletOwns(["deck:neon", "deck:freaks"]);
+
+  it("deal another deck the player owns, never the same again", () => {
+    for (const current of ["ghosts", "monsters", "neon", "freaks"] as const) {
+      for (let i = 0; i < 40; i++) {
+        const next = nextDeck(current, some, () => i / 40);
+        expect(next).not.toBe(current);
+        expect(ownsDeck(some, next)).toBe(true);
+      }
+    }
+  });
+
+  it("reach every other owned deck", () => {
+    const seen = new Set(
+      Array.from({ length: 40 }, (_, i) =>
+        nextDeck("ghosts", some, () => i / 40)
+      )
+    );
+    expect(Array.from(seen).sort()).toEqual(["freaks", "monsters", "neon"]);
+  });
+
+  it("keep the only deck there is, and survive a random of exactly 1", () => {
+    const one: Owns = (id) => id === "deck:ghosts";
+    expect(nextDeck("ghosts", one)).toBe("ghosts");
+    expect(nextDeck("vices", one)).toBe("ghosts");
+    expect(
+      ownsDeck(
+        some,
+        nextDeck("ghosts", some, () => 1)
+      )
+    ).toBe(true);
+  });
+
+  it("are off unless they were switched on", () => {
+    expect(parsePreferences({}).shuffleDecks).toBe(false);
+    expect(parsePreferences({ shuffleDecks: "yes" }).shuffleDecks).toBe(false);
+    expect(parsePreferences({ shuffleDecks: true }).shuffleDecks).toBe(true);
   });
 });

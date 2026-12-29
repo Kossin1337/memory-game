@@ -62,6 +62,8 @@ densest boards of small phones) do not fail the run.
   was bought right away and after a reload
 - `shopRules`: decks played before there were sparks stay owned, a saved deck
   or board that is not owned falls back, the daily board deals any deck
+- `deckShuffle`: the switch in the deck list: New Game deals another owned
+  deck, never the same twice, and the choice is kept.
 - `shopInside`: a deck laid out card by card in the shop: all 21 cards, bought
   and played from there, and the way back.
 - `shopFit`: the header with a five-digit balance, every section of the shop

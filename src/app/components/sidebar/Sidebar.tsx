@@ -30,6 +30,8 @@ interface ISidebar {
   statistics: IStatisticsData;
   onSelectDifficulty: (id: DifficultyId) => void;
   onSelectDeck: (id: DeckId) => void;
+  shuffleDecks: boolean;
+  onShuffleDecks: (on: boolean) => void;
   players: IPlayers;
   /* a new number closes the drawer */
   closeSignal: number;
@@ -41,6 +43,8 @@ const Sidebar = ({
   statistics,
   onSelectDifficulty,
   onSelectDeck,
+  shuffleDecks,
+  onShuffleDecks,
   players,
   closeSignal,
 }: ISidebar) => {
@@ -152,7 +156,12 @@ const Sidebar = ({
                 <Players {...players} />
               </SidebarSection>
               <SidebarSection title="DECKS">
-                <CardDecks selected={deckId} onSelect={selectDeck} />
+                <CardDecks
+                  selected={deckId}
+                  onSelect={selectDeck}
+                  shuffle={shuffleDecks}
+                  onShuffle={onShuffleDecks}
+                />
               </SidebarSection>
               <SidebarSection title="STATISTICS">
                 <Statistics statistics={statistics} />

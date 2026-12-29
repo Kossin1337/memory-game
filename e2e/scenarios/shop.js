@@ -659,6 +659,76 @@ module.exports = (helpers) => {
       );
     },
 
+    /* the switch that deals another owned deck with every New Game */
+    async deckShuffle(ctx) {
+      const { page } = ctx;
+      await setWallet(page, wallet(0, ["deck:neon"]));
+      await load(page);
+
+      const newGame = async () => {
+        await press(ctx, page.locator(".play-again-button"));
+        await settleBoard(page);
+        return (await decksOnBoard(page)).join();
+      };
+      const toSwitch = async () => {
+        await openSidebar(ctx);
+        await openSection(ctx, "DECKS");
+        const toggle = page.locator(".deck-shuffle");
+        await toggle.scrollIntoViewIfNeeded();
+        return toggle;
+      };
+
+      let toggle = await toSwitch();
+      ctx.check(
+        (await toggle.getAttribute("aria-checked")) === "false",
+        "decks are not shuffled until the player asks"
+      );
+      await checkTouchTargets(ctx, [".deck-shuffle"], "shuffle switch");
+      await press(ctx, toggle);
+      ctx.check(
+        (await toggle.getAttribute("aria-checked")) === "true",
+        "the shuffle switch turns on"
+      );
+      await shot(ctx, "deck-shuffle");
+      if (await isCompact(page)) await page.keyboard.press("Escape");
+
+      const dealt = [(await decksOnBoard(page)).join()];
+      for (let i = 0; i < 6; i++) dealt.push(await newGame());
+      ctx.check(
+        dealt.slice(1).every((deck, i) => deck !== dealt[i]),
+        "a shuffled New Game never deals the same deck twice in a row",
+        dealt.join(" > ")
+      );
+      ctx.check(
+        dealt.every((deck) => ["ghosts", "monsters", "neon"].includes(deck)),
+        "a shuffled New Game deals only decks the player owns",
+        dealt.join(" > ")
+      );
+
+      /* the deck in the list follows the board, and the choice is kept */
+      const last = dealt[dealt.length - 1];
+      await load(page);
+      toggle = await toSwitch();
+      const chosen = await page
+        .locator('button.deck[aria-pressed="true"] .deck-name')
+        .textContent();
+      ctx.check(
+        (await toggle.getAttribute("aria-checked")) === "true" &&
+          chosen.toLowerCase() === last,
+        "shuffling and the last deck are remembered",
+        `${chosen} after ${last}`
+      );
+
+      await press(ctx, toggle);
+      if (await isCompact(page)) await page.keyboard.press("Escape");
+      const still = [await newGame(), await newGame(), await newGame()];
+      ctx.check(
+        still.every((deck) => deck === last),
+        "without shuffling New Game keeps the deck",
+        still.join(" > ")
+      );
+    },
+
     /* a deck can be looked into, bought and played from there */
     async shopInside(ctx) {
       const { page } = ctx;

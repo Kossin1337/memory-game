@@ -24,7 +24,7 @@ import {
   parsePreferences,
   resolveMode,
 } from "../game/preferences";
-import { ownedChoice, ownsBoard, ownsDeck } from "../game/ownership";
+import { nextDeck, ownedChoice, ownsBoard, ownsDeck } from "../game/ownership";
 import { playersFor } from "../game/players";
 import { readStorage, writeStorage } from "../game/storage";
 import { useGameSound } from "../hooks/useGameSound";
@@ -143,6 +143,15 @@ export const App = () => {
     });
   };
 
+  /* in a room the host's deck is everybody's: it stays as it was chosen */
+  const newGame = () => {
+    if (preferences.shuffleDecks && table.room === null) {
+      play({ ...preferences, deckId: nextDeck(preferences.deckId, owns) });
+    } else {
+      table.deal(preferences);
+    }
+  };
+
   const changeSettings = (settings: Partial<IPreferences>) =>
     savePreferences({ ...preferences, ...settings });
 
@@ -161,6 +170,8 @@ export const App = () => {
             statistics={statistics}
             onSelectDifficulty={selectDifficulty}
             onSelectDeck={selectDeck}
+            shuffleDecks={preferences.shuffleDecks}
+            onShuffleDecks={(shuffleDecks) => changeSettings({ shuffleDecks })}
             players={table.players}
             closeSignal={table.started + shopPlays}
           />
@@ -170,7 +181,7 @@ export const App = () => {
             settings={preferences}
             onChangeSettings={changeSettings}
             onResetStatistics={reset}
-            onNewGame={() => table.deal(preferences)}
+            onNewGame={newGame}
           />
           <PlayTogether {...table.dialog} />
           <Shop

@@ -50,3 +50,12 @@ export const BackIcon = () => (
     <path d="M14.5 5 8 12l6.5 7" />
   </Icon>
 );
+
+/* two paths that cross: a different deck every game */
+export const ShuffleIcon = () => (
+  <Icon className="shuffle-icon">
+    <path d="M3 7h3.5c3.5 0 5.5 10 9 10H20" />
+    <path d="M3 17h3.5c1.3 0 2.4-1.3 3.4-3M13.6 10c.9-1.6 1.9-3 3.4-3h3" />
+    <path d="m17.5 4.5 2.5 2.5-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />
+  </Icon>
+);

@@ -27,6 +27,8 @@ import {
 export interface IPreferences extends ISoundPreferences, IPlayerPreferences {
   difficultyId: DifficultyId;
   deckId: DeckId;
+  /* New Game deals another deck the player owns */
+  shuffleDecks: boolean;
   theme: ThemeId;
   mode: ModeId;
   /* animations on the board */
@@ -38,6 +40,7 @@ export const PREFERENCES_KEY = "memory-game:preferences";
 export const defaultPreferences: IPreferences = {
   difficultyId: "easy",
   deckId: "ghosts",
+  shuffleDecks: false,
   theme: "yellow",
   mode: "dark",
   effects: "wild",
@@ -73,6 +76,7 @@ export const parsePreferences = (value: unknown): IPreferences => {
   return {
     difficultyId,
     deckId,
+    shuffleDecks: stored.shuffleDecks === true,
     theme,
     mode,
     effects,

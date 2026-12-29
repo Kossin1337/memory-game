@@ -5,7 +5,7 @@ import { DECKS, DeckId } from "../../../../game/config";
 import { ownsDeck } from "../../../../game/ownership";
 import { DECK_PRICES, itemId } from "../../../../game/shop";
 
-import { LockIcon } from "../../shop/icons";
+import { LockIcon, ShuffleIcon } from "../../shop/icons";
 import { openShop } from "../../shop/openShop";
 import { SparkIcon, Sparks } from "../../wallet/Sparks";
 import { useWalletContext } from "../../wallet/WalletContext";
@@ -15,9 +15,12 @@ import "./CardDecks.scss";
 interface ICardDecks {
   selected: DeckId;
   onSelect: (id: DeckId) => void;
+  /* New Game deals another owned deck */
+  shuffle: boolean;
+  onShuffle: (on: boolean) => void;
 }
 
-const CardDecks = ({ selected, onSelect }: ICardDecks) => {
+const CardDecks = ({ selected, onSelect, shuffle, onShuffle }: ICardDecks) => {
   const { owns } = useWalletContext();
 
   return (
@@ -74,6 +77,23 @@ const CardDecks = ({ selected, onSelect }: ICardDecks) => {
             </button>
           );
         })}
+        <button
+          type="button"
+          className="deck-shuffle unstyled-button"
+          role="switch"
+          aria-checked={shuffle}
+          aria-label="Shuffle: New Game deals another of your decks"
+          onClick={() => onShuffle(!shuffle)}
+        >
+          <ShuffleIcon />
+          <span className="col">
+            <span className="deck-name">SHUFFLE</span>
+            <span className="deck-shuffle-text">Another deck every game</span>
+          </span>
+          <span className="switch-track" aria-hidden="true">
+            <span className="switch-knob" />
+          </span>
+        </button>
         <button
           type="button"
           className="deck-shop unstyled-button"

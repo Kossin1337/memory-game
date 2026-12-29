@@ -25,6 +25,24 @@ export const ownedDeck = (id: DeckId, owns: Owns): DeckId =>
     : (DECKS.find((deck) => ownsDeck(owns, deck.id))?.id ?? DECKS[0].id);
 
 /*
+ * The deck of the next game when decks are shuffled: another one the player
+ * owns, never the same twice in a row unless it is the only one.
+ */
+export const nextDeck = (
+  current: DeckId,
+  owns: Owns,
+  random: () => number = Math.random
+): DeckId => {
+  const others = DECKS.map(({ id }) => id).filter(
+    (id) => id !== current && ownsDeck(owns, id)
+  );
+  if (others.length === 0) return ownedDeck(current, owns);
+  return others[
+    Math.min(others.length - 1, Math.floor(random() * others.length))
+  ];
+};
+
+/*
  * The board to play instead of one that is not owned: the biggest owned one
  * below it, so that somebody who wanted a big board still gets one.
  */
