@@ -43,6 +43,11 @@ const DECKS = {
     "cocktail", "beer", "wine", "whisky", "coffee", "energy", "pill", "dice",
     "cards", "chip", "slots", "roulette", "lollipop", "heart",
   ]),
+  pixel: files("pixel", "png", [
+    "chest", "frog", "candle", "slime", "potion", "sword", "bat", "key",
+    "shield", "bomb", "torch", "robot", "hut", "cactus", "snail", "lantern",
+    "crystal", "boot", "fish", "plant", "coin",
+  ]),
 };
 /* the deck of a first game: defaultPreferences in src/game/preferences.ts */
 const FIRST_DECK = "ghosts";

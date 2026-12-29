@@ -23,6 +23,7 @@ export const DECK_PRICES: Record<DeckId, number> = {
   trippy: 300,
   freaks: 450,
   vices: 450,
+  pixel: 400,
 };
 
 export const BOARD_PRICES: Record<DifficultyId, number> = {

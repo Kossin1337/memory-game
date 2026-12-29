@@ -160,6 +160,30 @@ const vices = [
   "heart",
 ].map((name) => `/vices/${name}.png`);
 
+const pixel = [
+  "chest",
+  "frog",
+  "candle",
+  "slime",
+  "potion",
+  "sword",
+  "bat",
+  "key",
+  "shield",
+  "bomb",
+  "torch",
+  "robot",
+  "hut",
+  "cactus",
+  "snail",
+  "lantern",
+  "crystal",
+  "boot",
+  "fish",
+  "plant",
+  "coin",
+].map((name) => `/pixel/${name}.png`);
+
 export const DECKS = [
   { id: "ghosts", label: "GHOSTS", images: ghosts },
   { id: "monsters", label: "MONSTERS", images: monsters },
@@ -167,6 +191,7 @@ export const DECKS = [
   { id: "trippy", label: "TRIPPY", images: trippy },
   { id: "freaks", label: "FREAKS", images: freaks },
   { id: "vices", label: "VICES", images: vices },
+  { id: "pixel", label: "PIXEL", images: pixel },
 ] as const;
 
 export type Deck = (typeof DECKS)[number];
