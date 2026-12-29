@@ -264,8 +264,8 @@ export const DECKS = [
   { id: "freaks", label: "FREAKS", images: freaks },
   { id: "vices", label: "VICES", images: vices },
   { id: "pixel", label: "PIXEL", images: pixel },
-  { id: "glass", label: "GLASS", images: glass },
   { id: "origami", label: "ORIGAMI", images: origami },
+  { id: "glass", label: "GLASS", images: glass },
   { id: "arcana", label: "ARCANA", images: arcana },
 ] as const;
 

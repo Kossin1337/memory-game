@@ -442,6 +442,8 @@
   /* the picture of a deck opens the deck */
   .deck-look {
     position: relative;
+    /* the mark lies over the cards, and under the header they scroll below */
+    isolation: isolate;
     flex: none;
     display: block;
     border-radius: 10px;

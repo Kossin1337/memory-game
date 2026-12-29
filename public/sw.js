@@ -48,15 +48,15 @@ const DECKS = {
     "shield", "bomb", "torch", "robot", "hut", "cactus", "snail", "lantern",
     "crystal", "boot", "fish", "plant", "coin",
   ]),
-  glass: files("glass", "png", [
-    "rooster", "butterfly", "lemon", "swan", "tulip", "goldfish", "sun",
-    "feather", "sailboat", "lighthouse", "hummingbird", "mountain", "apple",
-    "cherries", "whale", "fox", "owl", "rose", "dragonfly", "parrot", "snail",
-  ]),
   origami: files("origami", "png", [
     "crane", "fox", "sailboat", "frog", "butterfly", "elephant", "whale",
     "rabbit", "swan", "koi", "penguin", "cat", "plane", "dino", "pinwheel",
     "lotus", "owl", "heart", "helmet", "turtle", "snail",
+  ]),
+  glass: files("glass", "png", [
+    "rooster", "butterfly", "lemon", "swan", "tulip", "goldfish", "sun",
+    "feather", "sailboat", "lighthouse", "hummingbird", "mountain", "apple",
+    "cherries", "whale", "fox", "owl", "rose", "dragonfly", "parrot", "snail",
   ]),
   arcana: files("arcana", "png", [
     "moth", "sun", "hand", "key", "crescent", "serpent", "bottle", "crown",
